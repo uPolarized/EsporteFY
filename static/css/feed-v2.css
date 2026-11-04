@@ -443,7 +443,7 @@ body.feed-v2 .match-card__vagas-chip {
 }
 body.feed-v2 .match-card__sport-chip {
   background: rgba(11, 16, 23, 0.72);
-  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   color: #fff;
   border-color: rgba(255, 255, 255, 0.14);
@@ -969,6 +969,7 @@ body.feed-v2 .fab-create:focus-visible { outline: none; box-shadow: var(--focus)
 @media (min-width: 1280px) {
   body.feed-v2 {
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -1149,7 +1150,7 @@ body.feed-v2 .detalhes-modal { animation:none; }
    ========================================================= */
 body.feed-v2 .modal-backdrop.show { opacity: 0.74; background: #04070b; }
 @supports (backdrop-filter: blur(1px)) {
-  body.feed-v2 .modal-backdrop.show { backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+  body.feed-v2 .modal-backdrop.show { -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
 }
 @media (prefers-reduced-motion: no-preference) {
   body.feed-v2 .modal.fade .modal-dialog {
@@ -1472,7 +1473,7 @@ body.feed-v2 .jogadores-inline-modal {
   z-index: 1090;
   padding: 1rem;
   background: rgba(4, 7, 11, 0.62);
-  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
 body.feed-v2 .jogadores-inline-dialog {

@@ -144,7 +144,7 @@ body.arena.arena-settings .settings-card .badge:not(.bg-success) { background:#2
 /* Miniatura editável do perfil: usa os mesmos elementos do upload e recorte. */
 body.arena .profile-live-preview { overflow:hidden; border:1px solid var(--line-strong); border-radius:10px; background:var(--panel-2); }
 body.arena.arena-edit .profile-live-preview .banner-upload-section { height:180px; max-inline-size:none; border:0; border-radius:0; margin:0; }
-body.arena .profile-preview__identity { position:relative; display:flex; align-items:flex-start; gap:1rem; margin:-36px 12px 12px; padding:1rem; border:1px solid var(--line-strong); border-radius:10px; background:#111821c9; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); z-index:1; }
+body.arena .profile-preview__identity { position:relative; display:flex; align-items:flex-start; gap:1rem; margin:-36px 12px 12px; padding:1rem; border:1px solid var(--line-strong); border-radius:10px; background:#111821c9; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); -webkit-backdrop-filter:blur(16px); z-index:1; }
 body.arena .profile-preview__identity .avatar-wrap { flex:0 0 64px; width:64px; height:64px; margin:0; }
 body.arena .profile-preview__identity .avatar { width:64px; height:64px; border:2px solid var(--panel); margin:0; box-shadow:none; }
 body.arena .profile-preview__initial { display:grid; place-items:center; width:64px; height:64px; border-radius:50%; background:#28384b; color:#fff; font-size:1.4rem; font-weight:700; }

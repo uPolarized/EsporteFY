@@ -29,6 +29,7 @@ body {
     padding: 0;
     line-height: 1.6;
     min-height: 100vh; /* Garante que o fundo cubra a tela */
+    min-height: 100dvh;
 }
 
 /* --- 3. Layout Principal da Página --- */
@@ -49,7 +50,7 @@ body {
     width: 250px; /* Largura fixa para o menu */
     height: fit-content; /* Altura se ajusta ao conteúdo */
     box-shadow: 0 8px 30px rgba(0,0,0,0.3);
-    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px); backdrop-filter: blur(15px);
     -webkit-backdrop-filter: blur(15px);
 }
 
@@ -104,7 +105,7 @@ body {
     border-radius: var(--card-radius);
     padding: 2.5rem 2rem;
     width: 100%; /* Ocupa 100% do .email-container */
-    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px); backdrop-filter: blur(15px);
     -webkit-backdrop-filter: blur(15px);
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
     transition: transform 0.3s ease, box-shadow 0.3s ease;

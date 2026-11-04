@@ -1,5 +1,6 @@
 .lgpd-page {
   min-height: calc(100vh - 70px);
+  min-height: calc(100dvh - 70px);
   background:
     radial-gradient(920px 380px at -10% -15%, rgba(229, 57, 53, 0.14), transparent 62%),
     radial-gradient(780px 340px at 110% -20%, rgba(32, 116, 245, 0.14), transparent 64%),

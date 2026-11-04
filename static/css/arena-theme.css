@@ -27,7 +27,7 @@ body.arena .arena-navbar {
   position: relative;
   z-index: 1030;
   background: rgba(11, 16, 23, 0.55) !important;
-  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(12px);
   animation: none;
   border-bottom: 1px solid var(--line);

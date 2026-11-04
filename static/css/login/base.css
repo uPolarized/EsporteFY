@@ -170,7 +170,7 @@ a {
 /* --- ESTILO GERAL DOS TOASTS --- */
 .toast {
     background-color: rgba(30, 30, 30, 0.9);
-    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.1);
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
     color: #f0f0f0;

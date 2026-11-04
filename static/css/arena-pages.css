@@ -12,7 +12,7 @@ body.arena :is(.encontrar-jogadores-hero,.feedback-hero,.privacidade-header) { b
 body.arena :is(.encontrar-jogadores-hero h1,.feedback-hero h1,.privacidade-header h1,.profile-username) { font-family:var(--font); font-size:clamp(1.65rem,3vw,2.25rem); font-weight:800; letter-spacing:-.035em; line-height:1.2; color:var(--text); text-shadow:none; background:none; -webkit-text-fill-color:currentColor; }
 body.arena .encontrar-jogadores-hero h1 { text-align:left !important; }
 body.arena :is(.encontrar-jogadores-subtitle,.hero-subtitle,.privacidade-header>p,.profile-bio,.profile-meta) { color:var(--mute); max-width:70ch; line-height:1.6; }
-body.arena :is(.filter-card,.pcard,.side-card,.card-glass,.info-card,.feedback-form-card,.doc-card,.request-card,.online-players-panel,.encontrar-jogadores-sidebar-card) { background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:none; backdrop-filter:none; }
+body.arena :is(.filter-card,.pcard,.side-card,.card-glass,.info-card,.feedback-form-card,.doc-card,.request-card,.online-players-panel,.encontrar-jogadores-sidebar-card) { background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.arena :is(.pcard,.card-glass,.feedback-form-card,.doc-card) { padding:1.5rem; }
 body.arena :is(.pcard-title,.side-card h3,.card-glass h2,.card-glass h3,.doc-card h2) { font-family:var(--font); font-weight:700; letter-spacing:-.02em; text-transform:none; color:var(--text); }
 body.arena :is(.profile-header,.profile-stats-bar,.profile-tabs-wrap) { background:var(--panel); border-color:var(--line); box-shadow:none; }
@@ -92,7 +92,7 @@ body.arena .profile-layout-wrapper { padding-inline:0; }
 body.arena .feedback-page-wrapper>.container-fluid { max-width:none; padding-inline:var(--page-gutter); }
 body.arena .feedback-hero .hero-content { max-width:none; }
 body.arena .profile-content { width:100%; padding:1.5rem var(--page-gutter) 3rem; }
-body.arena .profile-header { max-width:none; margin-inline:var(--page-gutter); padding:1.5rem; margin-top:-92px; border:1px solid #ffffff1c; border-radius:14px; background:rgba(17,24,33,.58); backdrop-filter:blur(22px) saturate(1.15); -webkit-backdrop-filter:blur(22px) saturate(1.15); z-index:1; }
+body.arena .profile-header { max-width:none; margin-inline:var(--page-gutter); padding:1.5rem; margin-top:-92px; border:1px solid #ffffff1c; border-radius:14px; background:rgba(17,24,33,.58); -webkit-backdrop-filter: blur(22px) saturate(1.15); backdrop-filter: blur(22px) saturate(1.15); -webkit-backdrop-filter:blur(22px) saturate(1.15); z-index:1; }
 body.arena .profile-header-inner { align-items:center; }
 body.arena .profile-stats-bar { max-width:none; margin:1rem var(--page-gutter) 0; padding:0; background:transparent; }
 body.arena .profile-tabs-wrap { max-width:none; margin-inline:var(--page-gutter); }
@@ -101,7 +101,7 @@ body.arena .profile-banner-img { opacity:1; position:relative; z-index:1; }
 body.arena .profile-banner-ambient { position:absolute; inset:-32px; width:calc(100% + 64px); height:calc(100% + 64px); object-fit:cover; filter:blur(24px); opacity:.65; }
 body.arena .profile-banner-wrap::after { z-index:2; background:linear-gradient(180deg,transparent 50%,rgba(11,16,23,.35) 80%,var(--ink)); }
 body.arena .profile-banner-wrap.is-gif::after { background:linear-gradient(180deg,transparent 60%,rgba(11,16,23,.3) 80%,var(--ink)); }
-body.arena .profile-page .pcard { background:rgba(17,24,33,.84); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+body.arena .profile-page .pcard { background:rgba(17,24,33,.84); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); -webkit-backdrop-filter:blur(12px); }
 body.arena .profile-actions { margin-left:auto; }
 body.arena .profile-page .content-grid { grid-template-columns:minmax(0,1fr) minmax(280px,23%); }
 body.arena .profile-header .profile-meta { margin-bottom:0; }

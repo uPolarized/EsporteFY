@@ -79,7 +79,7 @@ body {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 18px;
-    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
     box-shadow: var(--glow);
 }
 

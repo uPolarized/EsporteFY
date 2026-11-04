@@ -14,6 +14,7 @@ body.criar-partida-page {
     justify-content: center;
     align-items: center;
     min-height: calc(100vh - 56px); /* Ajuste preciso da navbar */
+    min-height: calc(100dvh - 56px);
     padding: 0;
 }
 
@@ -21,7 +22,7 @@ body.criar-partida-page {
     position: relative;
     background: rgba(25, 25, 25, 0.85);
     border: 1px solid rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-radius: 20px;
     padding: 2.5rem;
@@ -303,12 +304,13 @@ body.criar-partida-page {
   justify-content: center;
   align-items: center;
   min-height: calc(100vh - 56px);
+  min-height: calc(100dvh - 56px);
 }
 
 .criar-partida-card {
   background: rgba(25, 25, 25, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   border-radius: 20px;
   padding: 2.5rem;
   width: 90%;
@@ -415,7 +417,7 @@ body.criar-partida-page {
 #sidebar-quadras {
   flex: 1;
   background: rgba(18, 18, 18, 0.9);
-  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   border-left: 1px solid rgba(255, 255, 255, 0.06);
   padding: 15px;
   overflow-y: auto;

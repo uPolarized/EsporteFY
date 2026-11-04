@@ -1,5 +1,6 @@
 .lgpd-doc-page {
   min-height: calc(100vh - 70px);
+  min-height: calc(100dvh - 70px);
   background: linear-gradient(180deg, #0f141c 0%, #0b1118 100%);
 }
 

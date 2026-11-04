@@ -6,6 +6,7 @@
     justify-content: center;
     align-items: center;
     min-height: calc(100vh - 60px);
+    min-height: calc(100dvh - 60px);
     background: radial-gradient(circle at center, #181818 0%, #0e0e0e 100%);
     color: #f1f1f1;
     padding: 2rem;
@@ -22,7 +23,7 @@
 /* Card principal */
 .signup-card {
     background: rgba(25, 25, 25, 0.95);
-    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
     border: 1px solid #333;
     border-radius: 18px;
     box-shadow: 0 10px 35px rgba(0, 0, 0, 0.7);

@@ -291,6 +291,7 @@
                 right: 4% !important;
                 width: 92% !important;
                 max-height: calc(100vh - 160px); /* Respeita o Bottom Navigation */
+                max-height: calc(100dvh - 160px);
                 overflow-y: auto;
                 transform: none !important; /* Quebra o Popper.js que força a posição */
                 border-radius: 16px;
@@ -506,7 +507,7 @@
             height: 62px;
             background: rgba(18, 24, 34, 0.95);
             border-top: 1px solid rgba(255, 255, 255, 0.12);
-            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
             box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.35);
         }
         .navbar .nav-link,
@@ -565,6 +566,7 @@
 
             .mobile-notifications-modal .modal-content {
                 min-height: 100vh;
+                min-height: 100dvh;
                 border-radius: 0;
                 border: 0;
             }
@@ -600,3 +602,10 @@
                 padding-bottom: 72px;
             }
         }
+
+/* iOS/Safari: fonte >= 16px nos campos evita o zoom automatico ao focar */
+@supports (-webkit-touch-callout: none) {
+    input:not([type=checkbox]):not([type=radio]), select, textarea {
+        font-size: 16px !important;
+    }
+}

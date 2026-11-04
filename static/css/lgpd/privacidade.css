@@ -555,6 +555,7 @@
 	top: 104px;
 	align-self: start;
 	max-height: calc(100vh - 126px);
+	max-height: calc(100dvh - 126px);
 	overflow: auto;
 	scrollbar-width: thin;
 	scrollbar-color: rgba(255, 107, 107, 0.55) rgba(255, 255, 255, 0.08);

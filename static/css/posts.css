@@ -488,7 +488,7 @@
   align-items: center;
   justify-content: center;
   background: rgba(3, 8, 20, 0.7);
-  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
   z-index: 2000;
   padding: 16px;
 }
