@@ -15,6 +15,20 @@ class Command(BaseCommand):
             Site.objects.update_or_create(pk=1, defaults={'domain': host, 'name': 'EsporteFY'})
             self.stdout.write(f'Site configurado: {host}')
 
+        # Mantem as chaves OAuth em sincronia com o ambiente (get_or_create nao atualiza).
+        from allauth.socialaccount.models import SocialApp
+        site = Site.objects.get(pk=1)
+        for provider, nome in (('google', 'Google'), ('github', 'GitHub')):
+            cid = os.environ.get(f'{provider.upper()}_CLIENT_ID', '')
+            secret = os.environ.get(f'{provider.upper()}_CLIENT_SECRET', '')
+            if not (cid and secret):
+                continue
+            app, _ = SocialApp.objects.get_or_create(provider=provider, defaults={'name': nome})
+            app.client_id, app.secret = cid, secret
+            app.save()
+            app.sites.add(site)
+            self.stdout.write(f'OAuth {provider} atualizado.')
+
         call_command('seed_esporte')
 
         from quadras.models import Quadra, FotoQuadra
