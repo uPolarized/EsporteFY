@@ -140,9 +140,14 @@ def verificar_foto_google_login(sender, request, user, **kwargs):
     # Verifica o nome atual da foto no banco
     foto_nome = user.perfil.foto.name if user.perfil.foto else ""
 
-    # Se a foto já foi personalizada (não tem "default" no nome), não faz nada
+    # Se a foto já foi personalizada (não tem "default" no nome) E o arquivo ainda existe, não faz nada.
+    # Em hospedagem com disco efêmero (Render) o arquivo some a cada deploy, mas o nome fica no banco.
     if foto_nome and "default" not in foto_nome:
-        return
+        try:
+            if user.perfil.foto.storage.exists(foto_nome):
+                return
+        except Exception:
+            return
 
     try:
         # Busca se existe alguma conta social vinculada que contenha "google" no nome (case insensitive)

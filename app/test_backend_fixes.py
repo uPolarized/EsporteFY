@@ -731,3 +731,19 @@ class AbasDoFeedTests(BackendTestCase):
         self.assertEqual(len(self._ativas(html)), 1)
         for aba in ('partidas', 'atividades', 'noticias'):
             self.assertIn(f'id="tab-{aba}"', html)
+
+
+class FotoGoogleTests(BackendTestCase):
+    def test_login_rebaixa_foto_google_quando_arquivo_sumiu(self):
+        from allauth.socialaccount.models import SocialAccount
+        from perfis.signals import verificar_foto_google_login
+        user = self.criar_usuario('gia')
+        SocialAccount.objects.create(user=user, provider='google', uid='9',
+                                     extra_data={'picture': 'https://lh3.googleusercontent.com/x'})
+        Perfil.objects.filter(user=user).update(foto='fotos_perfil/google_avatar_gia.jpg')
+        user = User.objects.get(pk=user.pk)
+
+        with mock.patch('perfis.signals._baixar_imagem_remota', return_value=_png_bytes()) as baixar:
+            with override_settings(MEDIA_ROOT=tempfile.mkdtemp()):
+                verificar_foto_google_login(None, None, user)
+        self.assertTrue(baixar.called)
