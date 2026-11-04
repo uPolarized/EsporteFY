@@ -1,5 +1,5 @@
-from django.shortcuts import render, redirect
-from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.http import FileResponse, Http404, JsonResponse
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -9,7 +9,7 @@ from django.contrib.sessions.models import Session
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.dateparse import parse_date, parse_time
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from django.db import connection
 from django.urls import reverse
 from datetime import timedelta
@@ -29,7 +29,8 @@ import json
 import uuid
 import logging
 import hashlib
-import random
+import hmac
+import secrets
 
 # Importações dos modelos e API
 import requests
@@ -37,7 +38,19 @@ from partidas.models import AvaliacaoJogador, AvaliacaoQuadra, Esporte, Partida,
 from partidas.finalizacao import processar_partidas_finalizadas
 from quadras.models import Quadra
 from social.models import Atividade
-from app.feed_utils import build_activity_sections
+from app.feed_utils import (
+    anotar_partidas_para_usuario,
+    build_activity_sections,
+    contar_quadras,
+    filtrar_partidas_do_feed,
+    nome_do_bairro,
+    nome_do_esporte,
+    nome_filtro_data,
+    parse_feed_filters,
+    serialize_match_card_payload,
+)
+from app.utils import get_client_ip as _resolve_client_ip, table_exists as _table_exists
+from social.security import throttle_request
 from .forms import DataAccessRequestForm, FeedbackForm
 from .models import DataAccessRequest, DataDeletionRequest, DocumentoLGPD, Feedback, UserConsentLog
 from perfis.models import AccountLoginEvent, UserPrivacySettings
@@ -54,6 +67,8 @@ class CustomSocialConnectionsView(ConnectionsView):
     _TWO_FACTOR_KEY_HASH = 'pending_2fa_code_hash'
     _TWO_FACTOR_KEY_EXP = 'pending_2fa_expires_at'
     _TWO_FACTOR_KEY_TARGET = 'pending_2fa_target_state'
+    _TWO_FACTOR_KEY_ATTEMPTS = 'pending_2fa_attempts'
+    _TWO_FACTOR_MAX_ATTEMPTS = 5
 
     def _privacy_settings(self):
         settings_obj, _ = UserPrivacySettings.objects.get_or_create(user=self.request.user)
@@ -99,16 +114,23 @@ class CustomSocialConnectionsView(ConnectionsView):
         return parsed > timezone.now()
 
     def _clear_two_factor_pending(self):
-        for key in (self._TWO_FACTOR_KEY_HASH, self._TWO_FACTOR_KEY_EXP, self._TWO_FACTOR_KEY_TARGET):
+        for key in (
+            self._TWO_FACTOR_KEY_HASH,
+            self._TWO_FACTOR_KEY_EXP,
+            self._TWO_FACTOR_KEY_TARGET,
+            self._TWO_FACTOR_KEY_ATTEMPTS,
+        ):
             if key in self.request.session:
                 del self.request.session[key]
 
     def _issue_two_factor_code(self, target_enabled):
-        code = f'{random.randint(0, 999999):06d}'
+        # secrets (e nao random): o codigo de seguranca precisa ser imprevisivel.
+        code = f'{secrets.randbelow(1_000_000):06d}'
         digest = hashlib.sha256(f"{settings.SECRET_KEY}:{self.request.user.id}:{code}".encode('utf-8')).hexdigest()
         self.request.session[self._TWO_FACTOR_KEY_HASH] = digest
         self.request.session[self._TWO_FACTOR_KEY_EXP] = (timezone.now() + timedelta(minutes=10)).isoformat()
         self.request.session[self._TWO_FACTOR_KEY_TARGET] = '1' if target_enabled else '0'
+        self.request.session[self._TWO_FACTOR_KEY_ATTEMPTS] = 0
 
         send_mail(
             subject='Código de segurança EsporteFY',
@@ -134,12 +156,20 @@ class CustomSocialConnectionsView(ConnectionsView):
             self._clear_two_factor_pending()
             return False, 'Código expirado. Solicite um novo código.'
 
+        # Limite de tentativas: sem ele, os 1.000.000 de codigos possiveis podiam ser testados
+        # um a um durante os 10 minutos de validade.
+        attempts = int(self.request.session.get(self._TWO_FACTOR_KEY_ATTEMPTS, 0) or 0)
+        if attempts >= self._TWO_FACTOR_MAX_ATTEMPTS:
+            self._clear_two_factor_pending()
+            return False, 'Muitas tentativas incorretas. Solicite um novo código.'
+
         code = (provided_code or '').strip()
         if not code.isdigit() or len(code) != 6:
             return False, 'Código inválido. Digite os 6 números recebidos por e-mail.'
 
         digest = hashlib.sha256(f"{settings.SECRET_KEY}:{self.request.user.id}:{code}".encode('utf-8')).hexdigest()
-        if digest != expected_hash:
+        if not hmac.compare_digest(digest, expected_hash):
+            self.request.session[self._TWO_FACTOR_KEY_ATTEMPTS] = attempts + 1
             return False, 'Código incorreto. Verifique e tente novamente.'
 
         target_enabled = self.request.session.get(self._TWO_FACTOR_KEY_TARGET) == '1'
@@ -147,182 +177,10 @@ class CustomSocialConnectionsView(ConnectionsView):
         return True, target_enabled
 
     def get_context_data(self, **kwargs):
-        context = {}
-        request = kwargs.get('request')
-        processar_partidas_finalizadas()
-
-        user_agent = (request.META.get('HTTP_USER_AGENT') or '').lower()
-        is_mobile_client = any(token in user_agent for token in ['mobi', 'android', 'iphone', 'ipad'])
-
-        if is_mobile_client:
-            aba_atual = request.GET.get('aba', 'partidas')
-            if aba_atual not in ['feed', 'partidas', 'atividades', 'noticias']:
-                aba_atual = 'partidas'
-        else:
-            # No desktop o feed deve ser sempre completo.
-            aba_atual = 'feed'
-        context['aba_atual'] = aba_atual
-
-        if aba_atual in ['feed', 'noticias']:
-            context['clima_atual'] = buscar_clima_marica()
-            context['noticias'] = buscar_noticias_esportivas()
-            context['previsao_chuva'] = buscar_previsao_chuva()
-
-        if aba_atual in ['feed', 'partidas']:
-            bairro_filtrado = request.GET.get('bairro', 'todos')
-            esporte_filtrado = request.GET.get('esporte', 'todos')
-            data_filtro = request.GET.get('date_filter', 'all')
-            custom_date_raw = request.GET.get('custom_date', '').strip()
-            custom_time_raw = request.GET.get('custom_time', '').strip()
-            
-            partidas_queryset = Partida.objects.filter(
-                data_hora__gte=timezone.now()
-            ).select_related(
-                'quadra', 'esporte', 'organizador'
-            ).prefetch_related(
-                'jogadores_confirmados',
-                'quadra__fotos',
-            ).order_by('data_hora')
-
-            if bairro_filtrado and bairro_filtrado != 'todos':
-                partidas_queryset = partidas_queryset.filter(quadra__bairro=bairro_filtrado)
-
-            if esporte_filtrado and esporte_filtrado != 'todos':
-                partidas_queryset = partidas_queryset.filter(esporte__id=esporte_filtrado)
-
-            hoje_local = timezone.localdate()
-            if data_filtro == 'today':
-                partidas_queryset = partidas_queryset.filter(data_hora__date=hoje_local)
-            elif data_filtro == 'tomorrow':
-                partidas_queryset = partidas_queryset.filter(data_hora__date=hoje_local + timedelta(days=1))
-            elif data_filtro == 'custom':
-                custom_date = parse_date(custom_date_raw) if custom_date_raw else None
-                custom_time = parse_time(custom_time_raw) if custom_time_raw else None
-                if custom_date:
-                    partidas_queryset = partidas_queryset.filter(data_hora__date=custom_date)
-                if custom_time:
-                    partidas_queryset = partidas_queryset.filter(data_hora__time__gte=custom_time)
-
-            partidas_list = list(partidas_queryset[:self.FEED_MAX_PARTIDAS])
-
-            rsvp_by_partida = {
-                partida_id: status
-                for partida_id, status in PartidaRSVP.objects.filter(
-                    partida__in=partidas_list,
-                    jogador=request.user,
-                ).values_list('partida_id', 'status')
-            }
-
-            confirmadas_ids = set(
-                Partida.jogadores_confirmados.through.objects.filter(
-                    user_id=request.user.id,
-                    partida_id__in=[p.id for p in partidas_list],
-                ).values_list('partida_id', flat=True)
-            )
-
-            pending_by_partida = {}
-            pending_qs = PartidaRSVP.objects.filter(
-                partida__in=partidas_list,
-                partida__organizador=request.user,
-                status=PartidaRSVP.STATUS_AGUARDANDO,
-            ).select_related('jogador', 'jogador__perfil').order_by('criado_em')
-            for rsvp in pending_qs:
-                pending_by_partida.setdefault(rsvp.partida_id, []).append(rsvp)
-
-            for partida in partidas_list:
-                fallback_status = (
-                    PartidaRSVP.STATUS_CONFIRMADO
-                    if partida.id in confirmadas_ids
-                    else None
-                )
-                partida.user_rsvp_status = rsvp_by_partida.get(partida.id, fallback_status)
-                partida.pending_rsvps = pending_by_partida.get(partida.id, [])
-
-            context['partidas'] = partidas_list
-            context['esportes_disponiveis'] = Esporte.objects.all()
-            context['bairros_disponiveis'] = Quadra.BAIRRO_CHOICES
-            context['bairro_atual'] = bairro_filtrado
-            context['bairro_atual_nome'] = dict(Quadra.BAIRRO_CHOICES).get(bairro_filtrado, 'Todos')
-            context['esporte_atual'] = esporte_filtrado
-            context['esporte_atual_nome'] = (
-                Esporte.objects.filter(id=esporte_filtrado).values_list('nome', flat=True).first()
-                if esporte_filtrado != 'todos' else 'Todos'
-            ) or 'Todos'
-            context['data_filtro'] = data_filtro
-            context['custom_date'] = custom_date_raw
-            context['custom_time'] = custom_time_raw
-
-            if data_filtro == 'today':
-                context['data_filtro_nome'] = 'Hoje'
-            elif data_filtro == 'tomorrow':
-                context['data_filtro_nome'] = 'Amanhã'
-            elif data_filtro == 'custom' and custom_date_raw and custom_time_raw:
-                context['data_filtro_nome'] = f'{custom_date_raw} · {custom_time_raw}'
-            elif data_filtro == 'custom' and custom_date_raw:
-                context['data_filtro_nome'] = custom_date_raw
-            elif data_filtro == 'custom' and custom_time_raw:
-                context['data_filtro_nome'] = f'Após {custom_time_raw}'
-            else:
-                context['data_filtro_nome'] = 'Qualquer data'
-
-            context['partidas_hoje_count'] = partidas_queryset.filter(data_hora__date=hoje_local).count()
-
-            online_threshold = timezone.now() - timedelta(minutes=30)
-            context['jogadores_online_count'] = User.objects.filter(last_login__gte=online_threshold).count()
-
-            if bairro_filtrado and bairro_filtrado != 'todos':
-                context['quadras_proximas_count'] = Quadra.objects.filter(bairro=bairro_filtrado).count()
-            else:
-                context['quadras_proximas_count'] = Quadra.objects.count()
-
-        if aba_atual in ['feed', 'atividades']:
-            uma_semana_atras = timezone.now() - timedelta(days=7)
-
-            atividades_list = Atividade.objects.filter(
-                timestamp__gte=uma_semana_atras
-            ).select_related(
-                'ator__perfil'
-            ).order_by('-timestamp')[:20]
-
-            gfk_map = {}
-            for atividade in atividades_list:
-                if atividade.content_type_id not in gfk_map:
-                    gfk_map[atividade.content_type_id] = []
-                gfk_map[atividade.content_type_id].append(atividade.object_id)
-
-            content_cache = {}
-            for ct_id, object_ids in gfk_map.items():
-                try:
-                    ct = ContentType.objects.get_for_id(ct_id)
-                    model_class = ct.model_class()
-                    
-                    if model_class == Partida:
-                        queryset = model_class.objects.filter(id__in=object_ids).select_related('quadra')
-                    else:
-                        queryset = model_class.objects.filter(id__in=object_ids)
-                    
-                    for obj in queryset:
-                        content_cache[(ct_id, obj.id)] = obj
-                        
-                except Exception as e:
-                    pass
-
-            for atividade in atividades_list:
-                cache_key = (atividade.content_type_id, atividade.object_id)
-                atividade.alvo = content_cache.get(cache_key)
-
-            context['atividades'] = atividades_list
-
-            partidas_rel_ids = {p.id for p in context.get('partidas', [])} if context.get('partidas') else set()
-            activity_sections, activity_counts, featured_activities = build_activity_sections(
-                atividades_list,
-                viewer=request.user,
-                available_partida_ids=partidas_rel_ids,
-            )
-            context['activity_sections'] = activity_sections
-            context['activity_counts'] = activity_counts
-            context['featured_activities'] = featured_activities
-
+        context = super().get_context_data(**kwargs)
+        context["privacy_settings"] = self._privacy_settings()
+        context["active_sessions"] = self._get_active_sessions()
+        context["two_factor_pending"] = self._is_two_factor_pending()
         return context
 
     def post(self, request, *args, **kwargs):
@@ -361,6 +219,11 @@ class CustomSocialConnectionsView(ConnectionsView):
             return redirect('socialaccount_connections')
 
         if 'action_2fa_send_code' in request.POST:
+            allowed, _ = throttle_request(request, scope='2fa_send_code', limit=5, window_seconds=600)
+            if not allowed:
+                messages.error(request, 'Muitos códigos solicitados. Aguarde alguns minutos e tente novamente.')
+                return redirect('socialaccount_connections')
+
             target_enabled = not privacy.two_factor_email_enabled
             if not request.user.email:
                 messages.error(request, 'Adicione um e-mail válido antes de configurar 2FA por e-mail.')
@@ -426,11 +289,11 @@ class EsporteFYConfirmEmailView(ConfirmEmailView):
 class ResendVerificationView(LoginRequiredMixin, View):
     """Reenvia o e-mail de confirmação para o usuário autenticado."""
     def post(self, request, *args, **kwargs):
-        try:
-            email_address = EmailAddress.objects.get(user=request.user, primary=True, verified=False)
+        email_address = EmailAddress.objects.filter(user=request.user, primary=True, verified=False).first()
+        if email_address:
             email_address.send_confirmation(request)
             messages.info(request, "E-mail de confirmação reenviado. Verifique sua caixa de entrada.")
-        except EmailAddress.DoesNotExist:
+        else:
             messages.warning(request, "Nenhum e-mail pendente de verificação encontrado.")
         return redirect('account_email_verification_sent')
 
@@ -454,6 +317,11 @@ class FeedbackView(View):
         return render(request, self.template_name, {"form": form})
 
     def post(self, request, *args, **kwargs):
+        allowed, _ = throttle_request(request, scope='feedback_submit', limit=5, window_seconds=600)
+        if not allowed:
+            messages.error(request, "Você enviou muitos feedbacks em pouco tempo. Tente novamente em alguns minutos.")
+            return redirect("feedback")
+
         form = FeedbackForm(request.POST)
         if form.is_valid():
             feedback = form.save(commit=False)
@@ -474,7 +342,7 @@ class FeedView(LoginRequiredMixin, View):
     
     def get(self, request, *args, **kwargs):
         # Bloqueia acesso ao feed enquanto o e-mail não for confirmado
-        if not EmailAddress.objects.filter(user=request.user, verified=True).exists():
+        if settings.FEED_REQUIRE_VERIFIED_EMAIL and not EmailAddress.objects.filter(user=request.user, verified=True).exists():
             return redirect('account_email_verification_sent')
         context = self.get_context_data(request=request)
         return render(request, self.template_name, context)
@@ -486,128 +354,62 @@ class FeedView(LoginRequiredMixin, View):
         user_agent = (request.META.get('HTTP_USER_AGENT') or '').lower()
         is_mobile_client = any(token in user_agent for token in ['mobi', 'android', 'iphone', 'ipad'])
 
-        if is_mobile_client:
-            aba_atual = request.GET.get('aba', 'partidas')
-            if aba_atual not in ['feed', 'partidas', 'atividades', 'noticias']:
-                aba_atual = 'partidas'
-        else:
-            # Desktop sempre carrega o feed completo.
-            aba_atual = 'feed'
+        # As tres abas (Partidas, Atividades, Noticias) vao no mesmo HTML, no celular e no desktop.
+        # No celular so a inicial aparece e a troca e feita no navegador, sem pedir a pagina de
+        # novo ao servidor (antes cada toque na barra inferior recarregava tudo).
+        aba_inicial = request.GET.get('aba', 'partidas')
+        if aba_inicial not in ['partidas', 'atividades', 'noticias']:
+            aba_inicial = 'partidas'
+        aba_atual = 'feed'
 
         context['is_mobile_client'] = is_mobile_client
         context['aba_atual'] = aba_atual
+        context['aba_inicial'] = aba_inicial
 
         if aba_atual in ['feed', 'noticias']:
             context['clima_atual'] = buscar_clima_marica()
             context['noticias'] = buscar_noticias_esportivas()
             context['previsao_chuva'] = buscar_previsao_chuva()
+        elif aba_atual == 'partidas':
+            # Resumo compacto do clima na aba Partidas (mobile); usa o mesmo cache.
+            context['clima_atual'] = buscar_clima_marica()
 
         if aba_atual in ['feed', 'partidas']:
-            bairro_filtrado = request.GET.get('bairro', 'todos')
-            esporte_filtrado = request.GET.get('esporte', 'todos')
-            data_filtro = request.GET.get('date_filter', 'all')
-            custom_date_raw = request.GET.get('custom_date', '').strip()
-            custom_time_raw = request.GET.get('custom_time', '').strip()
-            
-            partidas_queryset = Partida.objects.filter(
-                data_hora__gte=timezone.now()
-            ).select_related(
-                'quadra', 'esporte', 'organizador'
-            ).prefetch_related(
-                'jogadores_confirmados',
-                'quadra__fotos',
-            ).order_by('data_hora')
+            filtros = parse_feed_filters(request.GET)
 
-            if bairro_filtrado and bairro_filtrado != 'todos':
-                partidas_queryset = partidas_queryset.filter(quadra__bairro=bairro_filtrado)
-
-            if esporte_filtrado and esporte_filtrado != 'todos':
-                partidas_queryset = partidas_queryset.filter(esporte__id=esporte_filtrado)
-
-            hoje_local = timezone.localdate()
-            if data_filtro == 'today':
-                partidas_queryset = partidas_queryset.filter(data_hora__date=hoje_local)
-            elif data_filtro == 'tomorrow':
-                partidas_queryset = partidas_queryset.filter(data_hora__date=hoje_local + timedelta(days=1))
-            elif data_filtro == 'custom':
-                custom_date = parse_date(custom_date_raw) if custom_date_raw else None
-                custom_time = parse_time(custom_time_raw) if custom_time_raw else None
-                if custom_date:
-                    partidas_queryset = partidas_queryset.filter(data_hora__date=custom_date)
-                if custom_time:
-                    partidas_queryset = partidas_queryset.filter(data_hora__time__gte=custom_time)
-
-            partidas_list = list(partidas_queryset[:self.FEED_MAX_PARTIDAS])
-
-            rsvp_by_partida = {
-                partida_id: status
-                for partida_id, status in PartidaRSVP.objects.filter(
-                    partida__in=partidas_list,
-                    jogador=request.user,
-                ).values_list('partida_id', 'status')
-            }
-
-            confirmadas_ids = set(
-                Partida.jogadores_confirmados.through.objects.filter(
-                    user_id=request.user.id,
-                    partida_id__in=[p.id for p in partidas_list],
-                ).values_list('partida_id', flat=True)
+            partidas_queryset = filtrar_partidas_do_feed(
+                Partida.objects.filter(
+                    data_hora__gte=timezone.now()
+                ).select_related(
+                    'quadra', 'esporte', 'organizador'
+                ).prefetch_related(
+                    'jogadores_confirmados',
+                    'quadra__fotos',
+                ).order_by('data_hora'),
+                filtros,
             )
 
-            pending_by_partida = {}
-            pending_qs = PartidaRSVP.objects.filter(
-                partida__in=partidas_list,
-                partida__organizador=request.user,
-                status=PartidaRSVP.STATUS_AGUARDANDO,
-            ).select_related('jogador', 'jogador__perfil').order_by('criado_em')
-            for rsvp in pending_qs:
-                pending_by_partida.setdefault(rsvp.partida_id, []).append(rsvp)
-
-            for partida in partidas_list:
-                fallback_status = (
-                    PartidaRSVP.STATUS_CONFIRMADO
-                    if partida.id in confirmadas_ids
-                    else None
-                )
-                partida.user_rsvp_status = rsvp_by_partida.get(partida.id, fallback_status)
-                partida.pending_rsvps = pending_by_partida.get(partida.id, [])
+            partidas_list = list(partidas_queryset[:self.FEED_MAX_PARTIDAS])
+            anotar_partidas_para_usuario(partidas_list, request.user)
 
             context['partidas'] = partidas_list
             context['esportes_disponiveis'] = Esporte.objects.all()
             context['bairros_disponiveis'] = Quadra.BAIRRO_CHOICES
-            context['bairro_atual'] = bairro_filtrado
-            context['bairro_atual_nome'] = dict(Quadra.BAIRRO_CHOICES).get(bairro_filtrado, 'Todos')
-            context['esporte_atual'] = esporte_filtrado
-            context['esporte_atual_nome'] = (
-                Esporte.objects.filter(id=esporte_filtrado).values_list('nome', flat=True).first()
-                if esporte_filtrado != 'todos' else 'Todos'
-            ) or 'Todos'
-            context['data_filtro'] = data_filtro
-            context['custom_date'] = custom_date_raw
-            context['custom_time'] = custom_time_raw
+            context['bairro_atual'] = filtros['bairro']
+            context['bairro_atual_nome'] = nome_do_bairro(filtros['bairro'])
+            context['esporte_atual'] = filtros['esporte']
+            context['esporte_atual_nome'] = nome_do_esporte(filtros['esporte'])
+            context['data_filtro'] = filtros['data_filtro']
+            context['custom_date'] = filtros['custom_date']
+            context['custom_time'] = filtros['custom_time']
+            context['data_filtro_nome'] = nome_filtro_data(filtros)
 
-            if data_filtro == 'today':
-                context['data_filtro_nome'] = 'Hoje'
-            elif data_filtro == 'tomorrow':
-                context['data_filtro_nome'] = 'Amanhã'
-            elif data_filtro == 'custom' and custom_date_raw and custom_time_raw:
-                context['data_filtro_nome'] = f'{custom_date_raw} · {custom_time_raw}'
-            elif data_filtro == 'custom' and custom_date_raw:
-                context['data_filtro_nome'] = custom_date_raw
-            elif data_filtro == 'custom' and custom_time_raw:
-                context['data_filtro_nome'] = f'Após {custom_time_raw}'
-            else:
-                context['data_filtro_nome'] = 'Qualquer data'
-
-            context['partidas_hoje_count'] = partidas_queryset.filter(data_hora__date=hoje_local).count()
+            context['partidas_hoje_count'] = partidas_queryset.filter(data_hora__date=timezone.localdate()).count()
 
             online_threshold = timezone.now() - timedelta(minutes=30)
             context['jogadores_online_count'] = User.objects.filter(last_login__gte=online_threshold).count()
 
-            if bairro_filtrado and bairro_filtrado != 'todos':
-                context['quadras_proximas_count'] = Quadra.objects.filter(bairro=bairro_filtrado).count()
-            else:
-                context['quadras_proximas_count'] = Quadra.objects.count()
+            context['quadras_proximas_count'] = contar_quadras(filtros)
 
         if aba_atual in ['feed', 'atividades']:
             uma_semana_atras = timezone.now() - timedelta(days=7)
@@ -659,22 +461,77 @@ class FeedView(LoginRequiredMixin, View):
 
         return context
 
+
+class FeedDashboardMetricsView(LoginRequiredMixin, View):
+    def get(self, request, *args, **kwargs):
+        filtros = parse_feed_filters(request.GET)
+        partidas_queryset = filtrar_partidas_do_feed(
+            Partida.objects.filter(data_hora__gte=timezone.now()),
+            filtros,
+        )
+
+        return JsonResponse(
+            {
+                'partidas_hoje_count': partidas_queryset.filter(data_hora__date=timezone.localdate()).count(),
+                'quadras_regiao_count': contar_quadras(filtros),
+            }
+        )
+
+
+class FeedMatchesRegionView(LoginRequiredMixin, View):
+    def get(self, request, *args, **kwargs):
+        filtros = parse_feed_filters(request.GET)
+
+        partidas_queryset = filtrar_partidas_do_feed(
+            Partida.objects.filter(
+                data_hora__gte=timezone.now()
+            ).select_related(
+                'quadra', 'esporte', 'organizador'
+            ).prefetch_related(
+                'jogadores_confirmados',
+                'quadra__fotos',
+            ).order_by('data_hora'),
+            filtros,
+        )
+
+        partidas_list = list(partidas_queryset[:FeedView.FEED_MAX_PARTIDAS])
+        anotar_partidas_para_usuario(partidas_list, request.user)
+
+        filtros_payload = {
+            'bairro_atual': filtros['bairro'],
+            'bairro_atual_nome': nome_do_bairro(filtros['bairro']),
+            'esporte_atual': filtros['esporte'],
+            'esporte_atual_nome': nome_do_esporte(filtros['esporte']),
+            'data_filtro': filtros['data_filtro'],
+            'data_filtro_nome': nome_filtro_data(filtros),
+            'custom_date': filtros['custom_date'],
+            'custom_time': filtros['custom_time'],
+            'bairros_opcoes': [
+                {'value': valor, 'nome': nome}
+                for valor, nome in Quadra.BAIRRO_CHOICES
+            ],
+            'esportes_opcoes': [
+                {'id': str(esporte.id), 'nome': esporte.nome}
+                for esporte in Esporte.objects.all().order_by('nome')
+            ],
+        }
+
+        return JsonResponse(
+            {
+                'filters': filtros_payload,
+                'metrics': {
+                    'partidas_hoje_count': partidas_queryset.filter(data_hora__date=timezone.localdate()).count(),
+                    'quadras_regiao_count': contar_quadras(filtros),
+                },
+                'matches': [
+                    serialize_match_card_payload(partida, viewer=request.user)
+                    for partida in partidas_list
+                ],
+            }
+        )
+
 # 🐛 CORREÇÃO: Removemos a definição local de buscar_clima_marica().
 # Ela deve viver em 'conteudo/api_client.py' e ser importada (como feito acima).
-
-
-def _table_exists(table_name):
-    try:
-        return table_name in connection.introspection.table_names()
-    except Exception:
-        return False
-
-
-def _resolve_client_ip(request):
-    forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR", "")
 
 
 def _get_active_document(doc_type):
@@ -732,9 +589,42 @@ def _build_user_data_export_payload(user):
     }
 
     try:
-        for partida in Partida.objects.filter(organizador=user).order_by("-data_hora"):
+        from social.models import Comment, Post
+
+        for post in Post.objects.filter(autor=user).order_by("-criado_em"):
+            payload["posts"].append({
+                "id": post.id,
+                "content": post.conteudo_plano,
+                "visibility": post.visibilidade,
+                "pinned": post.fixado,
+                "has_image": bool(post.imagem),
+                "gif_url": post.gif_url,
+                "created_at": _serialize_datetime(post.criado_em),
+            })
+        for comment in Comment.objects.filter(autor=user).order_by("-criado_em"):
+            payload["comments"].append({
+                "id": comment.id,
+                "post_id": comment.post_id,
+                "content": comment.conteudo_plano,
+                "has_image": bool(comment.imagem),
+                "gif_url": comment.gif_url,
+                "created_at": _serialize_datetime(comment.criado_em),
+            })
+    except Exception:
+        logger.exception("Falha ao exportar posts/comentarios do usuario %s", user.pk)
+
+    try:
+        # Antes so saiam as partidas organizadas; as em que a pessoa jogou ficavam de fora.
+        partidas_do_usuario = (
+            Partida.objects.filter(Q(organizador=user) | Q(jogadores_confirmados=user))
+            .select_related("esporte", "quadra")
+            .distinct()
+            .order_by("-data_hora")
+        )
+        for partida in partidas_do_usuario:
             payload["matches"].append({
                 "id": partida.id,
+                "role": "organizer" if partida.organizador_id == user.id else "player",
                 "title": partida.titulo,
                 "sport": partida.esporte.nome if partida.esporte_id else None,
                 "court": partida.quadra.nome if partida.quadra_id else None,
@@ -743,7 +633,7 @@ def _build_user_data_export_payload(user):
                 "confirmed_players": partida.vagas_preenchidas,
             })
     except Exception:
-        pass
+        logger.exception("Falha ao montar parte da exportacao de dados do usuario %s", user.pk)
 
     try:
         avaliacoes_quadra = AvaliacaoQuadra.objects.filter(avaliador=user).select_related("partida")
@@ -767,7 +657,7 @@ def _build_user_data_export_payload(user):
                 "created_at": _serialize_datetime(av.data_avaliacao),
             })
     except Exception:
-        pass
+        logger.exception("Falha ao montar parte da exportacao de dados do usuario %s", user.pk)
 
     try:
         for item in Feedback.objects.filter(usuario=user).order_by("-data_criacao"):
@@ -779,7 +669,7 @@ def _build_user_data_export_payload(user):
                 "created_at": _serialize_datetime(item.data_criacao),
             })
     except Exception:
-        pass
+        logger.exception("Falha ao montar parte da exportacao de dados do usuario %s", user.pk)
 
     try:
         logs = UserConsentLog.objects.filter(user=user).order_by("-timestamp")
@@ -791,7 +681,7 @@ def _build_user_data_export_payload(user):
                 "version": item.document_version or "1.0",
             })
     except Exception:
-        pass
+        logger.exception("Falha ao montar parte da exportacao de dados do usuario %s", user.pk)
 
     return payload
 
@@ -804,7 +694,7 @@ def _process_data_access_request(data_request):
     try:
         payload = _build_user_data_export_payload(data_request.user)
         file_content = json.dumps(payload, ensure_ascii=False, indent=2)
-        filename = f"user_data_{data_request.user_id}_{int(now.timestamp())}.json"
+        filename = f"user_data_{uuid.uuid4().hex}.json"
         data_request.arquivo_exportacao.save(
             filename,
             ContentFile(file_content.encode("utf-8")),
@@ -814,6 +704,7 @@ def _process_data_access_request(data_request):
         data_request.data_processamento = timezone.now()
         data_request.save(update_fields=["arquivo_exportacao", "status", "data_processamento"])
     except Exception as exc:
+        logger.exception("Falha ao gerar a exportacao de dados da solicitacao %s", data_request.pk)
         data_request.status = DataAccessRequest.STATUS_DENIED
         data_request.data_processamento = timezone.now()
         data_request.observacoes_admin = f"Falha ao gerar arquivo: {exc}"
@@ -858,6 +749,36 @@ def _anonymize_user_account(user):
     user.is_active = False
     user.set_unusable_password()
     user.save(update_fields=["username", "email", "first_name", "last_name", "is_active", "password"])
+
+    # Dados pessoais que continuavam guardados mesmo depois da "exclusao":
+    # e-mails do allauth, contas Google/GitHub (com tokens e dados do perfil), foto, banner,
+    # bio, cidade e a lista de amigos.
+    from allauth.account.models import EmailAddress
+    from allauth.socialaccount.models import SocialAccount
+    from perfis.models import SolicitacaoAmizade
+
+    EmailAddress.objects.filter(user=user).delete()
+    SocialAccount.objects.filter(user=user).delete()
+    SolicitacaoAmizade.objects.filter(Q(solicitante=user) | Q(receptor=user)).delete()
+
+    perfil = getattr(user, "perfil", None)
+    if perfil:
+        if perfil.foto and "default" not in perfil.foto.name:
+            perfil.foto.delete(save=False)
+        if perfil.banner:
+            perfil.banner.delete(save=False)
+        perfil.foto = "fotos_perfil/default.jpg"
+        perfil.banner = None
+        perfil.mini_bio = ""
+        perfil.cidade = None
+        perfil.idade = None
+        perfil.bairro_base = None
+        perfil.esportes_preferidos = None
+        perfil.nivel_habilidade = None
+        perfil.save()
+        perfil.amigos.clear()
+    # Tira esta conta da lista de amigos das outras pessoas.
+    user.amigos.clear()
 
 
 class LgpdHubView(View):
@@ -983,7 +904,10 @@ class LgpdRequestDataAccessView(LoginRequiredMixin, View):
                             timezone.localtime(instance.data_processamento).strftime("%d/%m/%Y %H:%M")
                             if instance.data_processamento else "-"
                         ),
-                        "file_url": instance.arquivo_exportacao.url if instance.arquivo_exportacao else "",
+                        "file_url": (
+                            reverse("lgpd_download_data_export", kwargs={"request_id": instance.id})
+                            if instance.arquivo_exportacao else ""
+                        ),
                     },
                 })
             messages.success(request, success_msg)
@@ -994,6 +918,35 @@ class LgpdRequestDataAccessView(LoginRequiredMixin, View):
             messages.error(request, error_msg)
 
         return redirect(f"{reverse('lgpd_hub')}?tab=meus-dados")
+
+
+class LgpdDownloadDataExportView(LoginRequiredMixin, View):
+    """
+    Entrega o arquivo de exportacao so para o dono da solicitacao.
+
+    Antes o arquivo ficava em /media/data_exports/, aberto para qualquer pessoa que
+    soubesse (ou adivinhasse) o endereco, com e-mail e dados pessoais dentro.
+    """
+
+    def get(self, request, request_id, *args, **kwargs):
+        data_request = get_object_or_404(
+            DataAccessRequest,
+            id=request_id,
+            user=request.user,
+            status=DataAccessRequest.STATUS_COMPLETED,
+        )
+        if not data_request.arquivo_exportacao:
+            raise Http404("Arquivo não encontrado.")
+        try:
+            arquivo = data_request.arquivo_exportacao.open("rb")
+        except FileNotFoundError:
+            raise Http404("Arquivo não encontrado.")
+        return FileResponse(
+            arquivo,
+            as_attachment=True,
+            filename=f"meus-dados-esportefy-{data_request.pk}.json",
+            content_type="application/json",
+        )
 
 
 class LgpdUpdateConsentView(LoginRequiredMixin, View):
@@ -1129,11 +1082,12 @@ class LgpdRequestAccountDeletionView(LoginRequiredMixin, View):
 
         try:
             _send_account_deletion_email(request, deletion_request)
-        except Exception as exc:
+        except Exception:
+            logger.exception("Falha ao enviar o e-mail de confirmacao de exclusao de conta")
             deletion_request.status = DataDeletionRequest.STATUS_CANCELED
             deletion_request.data_cancelamento = timezone.now()
             deletion_request.save(update_fields=["status", "data_cancelamento"])
-            error_msg = f"Nao foi possivel enviar o e-mail de confirmacao ({exc})."
+            error_msg = "Nao foi possivel enviar o e-mail de confirmacao agora. Tente novamente em instantes."
             if is_ajax:
                 return JsonResponse({"ok": False, "error": error_msg}, status=500)
             messages.error(request, error_msg)

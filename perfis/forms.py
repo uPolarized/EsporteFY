@@ -56,20 +56,6 @@ class PerfilForm(forms.ModelForm):
                         new_choices.append((val, label))
                 field.choices = new_choices
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for field_name in self.fields:
-            field = self.fields[field_name]
-            if hasattr(field, 'choices'):
-                from django.utils.translation import gettext_lazy as _
-                new_choices = []
-                for val, label in field.choices:
-                    if val == '' or label == '---------':
-                        new_choices.append((val, "Nenhum"))
-                    else:
-                        new_choices.append((val, label))
-                field.choices = new_choices
-
     def clean_foto(self):
         from PIL import Image
 
@@ -142,7 +128,7 @@ class FiltroUsuarioForm(forms.Form):
         widget=forms.TextInput(attrs={'placeholder': 'Digite um nome de usuário...', 'class': 'form-control'})
     )
     esporte = forms.ChoiceField(
-        label='Filtrar por Esportes',
+        label='Filtrar por Esporte',
         required=False,
         choices=[('', 'Todos')] + Perfil.ESPORTES_CHOICES,
         widget=forms.Select(attrs={'class': 'form-select'})
@@ -172,10 +158,6 @@ class FiltroUsuarioForm(forms.Form):
 # ============================================================
 # FORMULÁRIOS DE SENHA / CAPTCHA
 # ============================================================
-class CustomSetPasswordForm(SetPasswordForm):
-    captcha = ReCaptchaField(widget=ReCaptchaV2Checkbox())
-
-
 class SetPasswordCaptchaForm(SetPasswordForm):
     captcha = ReCaptchaField(
         widget=ReCaptchaV2Checkbox(attrs={

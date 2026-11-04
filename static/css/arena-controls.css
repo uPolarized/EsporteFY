@@ -1,0 +1,85 @@
+/* Contrato visual comum, carregado após os estilos de cada tela. */
+body.arena {
+  --text:#ffffff;
+  --text-soft:#f3f5f8;
+  --mute:#e2e7ee;
+  --muted:#e2e7ee;
+  --muted-2:#e2e7ee;
+  --x-muted:#e2e7ee;
+  --amber:var(--red);
+  --amber-soft:var(--red-soft);
+  --focus:0 0 0 2px #0b1017,0 0 0 4px var(--red);
+}
+body.arena :is(.text-muted,.text-secondary,.form-text,.form-hint,.helptext,.settings-desc,.profile-bio,.news-source) { color:var(--text-soft) !important; }
+body.arena :is(.text-warning,.text-info) { color:#ff7379 !important; }
+body.arena :is(.alert-warning,.alert-info) { color:#fff; background:#e5484d12; border-color:#e5484d55; }
+body.arena [class]:is(.btn,.lgpd-btn,.match-btn,.btn-submit,.btn-cancel,.btn-primary-action,.btn-secondary-action,.btn-filtro-bairro,.btn-filtro-ocultar) {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.45rem;
+  min-height:40px;
+  padding:.55rem .85rem;
+  border:1px solid #e5484d80;
+  border-radius:8px;
+  background:transparent;
+  color:#fff !important;
+  font-family:var(--font);
+  font-size:.84rem;
+  font-weight:600;
+  line-height:1.3;
+  text-decoration:none;
+  box-shadow:none;
+  text-shadow:none;
+  transition:background-color .15s ease,border-color .15s ease;
+}
+body.arena [class]:is(.btn-primary,.btn-danger,.btn-warning,.btn-info,.btn-submit,.btn-primary-action,.match-btn--join,.lgpd-btn--primary) { background:var(--red); border-color:var(--red); }
+body.arena [class]:is(.btn,.lgpd-btn,.match-btn,.btn-submit,.btn-cancel,.btn-primary-action,.btn-secondary-action):hover { background:#e5484d20; border-color:var(--red); color:#fff !important; transform:none; box-shadow:none; }
+body.arena [class]:is(.btn-primary,.btn-danger,.btn-warning,.btn-info,.btn-submit,.btn-primary-action,.match-btn--join):hover { background:var(--red-hover); }
+body.arena [class]:is(.btn,.lgpd-btn,.match-btn,.btn-submit,.btn-cancel):disabled { opacity:.45; cursor:not-allowed; }
+body.arena [class]:is(.btn,.lgpd-btn,.match-btn,.btn-submit,.btn-cancel):focus-visible { outline:2px solid var(--red); outline-offset:3px; }
+body.arena :is(.btn,.lgpd-btn,.match-btn) :is(.text-warning,.text-info,.text-secondary,.text-danger,.text-white) { color:inherit !important; }
+
+/* Painéis estáticos: só os controles respondem ao ponteiro. */
+body.arena :is(.card-glass,.settings-card,.pcard,.discover-card,.card-usuario,.info-card,.doc-card,.match-card,.weather-card,.news-card,.empty-state-card,.side-card) {
+  transition:none !important;
+}
+body.arena :is(.card-glass,.settings-card,.pcard,.discover-card,.card-usuario,.info-card,.doc-card,.match-card,.weather-card,.news-card,.empty-state-card,.side-card):hover {
+  transform:none !important;
+  box-shadow:none !important;
+  filter:none !important;
+}
+body.arena.arena-settings .settings-card:hover { background:#0d141d !important; border-color:var(--line-strong) !important; }
+body.arena .profile-page .pcard:hover { border-color:var(--line); }
+body.arena .card-usuario:hover { background:var(--panel); border-color:var(--line); }
+body.arena .match-card:hover { border-color:var(--line) !important; }
+body.arena .match-card:hover .match-card__cover-img { transform:none !important; }
+
+/* Navegação lateral com seleção inequívoca e contraste alto. */
+body.arena .account-side-nav { padding:.5rem; border:1px solid var(--line-strong); border-radius:10px; background:var(--panel); }
+body.arena .account-side-nav__user { color:#fff; font-weight:700; padding:.65rem .7rem .85rem; border-bottom:1px solid var(--line); margin-bottom:.35rem; }
+body.arena .account-side-nav a { border:0; border-radius:6px; color:#fff; padding:.7rem; }
+body.arena .account-side-nav a[aria-current=page] { background:var(--red); color:#fff; font-weight:800; text-decoration:none; }
+body.arena .account-side-nav a:not([aria-current]):hover { background:#ffffff08; }
+@media(max-width:991.98px){
+ body.arena [class]:is(.btn,.lgpd-btn,.match-btn,.btn-submit,.btn-cancel,.btn-primary-action,.btn-secondary-action) { min-height:44px; }
+ body.arena .account-side-nav { flex-wrap:nowrap; overflow-x:auto; }
+ body.arena .account-side-nav a { white-space:nowrap; flex:0 0 auto; font-size:.75rem; min-height:44px; }
+}
+@media(prefers-reduced-motion:reduce){ body.arena [class]:is(.btn,.lgpd-btn,.match-btn,.btn-submit,.btn-cancel) { transition:none; } }
+body.arena { --mute:#f2f4f7; --muted:#f2f4f7; --muted-2:#f2f4f7; }
+body.arena :is(.form-control,.form-select,.lgpd-textarea):focus { border-color:var(--red); box-shadow:0 0 0 3px #e5484d26; }
+body.arena .border-warning { border-color:#e5484d66 !important; }
+body.arena .btn.btn-link { background:none; border-color:transparent; padding:0; }
+body.arena.arena-support .info-card:hover { background:transparent; border-color:var(--line-strong); }
+body.arena #postComposerForm { max-inline-size:80ch; }
+body.arena .post-content { max-inline-size:80ch; }
+/* Texto de orientação sempre branco; vermelho reservado aos controles. */
+body.arena.arena-support .support-guidance :is(h4,h5,p,small,.username-display) { color:#fff !important; opacity:1; }
+body.arena .account-side-nav a { transition:background-color .18s ease,color .18s ease,box-shadow .18s ease; }
+body.arena .account-side-nav a[aria-current=page] { background:#e5484d18; color:#fff; box-shadow:inset 3px 0 var(--red); font-weight:800; }
+@media(prefers-reduced-motion:reduce){ body.arena .account-side-nav a { transition:none; } }
+/* Localização atual na navegação, sem caixa adicional. */
+body.arena .arena-navbar .nav-link[aria-current=page] { position:relative; }
+body.arena .arena-navbar .nav-link[aria-current=page]:not(.dropdown-toggle)::after { content:''; position:absolute; left:.85rem; right:.85rem; bottom:3px; height:2px; border-radius:2px; background:var(--red); }
+body.arena .arena-navbar .nav-link.dropdown-toggle[aria-current=page] { background-image:linear-gradient(var(--red),var(--red)); background-size:calc(100% - 1.7rem) 2px; background-position:center calc(100% - 3px); background-repeat:no-repeat; }

@@ -4,19 +4,42 @@
 {% block title %}Encontrar Jogadores - EsporteFY{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/login/lista_usuarios.css' %}?v=20260406c">
-<link rel="stylesheet" href="{% static 'css/profile-modal.css' %}?v=20260406c">
-<link rel="stylesheet" href="{% static 'css/online-players-panel.css' %}?v=20260406c">
+<link rel="stylesheet" href="{% static 'css/login/lista_usuarios.css' %}?v={% now 'U' %}">
+<link rel="stylesheet" href="{% static 'css/profile-modal.css' %}?v={% now 'U' %}">
+<link rel="stylesheet" href="{% static 'css/online-players-panel.css' %}?v={% now 'U' %}">
 {% endblock %}
 
-{% block body_class %}dark-theme{% endblock %}
+{% block body_class %}arena-players dark-theme{% endblock %}
+
+{% block arena_head %}
+<link rel="stylesheet" href="{% static 'css/arena-pages.css' %}?v={{ auth_js_version }}">
+<link rel="stylesheet" href="{% static 'css/arena-workspace.css' %}?v={{ auth_js_version }}">
+<script defer src="{% static 'js/pages/arena-workspace.js' %}"></script>
+{% endblock %}
 
 {% block content %}
 <div class="container my-4 my-md-5 encontrar-jogadores-page">
-    <header class="encontrar-jogadores-hero mb-4">
-        <p class="encontrar-jogadores-kicker mb-2">Rede EsporteFY</p>
-        <h1 class="mb-2 text-center">Encontrar Jogadores na Plataforma</h1>
-        <p class="encontrar-jogadores-subtitle mb-0">Clique na foto ou no nome para abrir o mini perfil e agir rapido.</p>
+    <header class="encontrar-jogadores-hero mb-4"><div class="players-heading">
+
+        <h1 class="mb-2">Encontrar jogadores</h1>
+        <p class="encontrar-jogadores-subtitle mb-0">Encontre pessoas para jogar. Use os filtros e abra um perfil para conhecer melhor.</p>
+</div>                <section class="players-summary" aria-label="Resumo da comunidade">
+
+                    <div class="discover-card__stats">
+                        <article class="discover-stat">
+                            <span class="discover-stat__value">{{ sidebar_total_jogadores }}</span>
+                            <span class="discover-stat__label">Jogadores</span>
+                        </article>
+                        <article class="discover-stat">
+                            <span class="discover-stat__value">{{ sidebar_total_amigos }}</span>
+                            <span class="discover-stat__label">Amigos</span>
+                        </article>
+                        <article class="discover-stat">
+                            <span class="discover-stat__value">{{ sidebar_solicitacoes_pendentes }}</span>
+                            <span class="discover-stat__label">Pendentes</span>
+                        </article>
+                    </div>
+                </section>
     </header>
 
         <div class="row g-4 align-items-start">
@@ -24,7 +47,7 @@
         <!-- 🔍 FILTRO DE BUSCA -->
         <div class="card filter-card mb-4 shadow-sm encontrar-jogadores-filter">
         <div class="card-body">
-            <form method="get" class="row g-3 align-items-end">
+            <form method="get" class="row g-3 align-items-center">
                 <div class="col-md-4">
                     {{ filtro_form.nome_usuario|as_crispy_field }}
                 </div>
@@ -37,8 +60,11 @@
                 <div class="col-md-2">
                     {{ filtro_form.bairro|as_crispy_field }}
                 </div>
-                <div class="col-md-2 d-grid">
-                    <button type="submit" class="btn btn-primary">Buscar</button>
+                <div class="col-md-2">
+                    <div class="mb-3">
+
+                        <button type="submit" class="btn btn-primary w-100">Buscar</button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -53,6 +79,7 @@
     {% endif %}
 
     <!-- 🧑‍🤝‍🧑 LISTA DE JOGADORES -->
+    <div class="players-results" tabindex="0" role="region" aria-label="Resultados de jogadores">
     <div class="list-group shadow-sm encontrar-jogadores-list">
         {% for usuario in usuarios %}
               <div class="list-group-item d-flex justify-content-between align-items-center flex-column flex-sm-row gap-3 card-usuario"
@@ -115,9 +142,12 @@
                 </div>
             </div>
         {% empty %}
-            <div class="list-group-item text-center p-4">
-                <h5 class="mb-1">Nenhum jogador encontrado</h5>
-                <p class="mb-0 text-muted">Tente ajustar os seus filtros de busca.</p>
+            <div class="empty-state-card">
+                <div class="empty-state-icon" aria-hidden="true">
+                    <i class="bi bi-search"></i>
+                </div>
+                <h5>Nenhum jogador encontrado</h5>
+                <p>Tente outro nome ou ajuste os filtros de esporte, nível e bairro.</p>
             </div>
         {% endfor %}
     </div>
@@ -147,11 +177,15 @@
                 </div>
             </div>
             </div>
+            </div>
             <aside class="col-lg-4 order-1 order-lg-2">
+                <details class="workspace-disclosure" data-workspace-disclosure open>
+                  <summary>Comunidade <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                  <div class="workspace-disclosure__body">
                 <div class="online-players-panel-shell">
                     <section class="online-players-panel" data-online-players-panel data-online-limit="14" data-online-interval="15000">
                         <header class="online-players-panel__header">
-                            <h3 class="online-players-panel__title"><i class="bi bi-broadcast"></i> Jogadores Online</h3>
+                            <h3 class="online-players-panel__title"><i class="bi bi-broadcast"></i> Jogadores online</h3>
                             <span class="online-players-panel__count" data-online-count>0 online</span>
                         </header>
                         <div class="online-players-panel__controls">
@@ -169,23 +203,7 @@
                     </section>
                 </div>
 
-                <section class="discover-card mt-3">
-                    <h4 class="discover-card__title">Resumo rápido</h4>
-                    <div class="discover-card__stats">
-                        <article class="discover-stat">
-                            <span class="discover-stat__value">{{ sidebar_total_jogadores }}</span>
-                            <span class="discover-stat__label">Jogadores</span>
-                        </article>
-                        <article class="discover-stat">
-                            <span class="discover-stat__value">{{ sidebar_total_amigos }}</span>
-                            <span class="discover-stat__label">Amigos</span>
-                        </article>
-                        <article class="discover-stat">
-                            <span class="discover-stat__value">{{ sidebar_solicitacoes_pendentes }}</span>
-                            <span class="discover-stat__label">Pendentes</span>
-                        </article>
-                    </div>
-                </section>
+
 
                 <section class="discover-card mt-3">
                     <h4 class="discover-card__title">Bairros em alta</h4>
@@ -200,6 +218,8 @@
                         {% endfor %}
                     </ul>
                 </section>
+                  </div>
+                </details>
             </aside>
         </div>
 </div>

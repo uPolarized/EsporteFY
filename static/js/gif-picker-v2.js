@@ -178,6 +178,11 @@ const GifPickerV2 = {
      * Carregar GIFs por tendência
      */
     loadTrend(trend) {
+        document.querySelectorAll('.gif-trend-btn').forEach(button => {
+            const selected = button.dataset.trend === trend;
+            button.classList.toggle('is-active', selected);
+            button.setAttribute('aria-pressed', String(selected));
+        });
         const queries = {
             trending: 'trending',
             happy: 'happy',
@@ -224,11 +229,11 @@ const GifPickerV2 = {
 
                         return `
                             <div class="col-6 col-md-3">
-                                <div class="gif-item-v2" style="cursor: pointer; border-radius: 8px; overflow: hidden; aspect-ratio: 1; background: #f0f0f0;" data-gif-url="${selectedUrl}">
+                                <button type="button" class="gif-item-v2" aria-label="Selecionar GIF" aria-pressed="false" data-gif-url="${selectedUrl}">
                                     <img src="${previewUrl}" 
                                          alt="GIF" 
                                          style="width: 100%; height: 100%; object-fit: cover; display: block;">
-                                </div>
+                                </button>
                             </div>
                         `;
                     }).join('');
@@ -252,11 +257,13 @@ const GifPickerV2 = {
 
         // Remover seleção anterior
         document.querySelectorAll('.gif-item-v2').forEach(el => {
-            el.style.border = 'none';
+            el.classList.remove('is-selected');
+            el.setAttribute('aria-pressed', 'false');
         });
 
         // Marcar como selecionado
-        gifItem.style.border = '3px solid #007bff';
+        gifItem.classList.add('is-selected');
+        gifItem.setAttribute('aria-pressed', 'true');
 
         // Atualizar preview
         this.state.selectedGif = url;
@@ -328,7 +335,7 @@ const GifPickerV2 = {
         document.getElementById('gifSelectBtnV2').disabled = true;
 
         // Abrir modal
-        const modal = new bootstrap.Modal(document.getElementById('gifPickerV2Modal'));
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('gifPickerV2Modal'));
         modal.show();
 
         // Carregar tendências por padrão

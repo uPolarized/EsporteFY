@@ -108,8 +108,7 @@ document.addEventListener('DOMContentLoaded', function () {
             clearPhotoInput.value = 'true';
             removePhotoBtn.style.display = 'none';
             if (previewBadge) previewBadge.style.display = 'none';
-            if (avatarPreview) avatarPreview.src = '/media/fotos_perfil/default.jpg?v=' + Date.now();
-            document.getElementById('current-photo-status').textContent = 'Nenhuma imagem (salve para confirmar).';
+            if (avatarPreview) avatarPreview.removeAttribute('src');
         });
     }
 

@@ -1,7 +1,10 @@
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
+from django.http import Http404
+from django.views.static import serve as serve_static
 from django.conf import settings
 from django.conf.urls.static import static
+from django.contrib.staticfiles.urls import staticfiles_urlpatterns
 from app.views import EsporteFYConfirmEmailView
 from app.views import CustomSocialConnectionsView
 
@@ -23,11 +26,29 @@ urlpatterns = [
     # path('conteudo/', include('conteudo.urls')),
 ]
 
-# Adiciona as URLs para servir arquivos estáticos e de mídia em modo DEBUG
+# Endpoint usado pelo django-browser-reload; não é exposto em produção.
+if settings.DEBUG:
+    urlpatterns += [path('__reload__/', include('django_browser_reload.urls'))]
+
+# Estaticos em DEBUG; uploads (midia) via Django quando SERVE_MEDIA.
 if settings.DEBUG:
     # --- ESTA É A LINHA QUE FALTAVA ---
     # Ela serve o CSS, JS e imagens da sua pasta 'static'
-    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATICFILES_DIRS[0])
-    
-    # Esta linha serve os uploads dos usuários (fotos de perfil, etc.)
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    # (o runserver roda com --nostatic: assim os estaticos passam pelo GZipMiddleware)
+    urlpatterns += staticfiles_urlpatterns()
+
+if settings.SERVE_MEDIA:
+        # Esta linha serve os uploads dos usuários (fotos de perfil, etc.)
+        # As exportações de dados pessoais (LGPD) ficam de fora: só a view autenticada entrega.
+        def _serve_media(request, path, document_root=None):
+            if path.startswith('data_exports/'):
+                raise Http404
+            return serve_static(request, path, document_root=document_root)
+
+        urlpatterns += [
+            re_path(
+                r'^%s(?P<path>.*)$' % settings.MEDIA_URL.lstrip('/'),
+                _serve_media,
+                {'document_root': settings.MEDIA_ROOT},
+            ),
+        ]

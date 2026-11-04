@@ -2,20 +2,23 @@
 {% load static custom_filters %}
 
 {% block title %}{{ object.user.username }} — Meu Perfil{% endblock %}
-{% block body_class %}profile-social{% endblock %}
+{% block body_class %}arena-profile profile-social{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/login/perfil_layout2.css' %}">
 <link rel="stylesheet" href="{% static 'css/posts.css' %}">
 {% endblock %}
 
+{% block arena_head %}<link rel="stylesheet" href="{% static 'css/arena-pages.css' %}?v={{ auth_js_version }}">{% endblock %}
+
 {% block content %}
 <div class="profile-page" data-profile-user-id="{{ object.user.id }}">
 
   <!-- BANNER -->
-  <div class="profile-banner-wrap">
+  <div class="profile-banner-wrap{% if object.banner and '.gif' in object.banner.url|lower %} is-gif{% endif %}">
     {% if object.banner %}
-      <img src="{{ object.banner.url|media_bust }}" alt="Banner de {{ object.user.username }}" class="profile-banner-img" style="object-position: {{ object.banner_position|default:'50% 50%' }};">
+      <img src="{{ object.banner.url|media_bust }}" class="profile-banner-ambient" alt="" aria-hidden="true" decoding="async">
+      <img src="{{ object.banner.url|media_bust }}" alt="Banner de {{ object.user.username }}" class="profile-banner-img{% if object.banner and '.gif' in object.banner.url|lower %} is-gif{% endif %}" style="object-position: {{ object.banner_position|default:'50% 50%' }};">
     {% else %}
       <div class="banner-placeholder"></div>
     {% endif %}

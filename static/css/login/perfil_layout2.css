@@ -45,8 +45,10 @@ body {
 
 /* ── WRAPPER PRINCIPAL ────────────────────────────── */
 .profile-page {
+    --profile-nav-offset: 0px;
     background: var(--bg-base);
     min-height: 100vh;
+    padding-top: var(--profile-nav-offset);
 }
 
 /* ── BANNER ───────────────────────────────────────── */
@@ -66,6 +68,10 @@ body {
     opacity: 0.85;
 }
 
+.profile-banner-img.is-gif {
+    opacity: 0.96;
+}
+
 /* Overlay gradiente sobre o banner */
 .profile-banner-wrap::after {
     content: '';
@@ -78,6 +84,16 @@ body {
         var(--bg-base) 100%
     );
     pointer-events: none;
+}
+
+.profile-banner-wrap.is-gif::after {
+    background: linear-gradient(
+        to bottom,
+        transparent 66%,
+        rgba(10, 11, 14, 0.18) 78%,
+        rgba(10, 11, 14, 0.46) 90%,
+        var(--bg-base) 100%
+    );
 }
 
 /* Overlay padrão (quando não há banner) */

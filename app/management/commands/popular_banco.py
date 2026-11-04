@@ -25,20 +25,23 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write(self.style.WARNING('Iniciando populacao completa do banco...'))
 
-        self.stdout.write('1/4 Seed de esportes...')
+        self.stdout.write('1/5 Seed de esportes...')
         call_command('seed_esporte')
 
-        self.stdout.write('2/4 Seed de quadras...')
+        self.stdout.write('2/5 Seed de quadras...')
         call_command('seed_quadras')
 
-        self.stdout.write('3/4 Criacao/atualizacao de superusuario padrao...')
+        self.stdout.write('3/5 Associacao das fotos existentes as quadras...')
+        call_command('associar_fotos_quadras')
+
+        self.stdout.write('4/5 Criacao/atualizacao de superusuario padrao...')
         su_result = run_superuser()
         if su_result['created']:
             self.stdout.write(self.style.SUCCESS(f"Superusuario '{su_result['username']}' criado."))
         else:
             self.stdout.write(self.style.SUCCESS(f"Superusuario '{su_result['username']}' atualizado."))
 
-        self.stdout.write('4/4 Configuracao dos SocialApps (Google e GitHub)...')
+        self.stdout.write('5/5 Configuracao dos SocialApps (Google e GitHub)...')
         social_google_result = run_social_google()
         if social_google_result['created']:
             self.stdout.write(self.style.SUCCESS('Google SocialApp criada.'))

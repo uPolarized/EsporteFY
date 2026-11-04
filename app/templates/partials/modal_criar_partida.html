@@ -40,13 +40,20 @@
                     <input type="hidden" name="quadra" id="wizardQuadraId" required>
                     
                     <!-- Lista de Quadras com Rolagem Horizontal tipo Filtro e Setas -->
-                    <div class="position-relative w-100 mb-2">
-                        <div class="d-flex overflow-x-auto gap-3 pb-4 pt-2 snap-x-mandatory custom-scrollbar px-3 px-md-4 pe-md-5 pe-4" id="wizardListaQuadras">
-                        <div class="text-center w-100 py-5 text-secondary">
-                            <div class="spinner-border spinner-border-sm text-danger me-2" role="status"></div> Carregando...
+                    <div class="wizard-courts-carousel w-100 mb-2">
+                        <button type="button" class="wizard-carousel-arrow wizard-carousel-arrow--prev" id="wizardQuadrasAnterior" aria-label="Ver quadras anteriores" aria-controls="wizardListaQuadras" disabled>
+                            <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                        </button>
+                        <div class="wizard-courts-list d-flex overflow-x-auto gap-3 pb-4 pt-2 snap-x-mandatory custom-scrollbar px-3 px-md-4 pe-md-5 pe-4" id="wizardListaQuadras" tabindex="0" aria-label="Opções de quadras">
+                            <div class="text-center w-100 py-5 text-secondary">
+                                <div class="spinner-border spinner-border-sm text-danger me-2" role="status"></div> Carregando...
+                            </div>
                         </div>
+                        <button type="button" class="wizard-carousel-arrow wizard-carousel-arrow--next" id="wizardProximasQuadras" aria-label="Ver próximas quadras" aria-controls="wizardListaQuadras" disabled>
+                            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                        </button>
                     </div>
-                    </div> <!-- FIM WRAPPER COM SETAS -->
+                    <p class="wizard-carousel-status text-secondary small text-center mb-2" id="wizardQuadrasStatus" aria-live="polite">Carregando quadras...</p>
                     
                     <div id="step1Error" class="text-danger small d-none mt-2 text-center w-100"><i class="fa-solid fa-circle-exclamation me-1"></i> Por favor, selecione uma quadra.</div>
                 </div>
@@ -323,6 +330,58 @@
     -webkit-overflow-scrolling: touch;
     padding-bottom: 10px; /* Reduzi espaço para caber melhor o botão */
     padding-top: 5px;
+}
+.wizard-courts-carousel {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 0.45rem;
+}
+.wizard-carousel-arrow {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    justify-self: center;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    background: rgba(20, 21, 24, 0.92);
+    color: #f5f5f5;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.42);
+    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+.wizard-carousel-arrow:hover:not(:disabled) {
+    transform: scale(1.06);
+    border-color: rgba(255, 77, 91, 0.8);
+    background: #dc3545;
+}
+.wizard-carousel-arrow:focus-visible {
+    outline: 3px solid rgba(255, 255, 255, 0.9);
+    outline-offset: 3px;
+}
+.wizard-carousel-arrow:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+.wizard-courts-list {
+    min-width: 0;
+    cursor: grab;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.wizard-courts-list.is-dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+}
+.wizard-courts-list img { -webkit-user-drag: none; }
+.wizard-carousel-status { min-height: 1.25rem; }
+@media (max-width: 768px) {
+    .wizard-courts-carousel { grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 0.2rem; }
+    .wizard-carousel-arrow { width: 44px; height: 44px; }
+    .wizard-courts-list { padding-left: 0.25rem !important; padding-right: 0.25rem !important; }
 }
 .quadra-card-wrapper {
     flex: 0 0 85%; /* Menor um pingo pra dar a dica visual na beira da tela */

@@ -1,10 +1,12 @@
 # social/utils/image_moderation.py
-import traceback
+import logging
 from google.cloud import vision
 import time
 from io import BytesIO
 from PIL import Image
 # Mapeamento (caso a API retorne strings ou enums)
+logger = logging.getLogger(__name__)
+
 LIKELIHOOD_MAP = {
     "UNKNOWN": 0,
     "VERY_UNLIKELY": 1,
@@ -41,10 +43,12 @@ SAFESEARCH_LEVELS = {
 def analisar_imagem(path_imagem):
     """
     Analisa a imagem com o Google Cloud Vision SafeSearch.
-    Retorna (is_safe, details) e exibe logs detalhados no terminal.
+    Retorna (is_safe, details).
+
+    Se a analise nao puder ser feita (API fora do ar, credencial invalida, arquivo ilegivel)
+    a excecao SOBE: quem chama decide recusar a imagem (fail-closed). Antes o erro virava
+    "imagem segura" e conteudo sem verificacao era publicado.
     """
-    print("\n" + "=" * 80)
-    print(f"🧠 INICIANDO ANÁLISE DE IMAGEM → {path_imagem}")
     start_time = time.time()
 
     try:
@@ -80,12 +84,6 @@ def analisar_imagem(path_imagem):
             "spoof": safe.spoof,
         }
 
-        print("\n🔍 RESULTADOS SAFESEARCH (Google Vision):")
-        print("-" * 80)
-        for categoria, valor in scores.items():
-            descricao = SAFESEARCH_LEVELS.get(valor, "UNKNOWN")
-            print(f"🩸 {categoria.upper():<10} → Nível: {valor} ({descricao})")
-
         # Critérios de bloqueio ajustados
         bloqueios = []
         if scores["adult"] >= 4:
@@ -99,16 +97,10 @@ def analisar_imagem(path_imagem):
 
         # Resultado final
         tempo_execucao = round(time.time() - start_time, 2)
-        print("-" * 80)
-        if not bloqueios:
-            print(f"✅ RESULTADO FINAL: IMAGEM SEGURA ({tempo_execucao}s)")
+        if bloqueios:
+            logger.info("Imagem bloqueada pela moderação (%.2fs): %s", tempo_execucao, "; ".join(bloqueios))
         else:
-            print(f"🚫 RESULTADO FINAL: IMAGEM BLOQUEADA ({tempo_execucao}s)")
-            print("🔎 MOTIVOS:")
-            for motivo in bloqueios:
-                print(f"   - {motivo}")
-
-        print("=" * 80 + "\n")
+            logger.debug("Imagem aprovada pela moderação (%.2fs)", tempo_execucao)
 
         return len(bloqueios) == 0, {
             "scores": scores,
@@ -117,7 +109,6 @@ def analisar_imagem(path_imagem):
             "tempo_execucao": tempo_execucao,
         }
 
-    except Exception as e:
-        print("❌ ERRO AO ANALISAR IMAGEM:", e)
-        print("=" * 80 + "\n")
-        return True, {"error": str(e)}
+    except Exception:
+        logger.exception("Erro ao analisar imagem na moderação")
+        raise

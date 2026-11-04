@@ -4,9 +4,11 @@ from datetime import timedelta
 from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.dateparse import parse_date, parse_time
 from django.utils.timesince import timesince
 
-from partidas.models import Partida
+from partidas.models import Esporte, Partida, PartidaRSVP
+from quadras.models import Quadra
 
 
 SECTION_LABELS = {
@@ -69,6 +71,99 @@ def _partida_meta(partida):
         meta.append(f"{partida.vagas_preenchidas}/{partida.jogadores_necessarios} jogadores")
 
     return meta[:4]
+
+
+def _safe_player_avatar_url(player):
+    if not player or not hasattr(player, 'perfil') or not player.perfil.foto:
+        return ''
+    try:
+        return player.perfil.foto.url
+    except ValueError:
+        return ''
+
+
+def serialize_match_card_payload(partida, viewer=None):
+    quadra = getattr(partida, 'quadra', None)
+    esporte = getattr(partida, 'esporte', None)
+
+    vagas_preenchidas = partida.vagas_preenchidas
+    jogadores_necessarios = getattr(partida, 'jogadores_necessarios', 0) or 0
+    vagas_restantes = max(jogadores_necessarios - vagas_preenchidas, 0)
+    progress_percent = int(round((vagas_preenchidas / jogadores_necessarios) * 100)) if jogadores_necessarios else 0
+
+    data_local = timezone.localtime(partida.data_hora) if getattr(partida, 'data_hora', None) else None
+
+    cover_url = ''
+    if quadra is not None and hasattr(quadra, 'foto_principal'):
+        foto = quadra.foto_principal()
+        if foto is not None and getattr(foto, 'imagem', None):
+            try:
+                cover_url = foto.imagem.url
+            except ValueError:
+                cover_url = ''
+
+    jogadores_confirmados = list(partida.jogadores_confirmados.all())
+    players_preview = []
+    for jogador in jogadores_confirmados[:3]:
+        players_preview.append(
+            {
+                'id': jogador.id,
+                'username': jogador.username,
+                'avatar_url': _safe_player_avatar_url(jogador),
+                'initial': (jogador.username[:1].upper() if jogador.username else '?'),
+            }
+        )
+
+    user_rsvp_status = getattr(partida, 'user_rsvp_status', None)
+    pending_rsvps = getattr(partida, 'pending_rsvps', None)
+    pending_count = len(pending_rsvps) if pending_rsvps is not None else 0
+
+    is_mine = bool(viewer and partida.organizador_id == viewer.id)
+
+    action_state = 'generic'
+    if is_mine:
+        action_state = 'organizador'
+    elif user_rsvp_status == 'confirmado':
+        action_state = 'confirmado'
+    elif user_rsvp_status == 'aguardando':
+        action_state = 'aguardando'
+    elif user_rsvp_status == 'interesse':
+        action_state = 'interesse'
+    elif vagas_restantes > 0:
+        action_state = 'aberta'
+    else:
+        action_state = 'lotada'
+
+    return {
+        'id': partida.id,
+        'titulo': partida.titulo,
+        'detail_modal_id': f'detalhesPartidaModal{partida.id}',
+        'organizador_id': partida.organizador_id,
+        'organizador_username': partida.organizador.username if getattr(partida, 'organizador', None) else '',
+        'is_mine': is_mine,
+        'user_rsvp_status': user_rsvp_status,
+        'action_state': action_state,
+        'pending_count': pending_count,
+        'esporte_nome': esporte.nome if esporte else '',
+        'quadra_nome': quadra.nome if quadra else '',
+        'quadra_bairro': quadra.get_bairro_display() if quadra else '',
+        'data_hora_iso': data_local.isoformat() if data_local else '',
+        'data_hora_label': data_local.strftime('%d/%m as %H:%M') if data_local else '',
+        'cover_url': cover_url,
+        'vagas_preenchidas': vagas_preenchidas,
+        'jogadores_necessarios': jogadores_necessarios,
+        'vagas_restantes': vagas_restantes,
+        'progress_percent': max(0, min(100, progress_percent)),
+        'players_preview': players_preview,
+        'players_count': vagas_preenchidas,
+        'urls': {
+            'interesse': reverse('partidas:registrar_interesse_partida', kwargs={'partida_id': partida.id}),
+            'confirmar': reverse('partidas:confirmar_presenca_partida', kwargs={'partida_id': partida.id}),
+            'recusar': reverse('partidas:recusar_partida', kwargs={'partida_id': partida.id}),
+            'sair': reverse('partidas:sair_da_partida', kwargs={'partida_id': partida.id}),
+            'cancelar': reverse('partidas:cancelar_partida', kwargs={'partida_id': partida.id}),
+        },
+    }
 
 
 def build_activity_payload(activity, viewer=None, available_partida_ids=None):
@@ -214,3 +309,123 @@ def build_activity_sections(activities, viewer=None, available_partida_ids=None)
     featured_items = []
 
     return sections, counts, featured_items
+
+
+# ------------------------------------------------------------------
+# Filtros do feed (FeedView, FeedDashboardMetricsView e FeedMatchesRegionView
+# repetiam este codigo tres vezes)
+# ------------------------------------------------------------------
+def _parse_or_none(parser, value):
+    # parse_date/parse_time levantam ValueError para datas bem formadas mas inexistentes
+    # (ex.: 2026-02-31); antes isso virava erro 500 na pagina do feed.
+    if not value:
+        return None
+    try:
+        return parser(value)
+    except ValueError:
+        return None
+
+
+def parse_feed_filters(params):
+    """Le os filtros da query string. 'esporte' precisa ser numerico (ou 'todos')."""
+    esporte = (params.get('esporte') or 'todos').strip() or 'todos'
+    if esporte != 'todos' and not (esporte.isascii() and esporte.isdigit()):
+        esporte = 'todos'
+    return {
+        'bairro': params.get('bairro', 'todos'),
+        'esporte': esporte,
+        'data_filtro': params.get('date_filter', 'all'),
+        'custom_date': params.get('custom_date', '').strip(),
+        'custom_time': params.get('custom_time', '').strip(),
+    }
+
+
+def filtrar_partidas_do_feed(queryset, filtros):
+    bairro = filtros['bairro']
+    if bairro and bairro != 'todos':
+        queryset = queryset.filter(quadra__bairro=bairro)
+
+    if filtros['esporte'] != 'todos':
+        queryset = queryset.filter(esporte__id=filtros['esporte'])
+
+    hoje_local = timezone.localdate()
+    data_filtro = filtros['data_filtro']
+    if data_filtro == 'today':
+        queryset = queryset.filter(data_hora__date=hoje_local)
+    elif data_filtro == 'tomorrow':
+        queryset = queryset.filter(data_hora__date=hoje_local + timedelta(days=1))
+    elif data_filtro == 'custom':
+        custom_date = _parse_or_none(parse_date, filtros['custom_date'])
+        custom_time = _parse_or_none(parse_time, filtros['custom_time'])
+        if custom_date:
+            queryset = queryset.filter(data_hora__date=custom_date)
+        if custom_time:
+            queryset = queryset.filter(data_hora__time__gte=custom_time)
+
+    return queryset
+
+
+def nome_filtro_data(filtros):
+    data_filtro = filtros['data_filtro']
+    custom_date = filtros['custom_date']
+    custom_time = filtros['custom_time']
+    if data_filtro == 'today':
+        return 'Hoje'
+    if data_filtro == 'tomorrow':
+        return 'Amanhã'
+    if data_filtro == 'custom' and custom_date and custom_time:
+        return f'{custom_date} · {custom_time}'
+    if data_filtro == 'custom' and custom_date:
+        return custom_date
+    if data_filtro == 'custom' and custom_time:
+        return f'Após {custom_time}'
+    return 'Qualquer data'
+
+
+def nome_do_esporte(esporte):
+    if esporte == 'todos':
+        return 'Todos'
+    return Esporte.objects.filter(id=esporte).values_list('nome', flat=True).first() or 'Todos'
+
+
+def nome_do_bairro(bairro):
+    return dict(Quadra.BAIRRO_CHOICES).get(bairro, 'Todos')
+
+
+def contar_quadras(filtros):
+    bairro = filtros['bairro']
+    if bairro and bairro != 'todos':
+        return Quadra.objects.filter(bairro=bairro).count()
+    return Quadra.objects.count()
+
+
+def anotar_partidas_para_usuario(partidas, user):
+    """Preenche user_rsvp_status e pending_rsvps em cada partida (para o usuario logado)."""
+    rsvp_by_partida = {
+        partida_id: status
+        for partida_id, status in PartidaRSVP.objects.filter(
+            partida__in=partidas,
+            jogador=user,
+        ).values_list('partida_id', 'status')
+    }
+
+    confirmadas_ids = set(
+        Partida.jogadores_confirmados.through.objects.filter(
+            user_id=user.id,
+            partida_id__in=[p.id for p in partidas],
+        ).values_list('partida_id', flat=True)
+    )
+
+    pending_by_partida = {}
+    pending_qs = PartidaRSVP.objects.filter(
+        partida__in=partidas,
+        partida__organizador=user,
+        status=PartidaRSVP.STATUS_AGUARDANDO,
+    ).select_related('jogador', 'jogador__perfil').order_by('criado_em')
+    for rsvp in pending_qs:
+        pending_by_partida.setdefault(rsvp.partida_id, []).append(rsvp)
+
+    for partida in partidas:
+        fallback_status = PartidaRSVP.STATUS_CONFIRMADO if partida.id in confirmadas_ids else None
+        partida.user_rsvp_status = rsvp_by_partida.get(partida.id, fallback_status)
+        partida.pending_rsvps = pending_by_partida.get(partida.id, [])

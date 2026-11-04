@@ -1025,7 +1025,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const port = (window.location.port === '8000' || window.location.port === '8080') ? ':8080' : '';
 
         const sessionParam = session ? `&session=${encodeURIComponent(session)}` : '';
-        const url = `${protocol}${host}${port}/ws/notifications/?user=${encodeURIComponent(uid)}&username=${encodeURIComponent(uname)}&token=${encodeURIComponent(token)}${sessionParam}`;
+        const wsBase = window.ESPORTEFY_WS_BASE || `${protocol}${host}${port}`;
+        const url = `${wsBase}/ws/notifications/?user=${encodeURIComponent(uid)}&username=${encodeURIComponent(uname)}&token=${encodeURIComponent(token)}${sessionParam}`;
 
         try {
             const socket = new WebSocket(url);

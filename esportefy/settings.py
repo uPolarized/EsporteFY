@@ -29,23 +29,32 @@ ALLOWED_HOSTS = [
     "localhost",
     "127.0.0.1",
     ".ngrok-free.app",
-    "2e04-2804-3d28-43-1eeb-9540-3aad-ad40-e8b.ngrok-free.app"
+    ".onrender.com",
 ]
-
-
-
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:8000",
-    "https://d9fcadc8ea7a.ngrok-free.app",
-    "https://ee8218ea778b.ngrok-free.app",
 ]
+
+# Render: host publico injetado pela plataforma + extras via env.
+_render_host = env('RENDER_EXTERNAL_HOSTNAME', default='')
+if _render_host:
+    ALLOWED_HOSTS.append(_render_host)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{_render_host}")
+ALLOWED_HOSTS += env.list('EXTRA_ALLOWED_HOSTS', default=[])
+CSRF_TRUSTED_ORIGINS += env.list('EXTRA_CSRF_TRUSTED_ORIGINS', default=[])
+
+# URL base do servico de chat/notificacoes (ex.: wss://esportefy-chat.onrender.com).
+# Vazio = comportamento local (mesmo host, porta 8080).
+REALTIME_WS_URL = env('REALTIME_WS_URL', default='').rstrip('/')
+# Em hospedagem sem SMTP (Render free) permite entrar sem e-mail verificado.
+FEED_REQUIRE_VERIFIED_EMAIL = env.bool('FEED_REQUIRE_VERIFIED_EMAIL', default=True)
+# Uploads ficam em disco efemero no Render; serve via Django (demo).
+SERVE_MEDIA = env.bool('SERVE_MEDIA', default=DEBUG)
 
 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 INSTALLED_APPS = [
-    # 'daphne',   <-- REMOVIDO (Causa conflito na arquitetura hibrida)
-    # 'channels', <-- REMOVIDO
     'django_recaptcha',
     'rest_framework',
     'django_filters',
@@ -71,6 +80,10 @@ INSTALLED_APPS = [
     'crispy_bootstrap5',
 ]
 
+# Recarga automática do navegador somente no ambiente de desenvolvimento.
+if DEBUG:
+    INSTALLED_APPS.append('django_browser_reload')
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'esportefy.security_headers.SecurityHeadersMiddleware',
@@ -85,6 +98,13 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+# Deve vir depois do GZipMiddleware e só é ativado com DEBUG=True.
+if DEBUG:
+    MIDDLEWARE.append('django_browser_reload.middleware.BrowserReloadMiddleware')
+else:
+    # Estaticos em producao (Render): WhiteNoise logo apos o SecurityMiddleware.
+    MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
 
 ROOT_URLCONF = 'esportefy.urls'
 
@@ -107,7 +127,6 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'esportefy.wsgi.application'
-# ASGI_APPLICATION = 'esportefy.asgi.application' <-- COMENTADO/REMOVIDO
 
 DATABASES = {'default': env.db('DATABASE_URL')}
 
@@ -126,6 +145,13 @@ USE_I18N = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        if DEBUG else "whitenoise.storage.CompressedStaticFilesStorage"
+    },
+}
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 SITE_ID = 1
@@ -150,7 +176,7 @@ ACCOUNT_SIGNUP_FORM_CLASS = 'perfis.signup_form.CustomSignupForm'
 ACCOUNT_ADAPTER = 'perfis.adapters.AsyncAccountAdapter'
 
 ACCOUNT_FORMS = {
-    "set_password": "perfis.forms.CustomPasswordSetForm",
+    "set_password": "perfis.forms.SetPasswordCaptchaForm",
     "change_password": "perfis.forms.ChangePasswordCaptchaForm",
     "reset_password": "perfis.forms.CustomResetPasswordForm",
 }
@@ -164,13 +190,7 @@ SOCIALACCOUNT_PROVIDERS = {
         "SCOPE": ["profile", "email"],
         "AUTH_PARAMS": {"access_type": "online"},
     },
-    "github": {
-        "APP": {
-            "client_id": env("GITHUB_CLIENT_ID", default=""),
-            "secret": env("GITHUB_CLIENT_SECRET", default=""),
-            "key": ""
-        }
-    }
+    "github": {},
 }
 
 # CHANNEL_LAYERS REMOVIDO - Não usamos mais o Channels, usamos FastAPI+Redis direto.
@@ -179,8 +199,8 @@ EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True 
-EMAIL_HOST_USER = env('EMAIL_HOST_USER') 
-EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD') 
+EMAIL_HOST_USER = env('EMAIL_HOST_USER', default='') 
+EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', default='') 
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER 
 EMAIL_TIMEOUT = 10
 ACCOUNT_CONFIRM_EMAIL_ON_GET = True

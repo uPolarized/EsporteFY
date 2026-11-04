@@ -7,10 +7,17 @@ from django.utils import timezone
 from .models import AccountLoginEvent, Perfil, UserPrivacySettings
 from social.models import Atividade
 from app.redis_utils import publish_to_redis
+import logging
 import requests
 from django.core.files.base import ContentFile
 from allauth.socialaccount.signals import social_account_added
 from allauth.socialaccount.models import SocialAccount
+from app.utils import get_client_ip
+
+logger = logging.getLogger(__name__)
+
+# Foto do Google: limite de tamanho (a resposta nao era limitada).
+MAX_FOTO_REMOTA_BYTES = 5 * 1024 * 1024
 
 
 def _build_login_greeting_popup(username):
@@ -47,26 +54,14 @@ def _build_login_greeting_popup(username):
     }
 
 
-@receiver(m2m_changed, sender=Perfil.amigos.through)
-def criar_atividade_nova_amizade(sender, instance, action, pk_set, **kwargs):
-
-# Certifique-se de que o nome do seu modelo é esse
-
-    """
-    Cria apenas uma atividade quando uma nova amizade é formada.
-    Evita duplicações e exibe corretamente os dois nomes.
-    """
-    return
-
-
 @receiver(user_logged_in)
 def registrar_evento_login(sender, request, user, **kwargs):
-    forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-    ip = forwarded_for.split(',')[0].strip() if forwarded_for else request.META.get('REMOTE_ADDR')
+    # IP validado: um X-Forwarded-For invalido quebrava o login com erro de banco.
+    ip = get_client_ip(request)
     user_agent = (request.META.get('HTTP_USER_AGENT') or '')[:255]
 
     login_method = AccountLoginEvent.LOGIN_METHOD_PASSWORD
-    if getattr(request.user, 'socialaccount_set', None) and request.user.socialaccount_set.exists():
+    if user.socialaccount_set.exists():
         # Heurística: para ambiente allauth/social, registra como social se usuário possui conta social vinculada.
         login_method = AccountLoginEvent.LOGIN_METHOD_SOCIAL
 
@@ -91,33 +86,46 @@ def garantir_privacidade_ao_criar_usuario(sender, instance, created, **kwargs):
         UserPrivacySettings.objects.get_or_create(user=instance)
 
 
+def _baixar_imagem_remota(url, max_bytes=MAX_FOTO_REMOTA_BYTES):
+    """Baixa uma imagem com limite de tamanho. Retorna os bytes ou None."""
+    if not url or not str(url).startswith('https://'):
+        return None
+    response = requests.get(url, timeout=8, stream=True)
+    try:
+        if response.status_code != 200:
+            return None
+        if not (response.headers.get('Content-Type') or '').lower().startswith('image/'):
+            return None
+        conteudo = response.raw.read(max_bytes + 1, decode_content=True)
+        if len(conteudo) > max_bytes:
+            return None
+        return conteudo
+    finally:
+        response.close()
+
+
 @receiver(social_account_added)
 def puxar_foto_google(request, sociallogin, **kwargs):
     # Verifica se o login foi feito pelo Google (verifica se "google" está no nome)
-    if 'google' in sociallogin.account.provider:
-        user = sociallogin.user
-        extra_data = sociallogin.account.extra_data
-        
-        # A URL da foto de perfil fica na chave 'picture' do json do Google
-        picture_url = extra_data.get('picture')
+    if 'google' not in sociallogin.account.provider:
+        return
 
-        if picture_url:
-            try:
-                # Busca o perfil do usuário (ou cria se por acaso não existir ainda)
-                perfil, created = Perfil.objects.get_or_create(user=user)
-                
-                # Faz o download da imagem da URL do Google
-                response = requests.get(picture_url, timeout=8)
+    user = sociallogin.user
+    # A URL da foto de perfil fica na chave 'picture' do json do Google
+    picture_url = sociallogin.account.extra_data.get('picture')
+    if not picture_url:
+        return
 
-                if response.status_code == 200:
-                    # Cria um nome de arquivo único
-                    file_name = f"google_avatar_{user.username}.jpg"
-                    
-                    # Salva a imagem no campo 'foto' (ou o nome do campo que você usa)
-                    perfil.foto.save(file_name, ContentFile(response.content), save=True)
-            except Exception as e:
-                # Se der erro no download, ele falha silenciosamente e mantém a foto padrão
-                print(f"Erro ao baixar foto do Google: {e}")
+    try:
+        conteudo = _baixar_imagem_remota(picture_url)
+        if conteudo:
+            # Busca o perfil do usuário (ou cria se por acaso não existir ainda)
+            perfil, _ = Perfil.objects.get_or_create(user=user)
+            perfil.foto.save(f"google_avatar_{user.username}.jpg", ContentFile(conteudo), save=True)
+    except Exception:
+        # Se der erro no download, mantém a foto padrão
+        logger.warning('Não foi possível baixar a foto do Google', exc_info=True)
+
 
 @receiver(user_logged_in)
 def verificar_foto_google_login(sender, request, user, **kwargs):
@@ -140,20 +148,19 @@ def verificar_foto_google_login(sender, request, user, **kwargs):
         # Busca se existe alguma conta social vinculada que contenha "google" no nome (case insensitive)
         contas_sociais = SocialAccount.objects.filter(user=user)
         google_account = next((acc for acc in contas_sociais if 'google' in acc.provider.lower()), None)
-        
+
         if not google_account:
             return
 
         # Tenta pegar a URL da foto (prioriza 'picture', fallback para 'avatar_url')
         picture_url = google_account.extra_data.get('picture') or google_account.extra_data.get('avatar_url')
 
-        if picture_url:
-            response = requests.get(picture_url, timeout=8)
-            if response.status_code == 200:
-                file_name = f"google_avatar_{user.username}.jpg"
-                user.perfil.foto.save(file_name, ContentFile(response.content), save=True)
-    except Exception as e:
-        print(f"⚠️ Erro ao atualizar foto Google no login: {e}")
+        conteudo = _baixar_imagem_remota(picture_url)
+        if conteudo:
+            user.perfil.foto.save(f"google_avatar_{user.username}.jpg", ContentFile(conteudo), save=True)
+    except Exception:
+        logger.warning('Erro ao atualizar foto Google no login', exc_info=True)
+
 
 @receiver(user_logged_in)
 def clear_other_sessions(sender, request, user, **kwargs):

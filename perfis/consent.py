@@ -1,13 +1,5 @@
-from django.db import connection
-
 from app.models import UserConsentLog
-
-
-def table_exists(table_name):
-    try:
-        return table_name in connection.introspection.table_names()
-    except Exception:
-        return False
+from app.utils import table_exists
 
 
 def has_required_consents(user):

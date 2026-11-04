@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const wsTokenEl = document.getElementById('json-ws-token');
     const wsUserId = userIdEl ? JSON.parse(userIdEl.textContent) : '';
     const wsAuthToken = wsTokenEl ? JSON.parse(wsTokenEl.textContent) : '';
-    const wsUrl = `${wsProtocol}//${chatHost}:8080/ws/chat/${encodeURIComponent(outroUsuarioUsername)}/?me=${encodeURIComponent(meuUsuarioUsername)}&user=${encodeURIComponent(wsUserId)}&token=${encodeURIComponent(wsAuthToken)}`;
+    const wsUrl = `${window.ESPORTEFY_WS_BASE || (wsProtocol + '//' + chatHost + ':8080')}/ws/chat/${encodeURIComponent(outroUsuarioUsername)}/?me=${encodeURIComponent(meuUsuarioUsername)}&user=${encodeURIComponent(wsUserId)}&token=${encodeURIComponent(wsAuthToken)}`;
 
     let chatSocket = null;
 

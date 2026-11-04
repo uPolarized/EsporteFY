@@ -133,42 +133,42 @@
                             </div>
                         </div>
 
-                        <!-- Container com borda para os Controles de Segurança -->
-                        <div class="mb-2 p-2 rounded-3" style="border: 1px solid rgba(255,255,255,0.06); background: rgba(0,0,0,0.15);">
-                            <div class="row align-items-center justify-content-between m-0">
-                                <!-- Recaptcha lado esquerdo -->
-                                <div class="col-auto mb-2 mb-md-0 p-0 d-flex justify-content-center justify-content-md-start">
+                        <div class="consent-card mb-3 p-3 rounded-3">
+                            <div class="d-flex justify-content-center mb-3">
+                                <div class="signup-captcha-wrap">
                                     {{ form.captcha|as_crispy_field }}
                                 </div>
+                            </div>
 
-                                <!-- Termos e Políticas lado direito -->
-                                <div class="col p-0 ps-md-3" style="font-size: 0.8rem; color: #a1a1aa;">
-                                    <div class="form-check mb-2 d-flex align-items-center" style="gap: 8px;">
-                                        {{ form.aceita_termos }}
-                                        <label class="form-check-label m-0" for="{{ form.aceita_termos.id_for_label }}" style="cursor: pointer; padding-top: 1px; line-height: 1.2;">
-                                            Li e aceito os <a href="{% url 'lgpd_hub' %}?tab=termos" target="_blank" class="text-decoration-none" style="color: #ff6b6b; font-weight: 500;">Termos de Serviço</a>
-                                        </label>
-                                    </div>
-                                    {% if form.aceita_termos.errors %}
-                                    <div class="text-danger mb-2" style="font-size: 0.75rem; margin-left: 28px;">{{ form.aceita_termos.errors|striptags }}</div>
-                                    {% endif %}
+                            <div class="consent-box mb-0">
+                                <div class="consent-box__title">Privacidade e consentimento</div>
+                                <div class="consent-box__subtitle">Leia e aceite os documentos abaixo para concluir seu cadastro.</div>
 
-                                    <div class="form-check mb-2 d-flex align-items-center" style="gap: 8px;">
-                                        {{ form.aceita_politica }}
-                                        <label class="form-check-label m-0" for="{{ form.aceita_politica.id_for_label }}" style="cursor: pointer; padding-top: 1px; line-height: 1.2;">
-                                            Li e aceito a <a href="{% url 'lgpd_hub' %}?tab=politica" target="_blank" class="text-decoration-none" style="color: #ff6b6b; font-weight: 500;">Política de Privacidade</a>
-                                        </label>
-                                    </div>
-                                    {% if form.aceita_politica.errors %}
-                                    <div class="text-danger mb-2" style="font-size: 0.75rem; margin-left: 28px;">{{ form.aceita_politica.errors|striptags }}</div>
-                                    {% endif %}
+                                <div class="consent-box__item">
+                                    {{ form.aceita_termos }}
+                                    <label class="form-check-label m-0" for="{{ form.aceita_termos.id_for_label }}">
+                                        Li e aceito os <a href="{% url 'lgpd_hub' %}?tab=termos" target="_blank" rel="noopener noreferrer">Termos de Serviço</a>
+                                    </label>
+                                </div>
+                                {% if form.aceita_termos.errors %}
+                                <div class="consent-box__error">{{ form.aceita_termos.errors|striptags }}</div>
+                                {% endif %}
 
-                                    <div class="form-check mb-0 d-flex align-items-center" style="gap: 8px;">
-                                        {{ form.aceita_cookies }}
-                                        <label class="form-check-label m-0" for="{{ form.aceita_cookies.id_for_label }}" style="cursor: pointer; padding-top: 1px; line-height: 1.2;">
-                                            Aceito <span style="color: #ff6b6b; font-weight: 500;">Cookies</span> de navegação
-                                        </label>
-                                    </div>
+                                <div class="consent-box__item">
+                                    {{ form.aceita_politica }}
+                                    <label class="form-check-label m-0" for="{{ form.aceita_politica.id_for_label }}">
+                                        Li e aceito a <a href="{% url 'lgpd_hub' %}?tab=politica" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>
+                                    </label>
+                                </div>
+                                {% if form.aceita_politica.errors %}
+                                <div class="consent-box__error">{{ form.aceita_politica.errors|striptags }}</div>
+                                {% endif %}
+
+                                <div class="consent-box__item consent-box__item--optional mb-0">
+                                    {{ form.aceita_cookies }}
+                                    <label class="form-check-label m-0" for="{{ form.aceita_cookies.id_for_label }}">
+                                        Aceito cookies opcionais para melhorar minha experiência
+                                    </label>
                                 </div>
                             </div>
                         </div>

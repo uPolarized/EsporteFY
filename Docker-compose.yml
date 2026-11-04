@@ -8,6 +8,12 @@ services:
       - ./.env
     expose:
       - 5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
 
   redis:
     image: "redis:alpine"
@@ -41,7 +47,7 @@ services:
     build: .
     image: esportefy_app:dev
     container_name: esportefy_web
-    command: python manage.py runserver 0.0.0.0:8000
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000 --nostatic"
     volumes:
       - .:/app
       - ./static:/app/static
@@ -55,8 +61,10 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - GOOGLE_APPLICATION_CREDENTIALS=/app/keys/confident-coda-471816-i9-0d5d3ad6c45e.json
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
 
 volumes:
   postgres_data:

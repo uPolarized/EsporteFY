@@ -2,12 +2,14 @@
 {% load static custom_filters %}
 
 {% block title %}{{ object.username }} — Perfil{% endblock %}
-{% block body_class %}profile-social{% endblock %}
+{% block body_class %}arena-profile profile-social{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/login/perfil_layout2.css' %}">
 <link rel="stylesheet" href="{% static 'css/posts.css' %}">
 {% endblock %}
+
+{% block arena_head %}<link rel="stylesheet" href="{% static 'css/arena-pages.css' %}?v={{ auth_js_version }}">{% endblock %}
 
 {% block content %}
 <div class="profile-page" data-profile-user-id="{{ object.id }}">
@@ -15,6 +17,7 @@
   <!-- BANNER -->
   <div class="profile-banner-wrap">
     {% if object.perfil.banner %}
+      <img src="{{ object.perfil.banner.url|media_bust }}" class="profile-banner-ambient" alt="" aria-hidden="true" decoding="async">
       <img src="{{ object.perfil.banner.url|media_bust }}" alt="Banner de {{ object.username }}" class="profile-banner-img" style="object-position: {{ object.perfil.banner_position|default:'50% 50%' }};">
     {% else %}
       <div class="banner-placeholder"></div>

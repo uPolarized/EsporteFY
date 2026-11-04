@@ -1,0 +1,87 @@
+# Blueprint do Render para o EsporteFY (planos gratuitos).
+# Servicos: web Django (gunicorn) + chat FastAPI (uvicorn) + Postgres + Key Value (Redis).
+envVarGroups:
+  - name: esportefy-shared
+    envVars:
+      # Mesma chave nos dois servicos (token do WebSocket e assinado com ela).
+      - key: SECRET_KEY
+        value: esportefy-faculdade-chave-compartilhada-render-2026-trocar-se-for-producao
+
+databases:
+  - name: esportefy-db
+    plan: free
+    databaseName: esportefy
+    user: esportefy
+
+services:
+  - type: keyvalue
+    name: esportefy-redis
+    plan: free
+    ipAllowList: []   # apenas servicos internos do Render
+
+  - type: web
+    name: esportefy-web
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && python manage.py render_setup && gunicorn esportefy.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    envVars:
+      - fromGroup: esportefy-shared
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: DEBUG
+        value: "False"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: esportefy-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: esportefy-redis
+          property: connectionString
+      - key: REALTIME_WS_URL
+        value: wss://esportefy-chat.onrender.com
+      - key: SERVE_MEDIA
+        value: "True"
+      # Render free nao envia SMTP: libera o feed sem e-mail verificado.
+      - key: FEED_REQUIRE_VERIFIED_EMAIL
+        value: "False"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: RECAPTCHA_PUBLIC_KEY
+        sync: false
+      - key: RECAPTCHA_PRIVATE_KEY
+        sync: false
+      - key: NEWS_API_KEY
+        sync: false
+      - key: OPENWEATHER_API_KEY
+        sync: false
+      - key: GIPHY_API_KEY
+        sync: false
+
+  - type: web
+    name: esportefy-chat
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: uvicorn social.app:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - fromGroup: esportefy-shared
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: esportefy-redis
+          property: connectionString
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://esportefy-web.onrender.com

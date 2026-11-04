@@ -7,15 +7,23 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
+_redis_client = None
+
+
 def get_redis_client():
     """
-    Retorna uma instância do cliente Redis configurada com a URL do settings.
+    Retorna um cliente Redis compartilhado (o pool de conexoes e reaproveitado).
     """
+    global _redis_client
+    if _redis_client is not None:
+        return _redis_client
     try:
-        # Cria a conexão usando a URL definida no settings.py (redis://redis:6379/0)
-        return redis.from_url(settings.REDIS_URL)
-    except Exception as e:
-        logger.error(f"Erro ao conectar ao Redis: {e}")
+        # Usa a URL definida no settings.py (redis://redis:6379/0)
+        _redis_client = redis.from_url(settings.REDIS_URL)
+        return _redis_client
+    except Exception:
+        # Nao registra a excecao completa: a URL pode conter credenciais.
+        logger.error("Erro ao conectar ao Redis")
         return None
 
 def publish_to_redis(channel_name, data):

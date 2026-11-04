@@ -1,0 +1,14 @@
+{% load custom_filters %}
+<div class="activity-created">
+  <header class="activity-created__header">
+    {% if item.actor_avatar_url %}<img src="{{ item.actor_avatar_url|media_bust }}" alt="" class="activity-card__avatar">{% else %}<span class="activity-card__avatar activity-card__avatar--placeholder">{{ item.actor_initial }}</span>{% endif %}
+    <div class="activity-created__author"><strong>{{ item.actor_name }}</strong><span>Criou uma partida</span></div>
+    <time class="activity-created__time">{{ item.timestamp_label }}</time>
+  </header>
+  <h3 class="activity-created__title">{{ item.headline }}</h3>
+  <div class="activity-created__details">
+    {% for detail in details %}{% if forloop.counter == 2 %}<p><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ detail }}</p>{% elif forloop.counter == 3 %}<p><i class="bi bi-calendar3" aria-hidden="true"></i>{{ detail }}</p>{% endif %}{% endfor %}
+  </div>
+  <div class="activity-created__summary">{% for detail in details %}{% if forloop.first or forloop.counter == 4 %}<span>{{ detail }}</span>{% endif %}{% endfor %}</div>
+  {% if item.cta_type == 'modal' and item.cta_target %}<button type="button" class="activity-card__cta activity-created__open" data-bs-toggle="modal" data-bs-target="#{{ item.cta_target }}">{{ item.cta_label }}</button>{% elif item.cta_url %}<a class="activity-card__cta activity-created__open" href="{{ item.cta_url }}">{{ item.cta_label }}</a>{% endif %}
+</div>

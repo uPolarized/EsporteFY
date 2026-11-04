@@ -19,6 +19,7 @@ from .models import Comment, Conversa, LikeAtividade, LikeComment, LikePost, Men
 from .forms import MensagemForm
 from .utils.image_moderation import analisar_imagem
 from .security import throttle_request
+from app.redis_utils import get_redis_client
 
 # Configuração de Log para ver o erro no terminal
 logger = logging.getLogger(__name__)
@@ -94,14 +95,15 @@ def _can_interact_post(user, post):
 
 def _serialize_comment(comment, request_user):
     autor_foto = comment.autor.perfil.foto.url if hasattr(comment.autor, 'perfil') and comment.autor.perfil.foto else None
+    likes = list(comment.likes.all())
     return {
         'id': comment.id,
         'conteudo': comment.conteudo_plano,
         'imagem': comment.imagem.url if comment.imagem else None,
         'gif_url': comment.gif_url,
         'criado_em': comment.criado_em.isoformat(),
-        'likes_count': comment.likes.count(),
-        'usuario_like': comment.likes.filter(usuario=request_user).exists(),
+        'likes_count': len(likes),
+        'usuario_like': any(like.usuario_id == request_user.id for like in likes),
         'pode_deletar': comment.autor_id == request_user.id,
         'fixado': getattr(comment, 'fixado', False),
         'autor': {
@@ -115,6 +117,7 @@ def _serialize_comment(comment, request_user):
 def _serialize_post(post, request_user):
     autor_foto = post.autor.perfil.foto.url if hasattr(post.autor, 'perfil') and post.autor.perfil.foto else None
     comentarios = [_serialize_comment(c, request_user) for c in post.comentarios.all()[:20]]
+    likes = list(post.likes.all())
     return {
         'id': post.id,
         'conteudo': post.conteudo_plano,
@@ -123,9 +126,9 @@ def _serialize_post(post, request_user):
         'fixado': getattr(post, 'fixado', False),
         'visibilidade': post.visibilidade,
         'criado_em': post.criado_em.isoformat(),
-        'likes_count': post.likes.count(),
+        'likes_count': len(likes),
         'comentarios_count': post.comentarios.count(),
-        'usuario_like': post.likes.filter(usuario=request_user).exists(),
+        'usuario_like': any(like.usuario_id == request_user.id for like in likes),
         'pode_deletar': post.autor_id == request_user.id,
         'autor': {
             'id': post.autor_id,
@@ -224,6 +227,13 @@ def enviar_mensagem(request, username):
     if not conteudo and not imagem:
         return JsonResponse({"error": "Mensagem vazia"}, status=400)
 
+    if len(conteudo) > 5000:
+        return JsonResponse({"error": "Mensagem muito longa (máximo de 5000 caracteres)."}, status=400)
+
+    image_ok, image_error = _validate_uploaded_image(imagem)
+    if not image_ok:
+        return JsonResponse({"error": image_error}, status=400)
+
     outro_usuario = get_object_or_404(User, username=username)
     if outro_usuario.id == request.user.id:
         return JsonResponse({'error': 'Destino inválido'}, status=400)
@@ -254,8 +264,6 @@ def enviar_mensagem(request, username):
         conversa.ultima_mensagem_data = timezone.now()
         conversa.save()
         
-        print(f"✅ [Django] Mensagem {mensagem.id} salva no Banco.")
-
     except Exception as e:
         logger.exception('Erro ao salvar mensagem no banco')
         return JsonResponse({'error': 'Falha interna ao enviar mensagem.'}, status=500)
@@ -277,10 +285,9 @@ def enviar_mensagem(request, username):
             "image_url": mensagem.imagem.url if mensagem.imagem else None,
         }
 
-        # Conexão
-        # OBS: Se estiver imprimindo 'redis://redis:6379/0', está certo para Docker.
-        print(f"🔌 [Django] Conectando Redis em: {REDIS_URL}")
-        r = redis.from_url(REDIS_URL)
+        r = get_redis_client()
+        if r is None:
+            raise RuntimeError("Redis indisponível")
         
         # Nomes
         u1 = request.user.username.lower().strip()
@@ -292,15 +299,13 @@ def enviar_mensagem(request, username):
         # Publica e pega o NÚMERO DE RECEBEDORES
         recebedores = r.publish(group_name, json.dumps(data_msg))
         
-        print(f"📡 [Django PUBLISH] Canal: '{group_name}' | Recebedores: {recebedores}")
+        logger.debug('Mensagem de chat publicada (recebedores: %s)', recebedores)
         
         if recebedores == 0:
-            print("⚠️ [ALERTA] Ninguém escutou! O FastAPI não está inscrito neste canal.")
-            print("   -> Verifique se o FastAPI conectou no Redis.")
-            print("   -> Verifique se o nome do canal no FastAPI é EXATAMENTE igual.")
+            logger.warning('Nenhum servidor de tempo real escutando o canal do chat.')
 
-    except Exception as e:
-        print(f"❌ [Django ERRO REDIS] {e}")
+    except Exception:
+        logger.exception('Erro ao publicar mensagem de chat no Redis')
 
     return JsonResponse({
         "success": True, 

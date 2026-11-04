@@ -17,6 +17,10 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Inputs Principais
     const inputQuadraId = document.getElementById('wizardQuadraId');
+    const listaQuadras = document.getElementById('wizardListaQuadras');
+    const btnQuadrasAnterior = document.getElementById('wizardQuadrasAnterior');
+    const btnProximasQuadras = document.getElementById('wizardProximasQuadras');
+    const statusQuadras = document.getElementById('wizardQuadrasStatus');
     const selectEsporte = document.getElementById('wizardEsporteSelect');
     const inputTitulo = document.querySelector('input[name="titulo"]');
     const inputDataHora = document.getElementById('wizardDataHora');
@@ -30,6 +34,95 @@ document.addEventListener('DOMContentLoaded', function() {
     const ctxData = document.getElementById('resumoDataText');
 
     let loadedData = false;
+
+    function atualizarNavegacaoQuadras() {
+        if (!listaQuadras) return;
+        const maxScroll = listaQuadras.scrollWidth - listaQuadras.clientWidth;
+        if (btnQuadrasAnterior) btnQuadrasAnterior.disabled = listaQuadras.scrollLeft <= 1;
+        if (btnProximasQuadras) btnProximasQuadras.disabled = maxScroll <= 1 || listaQuadras.scrollLeft >= maxScroll - 1;
+    }
+
+    function moverQuadras(direcao) {
+        if (!listaQuadras) return;
+        const card = listaQuadras.querySelector('.quadra-card-wrapper');
+        const gap = parseFloat(getComputedStyle(listaQuadras).columnGap) || 0;
+        const passo = card ? card.getBoundingClientRect().width + gap : listaQuadras.clientWidth * 0.8;
+        listaQuadras.scrollBy({ left: direcao * passo, behavior: 'smooth' });
+    }
+
+    if (btnQuadrasAnterior) btnQuadrasAnterior.addEventListener('click', () => moverQuadras(-1));
+    if (btnProximasQuadras) btnProximasQuadras.addEventListener('click', () => moverQuadras(1));
+    if (listaQuadras) {
+        listaQuadras.addEventListener('scroll', atualizarNavegacaoQuadras, { passive: true });
+        window.addEventListener('resize', atualizarNavegacaoQuadras);
+
+        let ponteiroAtivo = null;
+        let inicioX = 0;
+        let inicioY = 0;
+        let scrollInicial = 0;
+        let arrasteIniciado = false;
+        let ignorarProximoClique = false;
+        let elementoCapturaPonteiro = null;
+
+        listaQuadras.addEventListener('pointerdown', event => {
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            if (ponteiroAtivo !== null) return;
+            ponteiroAtivo = event.pointerId;
+            inicioX = event.clientX;
+            inicioY = event.clientY;
+            scrollInicial = listaQuadras.scrollLeft;
+            arrasteIniciado = false;
+            elementoCapturaPonteiro = event.target.closest?.('.quadra-card') || listaQuadras;
+            elementoCapturaPonteiro.setPointerCapture(event.pointerId);
+        });
+
+        listaQuadras.addEventListener('pointermove', event => {
+            if (event.pointerId !== ponteiroAtivo) return;
+            const deslocamentoX = event.clientX - inicioX;
+            const deslocamentoY = event.clientY - inicioY;
+
+            if (!arrasteIniciado) {
+                if (Math.max(Math.abs(deslocamentoX), Math.abs(deslocamentoY)) < 6) return;
+                if (Math.abs(deslocamentoY) >= Math.abs(deslocamentoX)) {
+                    if (elementoCapturaPonteiro?.hasPointerCapture(event.pointerId)) {
+                        elementoCapturaPonteiro.releasePointerCapture(event.pointerId);
+                    }
+                    ponteiroAtivo = null;
+                    elementoCapturaPonteiro = null;
+                    return;
+                }
+                arrasteIniciado = true;
+                listaQuadras.classList.add('is-dragging');
+            }
+
+            event.preventDefault();
+            listaQuadras.scrollLeft = scrollInicial - deslocamentoX;
+        });
+
+        const finalizarArraste = event => {
+            if (event.pointerId !== ponteiroAtivo) return;
+            if (arrasteIniciado) {
+                ignorarProximoClique = true;
+                listaQuadras.classList.remove('is-dragging');
+                requestAnimationFrame(atualizarNavegacaoQuadras);
+                setTimeout(() => { ignorarProximoClique = false; }, 0);
+            }
+            if (elementoCapturaPonteiro?.hasPointerCapture(event.pointerId)) {
+                elementoCapturaPonteiro.releasePointerCapture(event.pointerId);
+            }
+            ponteiroAtivo = null;
+            arrasteIniciado = false;
+            elementoCapturaPonteiro = null;
+        };
+
+        listaQuadras.addEventListener('pointerup', finalizarArraste);
+        listaQuadras.addEventListener('pointercancel', finalizarArraste);
+        listaQuadras.addEventListener('click', event => {
+            if (!ignorarProximoClique) return;
+            event.preventDefault();
+            event.stopPropagation();
+        }, true);
+    }
 
     // MAPA REAL DE VAGAS POR ESPORTE (Pesquisado)
     // Valores totais padrão considerando os 2 times em jogo.
@@ -252,7 +345,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Carregar Quadras API na ROLAGEM HORIZONTAL
     async function carregarQuadras() {
-        const container = document.getElementById('wizardListaQuadras');
+        const container = listaQuadras;
         try {
             const res = await fetch('/api/quadras/');
             if(!res.ok) throw new Error('Falha quadras');
@@ -264,8 +357,12 @@ document.addEventListener('DOMContentLoaded', function() {
             
             if(quadras.length === 0) {
                 container.innerHTML = '<div class="text-muted w-100 text-center py-5">Nenhuma quadra disponível para seleção.</div>';
+                if (statusQuadras) statusQuadras.textContent = 'Nenhuma quadra disponível.';
+                atualizarNavegacaoQuadras();
                 return;
             }
+
+            if (statusQuadras) statusQuadras.textContent = `${quadras.length} quadras disponíveis · use as setas ou deslize`;
 
             quadras.forEach(q => {
                 let imgUrl = '/static/images/quadra-placeholder.jpg';
@@ -317,10 +414,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     container.scrollTo({ left: targetLeft, behavior: 'smooth' });
                 });
             });
+
+            requestAnimationFrame(atualizarNavegacaoQuadras);
             
         } catch(e) {
             console.error(e);
             container.innerHTML = '<div class="text-danger w-100 text-center py-5">Não foi possível carregar as quadras disponíveis.</div>';
+            if (statusQuadras) statusQuadras.textContent = 'Falha ao carregar quadras.';
+            atualizarNavegacaoQuadras();
         }
     }
 

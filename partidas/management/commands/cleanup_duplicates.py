@@ -37,7 +37,9 @@ class Command(BaseCommand):
 
         # === LIMPAR ATIVIDADES DUPLICADAS ===
         duplicadas_feed = (
-            Atividade.objects.values("ator", "content_type", "object_id")
+            # O verbo entra no agrupamento: "criou" e "avaliou" da mesma pessoa na mesma
+            # partida NAO sao duplicadas (antes o comando apagava uma delas).
+            Atividade.objects.values("ator", "content_type", "object_id", "verbo")
             .annotate(total=Count("id"))
             .filter(total__gt=1)
         )
@@ -48,6 +50,7 @@ class Command(BaseCommand):
                     ator=grupo["ator"],
                     content_type=grupo["content_type"],
                     object_id=grupo["object_id"],
+                    verbo=grupo["verbo"],
                 )
                 .order_by("-timestamp")
             )

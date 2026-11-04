@@ -39,7 +39,7 @@ class Command(BaseCommand):
                         'mensagem': msg_notificacao,
                         'foto_url': '/static/images/logo_icon.png', # Caso tenha uma logo padrão
                         'timestamp': 'agora',
-                        'conversa_url': f'/partidas/{partida.id}/' 
+                        'conversa_url': '/feed/'
                     }
                     publish_to_redis(f'notifications_user_{user.id}', payload)
                     rsvp.lembrete_24h_enviado = True

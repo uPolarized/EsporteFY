@@ -1,7 +1,13 @@
 // Character counter
+function clearComposerValidation() {
+    const status = document.getElementById('composerValidationMessage');
+    if (status) status.hidden = true;
+    document.getElementById('postConteudo')?.removeAttribute('aria-invalid');
+}
 const composerTextarea = document.getElementById('postConteudo');
 if (composerTextarea) {
     composerTextarea.addEventListener('input', function() {
+        clearComposerValidation();
         const counter = document.getElementById('charCount');
         if (counter) {
             counter.textContent = this.value.length;
@@ -18,6 +24,9 @@ function showComposerModal(message, title = 'Aviso') {
     if (msgEl) msgEl.textContent = message;
 
     if (modalEl && window.bootstrap) {
+        // Um painel com backdrop-filter cria um contexto de empilhamento.
+        // O modal precisa ser irmão do backdrop, diretamente no body.
+        if (modalEl.parentElement !== document.body) document.body.appendChild(modalEl);
         const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
         modal.show();
     } else {
@@ -27,6 +36,7 @@ function showComposerModal(message, title = 'Aviso') {
 
 // Image preview
 function previewImage(input) {
+    clearComposerValidation();
     if (input.files && input.files[0]) {
         const reader = new FileReader();
         reader.onload = function(e) {
@@ -60,10 +70,19 @@ function enviarPost(event) {
     const gifUrl = document.getElementById('composerGifUrl')?.value || '';
     
     if (!conteudo && !imagem && !gifUrl) {
-        showComposerModal('Adicione texto, imagem ou GIF para postar!', 'Campo obrigatório');
+        const status = document.getElementById('composerValidationMessage');
+        if (status) {
+            status.textContent = 'Escreva algo ou adicione uma imagem ou GIF antes de postar.';
+            status.hidden = false;
+        }
+        composerTextarea?.setAttribute('aria-invalid', 'true');
+        composerTextarea?.setAttribute('aria-describedby', 'composerValidationMessage');
+        composerTextarea?.focus();
         return;
     }
     
+    clearComposerValidation();
+
     // Show loading state
     document.getElementById('submitPostBtn').disabled = true;
     document.getElementById('postLoadingState').style.display = 'block';

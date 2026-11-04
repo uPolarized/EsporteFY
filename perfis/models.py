@@ -62,9 +62,11 @@ class Perfil(models.Model):
 
 @receiver(post_save, sender=User)
 def create_or_update_user_profile(sender, instance, created, **kwargs):
-    if created:
-        Perfil.objects.create(user=instance)
-    instance.perfil.save()
+    if kwargs.get('raw'):
+        return
+    # get_or_create cobre usuarios antigos sem perfil. O perfil nao e mais regravado a cada
+    # save do User (isso acontecia em todo login, por causa do last_login).
+    Perfil.objects.get_or_create(user=instance)
 
 
 class SolicitacaoAmizade(models.Model):

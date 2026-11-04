@@ -1,9 +1,17 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+
+from app.utils import get_client_ip
 
 from .consent import has_required_consents
+
+# A sessao so e regravada quando algo muda ou depois deste intervalo.
+SESSION_METADATA_REFRESH = timedelta(minutes=5)
 
 
 class RequireLgpdConsentMiddleware:
@@ -11,11 +19,12 @@ class RequireLgpdConsentMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        user = getattr(request, "user", None)
-        if not user or not user.is_authenticated:
+        # Primeiro o caminho: estaticos e midia nao consultam sessao nem usuario.
+        if self._is_exempt_path(request.path):
             return self.get_response(request)
 
-        if self._is_exempt_path(request.path):
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
             return self.get_response(request)
 
         if has_required_consents(user):
@@ -41,17 +50,25 @@ class TrackSessionSecurityMetadataMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path.startswith((settings.STATIC_URL, settings.MEDIA_URL)):
+            return self.get_response(request)
+
         user = getattr(request, 'user', None)
         if user and user.is_authenticated:
-            request.session['_device_ip'] = self._resolve_client_ip(request)
-            request.session['_device_ua'] = (request.META.get('HTTP_USER_AGENT', '') or '')[:255]
-            request.session['_device_last_seen'] = timezone.now().isoformat()
+            ip = get_client_ip(request) or ''
+            user_agent = (request.META.get('HTTP_USER_AGENT', '') or '')[:255]
+            agora = timezone.now()
+            ultimo_registro = parse_datetime(request.session.get('_device_last_seen') or '')
+
+            # Antes a sessao era gravada no banco em TODA requisicao; agora so quando o
+            # dispositivo muda ou o ultimo registro ficou velho.
+            mudou = (
+                request.session.get('_device_ip') != ip
+                or request.session.get('_device_ua') != user_agent
+            )
+            if mudou or ultimo_registro is None or agora - ultimo_registro > SESSION_METADATA_REFRESH:
+                request.session['_device_ip'] = ip
+                request.session['_device_ua'] = user_agent
+                request.session['_device_last_seen'] = agora.isoformat()
 
         return self.get_response(request)
-
-    @staticmethod
-    def _resolve_client_ip(request):
-        forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-        if forwarded_for:
-            return forwarded_for.split(',')[0].strip()
-        return request.META.get('REMOTE_ADDR', '')

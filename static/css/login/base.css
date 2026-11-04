@@ -103,6 +103,7 @@ a {
 /* ========================================= */
 
 .navbar {
+    position: relative; /* rola junto com a página */
     background: linear-gradient(270deg, #eeafaf, #eb0606, #ff4c4c, #ec6767);
     background-size: 600% 600%; /* aumenta a área do gradiente para animar */
     animation: gradientAnimation 8s ease infinite; /* animação contínua */

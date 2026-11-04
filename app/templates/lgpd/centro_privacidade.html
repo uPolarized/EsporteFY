@@ -1,18 +1,26 @@
 {% extends "account/base.html" %}
 {% load static %}
 
-{% block title %}Privacidade e Dados Pessoais - EsporteFY{% endblock %}
+{% block title %}Privacidade e dados pessoais - EsporteFY{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/lgpd/privacidade.css' %}">
+{% endblock %}
+
+{% block body_class %}arena-privacy{% endblock %}
+
+{% block arena_head %}
+<link rel="stylesheet" href="{% static 'css/arena-pages.css' %}?v={{ auth_js_version }}">
+<link rel="stylesheet" href="{% static 'css/arena-workspace.css' %}?v={{ auth_js_version }}">
+<script defer src="{% static 'js/pages/arena-workspace.js' %}"></script>
 {% endblock %}
 
 {% block content %}
 	<div class="container-fluid privacidade-container">
 	<div class="privacidade-header mb-3">
 		<p class="privacidade-kicker mb-2">LGPD</p>
-		<h1>Privacidade e Dados Pessoais</h1>
-		<p>Painel central de transparencia para documentos legais, consentimentos e portabilidade de dados.</p>
+		<h1>Privacidade e dados pessoais</h1>
+		<p>Painel central de transparência para documentos legais, consentimentos e portabilidade de dados.</p>
 	</div>
 
 	<div class="privacidade-layout">
@@ -27,7 +35,7 @@
 						type="button"
 						role="tab"
 						data-lgpd-tab="politica">
-						Politica de Privacidade
+						Política de Privacidade
 					</button>
 				</li>
 				<li class="nav-item" role="presentation">
@@ -39,7 +47,7 @@
 						type="button"
 						role="tab"
 						data-lgpd-tab="termos">
-						Termos de Servico
+						Termos de Serviço
 					</button>
 				</li>
 				{% if user.is_authenticated %}
@@ -52,13 +60,13 @@
 						type="button"
 						role="tab"
 						data-lgpd-tab="meus-dados">
-						Meus Dados
+						Meus dados
 					</button>
 				</li>
 				{% endif %}
 			</ul>
 
-			<div class="tab-content privacidade-conteudo">
+			<div class="tab-content privacidade-conteudo" tabindex="0" role="region" aria-label="Documentos e dados pessoais">
 				<section class="tab-pane fade {% if tab_ativa == 'politica' %}show active{% endif %}" id="conteudo-politica" role="tabpanel" aria-labelledby="aba-politica" tabindex="0">
 					{% if politica %}
 					<article class="doc-card doc-card--full">
@@ -71,7 +79,7 @@
 					</article>
 					{% else %}
 					<article class="doc-card doc-card--full">
-						<h2>Politica de Privacidade</h2>
+						<h2>Política de Privacidade</h2>
 						<p class="doc-meta">Nenhum documento publicado no banco.</p>
 						<p>Publique uma versao ativa no painel administrativo para exibir o conteudo desta aba.</p>
 					</article>
@@ -90,7 +98,7 @@
 					</article>
 					{% else %}
 					<article class="doc-card doc-card--full">
-						<h2>Termos de Servico</h2>
+						<h2>Termos de Serviço</h2>
 						<p class="doc-meta">Nenhum documento publicado no banco.</p>
 						<p>Publique uma versao ativa no painel administrativo para exibir o conteudo desta aba.</p>
 					</article>
@@ -132,7 +140,7 @@
 								{% with consent=consentimentos_atuais.terms_of_service %}
 								<li class="consent-item" data-consent-item="terms_of_service">
 									<div class="consent-item__meta">
-										<span>Termos de Servico</span>
+										<span>Termos de Serviço</span>
 										<small data-consent-meta>
 											{% if consent %}
 												Versao {{ consent.document_version|default:"1.0" }} · {{ consent.timestamp|date:"d/m/Y H:i" }}
@@ -166,7 +174,7 @@
 								{% with consent=consentimentos_atuais.privacy_policy %}
 								<li class="consent-item" data-consent-item="privacy_policy">
 									<div class="consent-item__meta">
-										<span>Politica de Privacidade</span>
+										<span>Política de Privacidade</span>
 										<small data-consent-meta>
 											{% if consent %}
 												Versao {{ consent.document_version|default:"1.0" }} · {{ consent.timestamp|date:"d/m/Y H:i" }}
@@ -330,7 +338,7 @@
 												</td>
 												<td>
 													{% if item.arquivo_exportacao %}
-														<a href="{{ item.arquivo_exportacao.url }}" class="btn btn-sm btn-outline-light" target="_blank" rel="noopener noreferrer">Baixar</a>
+														<a href="{% url 'lgpd_download_data_export' item.id %}" class="btn btn-sm btn-outline-light" target="_blank" rel="noopener noreferrer">Baixar</a>
 													{% else %}
 														-
 													{% endif %}
@@ -351,7 +359,7 @@
 			</div>
 		</main>
 
-		<aside class="privacidade-sidecard">
+		<aside class="privacidade-sidecard"><details class="workspace-disclosure" data-workspace-disclosure open><summary>Contato de privacidade <i class="bi bi-chevron-down" aria-hidden="true"></i></summary><div class="workspace-disclosure__body">
 			<h4>Contato de privacidade</h4>
 			<p>Para exercicio de direitos LGPD e duvidas sobre tratamento de dados:</p>
 			<a href="mailto:{{ support_email }}" class="support-mail">{{ support_email }}</a>
@@ -359,10 +367,10 @@
 				<a href="{% url 'lgpd_hub' %}?tab=politica" class="lgpd-btn lgpd-btn--sm lgpd-btn--ghost">Politica</a>
 				<a href="{% url 'lgpd_hub' %}?tab=termos" class="lgpd-btn lgpd-btn--sm lgpd-btn--ghost">Termos</a>
 				{% if user.is_authenticated %}
-				<a href="{% url 'lgpd_hub' %}?tab=meus-dados" class="lgpd-btn lgpd-btn--sm lgpd-btn--ghost">Meus Dados</a>
+				<a href="{% url 'lgpd_hub' %}?tab=meus-dados" class="lgpd-btn lgpd-btn--sm lgpd-btn--ghost">Meus dados</a>
 				{% endif %}
 			</div>
-		</aside>
+		</div></details></aside>
 	</div>
 </div>
 

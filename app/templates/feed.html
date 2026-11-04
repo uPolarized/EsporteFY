@@ -1,13 +1,13 @@
 ﻿{% extends "account/base.html" %}
 {% load static cache l10n custom_filters %}
 {% block title %}Seu Feed - EsporteFY{% endblock %}
-{% block body_class %}feed-scroll-locked{% endblock %}
+{% block body_class %}feed-scroll-locked feed-v2{% endblock %}
 
 {% block extra_head %}
-{% now "U" as feed_css_version %}
+{% asset_version as feed_css_version %}
 <link rel="stylesheet" href="{% static 'css/feed.css' %}?v={{ feed_css_version }}">
 <link rel="stylesheet" href="{% static 'css/profile-modal.css' %}">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/feed-v2.css' %}?v={{ feed_css_version }}">
 <style>
   @media (max-width: 991.98px) {
     .feed-col-mobile {
@@ -49,195 +49,63 @@
     box-shadow: 0 6px 15px rgba(220, 53, 69, 0.6);
     color: white;
   }
-
-    .fab-create {
-    position: fixed;
-    bottom: 80px;
-    right: 20px;
-    width: 60px;
-    height: 60px;
-    background-color: #dc3545; /* Red color */
-    color: white;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 32px;
-    z-index: 1050;
-    box-shadow: 0 4px 10px rgba(220, 53, 69, 0.4);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    text-decoration: none;
-  }
-  .fab-create i {
-    color: white;
-  }
-  .fab-create:hover, .fab-create:focus {
-    transform: scale(1.1);
-    box-shadow: 0 6px 15px rgba(220, 53, 69, 0.6);
-    color: white;
-  }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid my-4 feed-shell">
-  <div class="row gx-4">
-    
-    {% if not is_mobile_client or aba_atual == 'feed' or aba_atual == 'atividades' %}
-    <div class="{% if not is_mobile_client or aba_atual == 'feed' %}col-lg-3 order-md-2 order-lg-1{% else %}col-12{% endif %} feed-col-mobile {% if request.GET.aba == 'atividades' %}mobile-active-tab{% endif %}" id="tab-atividades">
-      <section id="feed-atividades" class="activity-feed-shell">
-        <div class="activity-feed-header">
-          <div class="activity-feed-header__top">
-            <div>
-              <p class="activity-kicker">Comunidade</p>
-              <h2 class="section-title activity-feed-title"><i class="bi bi-activity"></i> Atividades</h2>
-            </div>
-            <div class="activity-toolbar">
-              <button type="button" class="activity-icon-btn" id="feed-toggle-filters" aria-label="Mostrar filtros" aria-pressed="false" title="Mostrar filtros">
-                <i class="bi bi-sliders"></i>
-              </button>
-            </div>
-          </div>
-          <p class="activity-subtitle">Movimentacoes recentes dos ultimos 7 dias.</p>
-        </div>
-
-        <div class="activity-filter-row is-collapsed" id="feed-filter-row">
-          <button type="button" class="activity-filter-pill is-active" data-filter="all">
-            Tudo <span data-count-for="all">{{ activity_counts.all|default:0 }}</span>
-          </button>
-          <button type="button" class="activity-filter-pill" data-filter="partidas">
-            Partidas <span data-count-for="partidas">{{ activity_counts.partidas|default:0 }}</span>
-          </button>
-          <button type="button" class="activity-filter-pill" data-filter="avaliacoes">
-            Avaliacoes <span data-count-for="avaliacoes">{{ activity_counts.avaliacoes|default:0 }}</span>
-          </button>
-        </div>
-
-        <div id="feed-filter-empty" class="activity-empty-filter d-none">
-          Nenhuma atividade desse tipo apareceu nos ultimos dias.
-        </div>
-
-        <div id="feed-sections" class="activity-sections-scroll">
-          {% for section in activity_sections %}
-            <section class="activity-period" data-section-key="{{ section.key }}" id="activity-section-{{ section.key }}">
-              <div class="activity-period__header">
-                <span>{{ section.label }}</span>
-                <small>{{ section.items|length }} item{{ section.items|length|pluralize }}</small>
-              </div>
-
-              <div class="activity-period__items" id="activity-section-items-{{ section.key }}">
-                {% for item in section.items %}
-                  <article class="activity-card activity-card--{{ item.kind }}{% if item.is_past %} activity-card--past{% endif %}" data-category="{{ item.category }}" data-activity-id="{{ item.id }}" style="--activity-delay: {{ forloop.counter0 }}0ms;">
-                    <div class="activity-card__top">
-                      {% if item.actor_avatar_url %}
-                        <img src="{{ item.actor_avatar_url|media_bust }}" alt="{{ item.actor_name }}" class="activity-card__avatar">
-                      {% else %}
-                        <div class="activity-card__avatar activity-card__avatar--placeholder">{{ item.actor_initial }}</div>
-                      {% endif %}
-
-                      <div class="activity-card__content">
-                        <div class="activity-card__badge">
-                          <i class="bi {{ item.icon }}"></i>
-                          {{ item.badge_label }}
-                        </div>
-                        <h3 class="activity-card__headline">{{ item.headline }}</h3>
-                        <p class="activity-card__description">{{ item.description }}</p>
-                      </div>
-
-                      <div class="activity-card__time">{{ item.timestamp_label }}</div>
-                    </div>
-
-                    {% if item.meta %}
-                      <div class="activity-card__meta">
-                        {% for meta_item in item.meta %}
-                          <span>{{ meta_item }}</span>
-                        {% endfor %}
-                      </div>
-                    {% endif %}
-
-                    {% if item.stats %}
-                      <div class="activity-card__stats">
-                        {% for stat in item.stats %}
-                          <div class="activity-card__stat">
-                            <small>{{ stat.label }}</small>
-                            <strong>{{ stat.value }}</strong>
-                          </div>
-                        {% endfor %}
-                      </div>
-                    {% endif %}
-
-                    <div class="activity-card__actions">
-                      {% if item.cta_type == 'modal' and item.cta_target %}
-                        <button type="button" class="activity-card__cta" data-bs-toggle="modal" data-bs-target="#{{ item.cta_target }}">
-                          {{ item.cta_label }}
-                        </button>
-                      {% elif item.cta_url %}
-                        <a href="{{ item.cta_url }}" class="activity-card__cta">{{ item.cta_label }}</a>
-                      {% endif %}
-                    </div>
-                  </article>
-                {% endfor %}
-              </div>
-            </section>
-          {% empty %}
-            <div class="activity-empty-state" id="feed-empty-state">
-              <div class="activity-empty-state__icon"><i class="bi bi-stars"></i></div>
-              <h3>A comunidade ainda está silenciosa</h3>
-              <p>Crie uma partida ou encontre jogadores para começar a movimentar o feed.</p>
-              <div class="activity-empty-state__actions">
-                <a href="#" data-bs-toggle="modal" data-bs-target="#modalCriarPartida" class="btn btn-danger">Criar Partida</a>
-                <a href="{% url 'perfis:lista_usuarios' %}" class="btn btn-outline-danger">Encontrar Jogadores</a>
-              </div>
-            </div>
-          {% endfor %}
-        </div>
-      </section>
+{% if not is_mobile_client or aba_atual == 'feed' or aba_atual == 'partidas' %}
+<div class="arena-backdrop" aria-hidden="true">
+  <div class="arena-backdrop__slides">
+      <img class="arena-backdrop__slide" src="/media/fotos_quadras/arena_flamengo.jpg" alt="" decoding="async">
+      <img class="arena-backdrop__slide" data-src="/media/fotos_quadras/campo_do_bananal.jpg" alt="" decoding="async">
+      <img class="arena-backdrop__slide" data-src="/media/fotos_quadras/quadra_da_70.jpg" alt="" decoding="async">
+      <img class="arena-backdrop__slide" data-src="/media/fotos_quadras/arena_caxito__.jpg" alt="" decoding="async">
+      <img class="arena-backdrop__slide" data-src="/media/fotos_quadras/arena_itapeba.jpeg" alt="" decoding="async">
+  </div>
+</div>
+{% endif %}
+<div class="container-fluid feed-shell">
+  <div class="arena-grid" data-active-tab="{{ aba_inicial }}">
+  {% if not is_mobile_client or aba_atual == 'feed' or aba_atual == 'partidas' %}
+  <section class="arena-hero" aria-label="Resumo do dia">
+    <div class="arena-hero__copy">
+      <h1 class="arena-hero__title">Bora jogar, <span class="arena-hero__name">{{ user.first_name|default:user.username }}</span>?</h1>
+      <p class="arena-hero__subtitle">Ache uma partida perto de você, chame a galera e entre em quadra hoje.</p>
+      {% if clima_atual %}
+      <a class="arena-hero__weather" href="{% url 'feed' %}?aba=noticias" data-feed-tab="noticias" aria-label="Ver previsão e notícias">
+        <i class="bi {% if 'chuva' in clima_atual.descricao|lower %}bi-cloud-rain{% elif 'nublado' in clima_atual.descricao|lower %}bi-cloud{% else %}bi-brightness-high{% endif %}" aria-hidden="true"></i>
+        Maricá · {{ clima_atual.temperatura }}° · {{ clima_atual.descricao }}
+      </a>
+      {% endif %}
     </div>
-    {% endif %}
-
+    <div class="arena-hero__stats">
+      <article class="hero-stat">
+        <i class="bi bi-calendar-event hero-stat__icon hero-stat__icon--coral" aria-hidden="true"></i>
+        <strong data-partidas-hoje-count>{{ partidas_hoje_count }}</strong>
+        <span class="hero-stat__label">partidas hoje</span>
+      </article>
+      <article class="hero-stat hero-stat--online">
+        <i class="bi bi-people-fill hero-stat__icon" aria-hidden="true"></i>
+        <strong data-online-friends-count>0</strong>
+        <span class="hero-stat__label">amigos online</span>
+      </article>
+      <article class="hero-stat">
+        <i class="bi bi-geo-alt-fill hero-stat__icon" aria-hidden="true"></i>
+        <strong data-quadras-regiao-count>{{ quadras_proximas_count }}</strong>
+        <span class="hero-stat__label">quadras na região</span>
+      </article>
+    </div>
+  </section>
+  {% endif %}
+    
     {% if not is_mobile_client or aba_atual == 'feed' or aba_atual == 'partidas' %}
-    <div id="tab-partidas" class="{% if not is_mobile_client or aba_atual == 'feed' %}col-lg-6 order-md-1 order-lg-2{% else %}col-12{% endif %} feed-col-mobile {% if request.GET.aba|default:'partidas' == 'partidas' %}mobile-active-tab{% endif %}">
+    <div id="tab-partidas" class="col-lg-6 order-md-1 order-lg-2 feed-col-mobile {% if aba_inicial == 'partidas' %}mobile-active-tab{% endif %}">
       <div id="feed-partidas" class="feed-center-rail">
         <div class="unified-partidas-container">
         <section class="center-intro-panel">
-      <div class="dashboard-hero">
-        <h1 class="dashboard-hero__title">Seu painel em tempo real</h1>
-        <p class="dashboard-hero__subtitle">Acompanhe partidas, atividades e notícias antes de entrar no próximo jogo.</p>
-
-        <div class="dashboard-hero__summary-card">
-          <div class="dashboard-hero__stats">
-            <article class="hero-stat">
-              <span class="hero-stat__label"><i class="bi bi-calendar2-check"></i>Partidas hoje</span>
-              <strong>{{ partidas_hoje_count }}</strong>
-              <span class="hero-stat__hint">confirmadas no dia</span>
-            </article>
-            <article class="hero-stat hero-stat--online">
-              <span class="hero-stat__label"><i class="bi bi-broadcast-pin"></i>Amigos online</span>
-              <strong data-online-friends-count>0</strong>
-              <span class="hero-stat__hint">ativos agora</span>
-            </article>
-            <article class="hero-stat">
-              <span class="hero-stat__label"><i class="bi bi-geo-alt"></i>Quadras proximas</span>
-              <strong>{{ quadras_proximas_count }}</strong>
-              <span class="hero-stat__hint">na sua regiao</span>
-            </article>
-          </div>
-        </div>
-
-        <div class="dashboard-hero__actions d-flex gap-2 align-items-center">
-          <a href="#" data-bs-toggle="modal" data-bs-target="#modalCriarPartida" class="btn btn-danger d-none d-lg-inline-flex align-items-center">
-            <i class="bi bi-plus-lg me-2"></i>Criar Partida
-          </a>
-          <a href="{% url 'perfis:lista_usuarios' %}" class="btn btn-outline-danger align-items-center">
-            <i class="bi bi-people-fill me-2"></i>Encontrar jogadores
-          </a>
-        </div>
-      </div>
-
-      <div class="section-header text-center center-intro-panel__title">
-        <h2 class="section-title m-0">
-          <i class="bi"></i>Próximas partidas
-        </h2>
+      <div class="section-header center-intro-panel__title">
+        <h2 class="section-title m-0">Próximas partidas</h2>
+        <p class="center-intro-panel__hint">Toque em um card para ver detalhes e entrar no jogo.</p>
       </div>
 
       <div class="filtro-panel">
@@ -247,10 +115,10 @@
         </button>
           
         <div class="dropdown">
-          <button class="btn-filtro-bairro dropdown-toggle" type="button" data-bs-toggle="dropdown">
+          <button class="btn-filtro-bairro dropdown-toggle{% if bairro_atual and bairro_atual != 'todos' %} is-active{% endif %}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-geo-alt me-1"></i> Bairro: <strong>{{ bairro_atual_nome }}</strong>
           </button>
-          <ul class="dropdown-menu dropdown-menu-end">
+          <ul class="dropdown-menu dropdown-menu-end dropdown-bairros">
             <li><a class="dropdown-item" href="?bairro=todos&esporte={{ esporte_atual }}&date_filter={{ data_filtro }}{% if custom_date %}&custom_date={{ custom_date }}{% endif %}{% if custom_time %}&custom_time={{ custom_time }}{% endif %}">Todos os Bairros</a></li>
             {% for valor, nome in bairros_disponiveis %}
             <li><a class="dropdown-item" href="?bairro={{ valor }}&esporte={{ esporte_atual }}&date_filter={{ data_filtro }}{% if custom_date %}&custom_date={{ custom_date }}{% endif %}{% if custom_time %}&custom_time={{ custom_time }}{% endif %}">{{ nome }}</a></li>
@@ -258,7 +126,7 @@
           </ul>
         </div>
         <div class="dropdown">
-          <button class="btn-filtro-bairro dropdown-toggle" type="button" data-bs-toggle="dropdown">
+          <button class="btn-filtro-bairro dropdown-toggle{% if esporte_atual and esporte_atual != 'todos' %} is-active{% endif %}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-dribbble me-1"></i> Esporte: <strong>{{ esporte_atual_nome }}</strong>
           </button>
           <ul class="dropdown-menu dropdown-menu-end">
@@ -269,7 +137,7 @@
           </ul>
         </div>
         <div class="dropdown">
-          <button class="btn-filtro-bairro dropdown-toggle" type="button" data-bs-toggle="dropdown">
+          <button class="btn-filtro-bairro dropdown-toggle{% if data_filtro and data_filtro != 'all' %} is-active{% endif %}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-calendar-event me-1"></i> Quando: <strong>{{ data_filtro_nome }}</strong>
           </button>
           <div class="dropdown-menu dropdown-menu-end filtro-data-menu p-3">
@@ -300,6 +168,7 @@
       <div class="match-card fade-card"
         data-bs-toggle="modal"
         data-bs-target="#detalhesPartidaModal{{ partida.id }}"
+        data-partida-id="{{ partida.id }}"
         data-organizador="{% if partida.organizador == user %}true{% else %}false{% endif %}">
 
         <!-- Foto da quadra -->
@@ -431,14 +300,17 @@
       {% endwith %}
       {% empty %}
       <div class="card no-match-card matches-grid__empty">
-        <div class="card-body text-center text-muted">
-          <i class="bi bi-emoji-frown me-2"></i> Nenhuma partida encontrada. Que tal <a href="#" data-bs-toggle="modal" data-bs-target="#modalCriarPartida">criar uma</a>?
+        <div class="card-body">
+          <span class="no-match-card__icon" aria-hidden="true"><i class="bi bi-calendar2-x"></i></span>
+          <h3 class="no-match-card__title">Nenhuma partida encontrada</h3>
+          <p class="no-match-card__text">Ajuste os filtros ou <a href="#" data-bs-toggle="modal" data-bs-target="#modalCriarPartida">crie uma partida</a>.</p>
         </div>
       </div>
       {% endfor %}
       </div>
 
       </div>
+      <div id="jogadores-modals-container">
       {% for partida in partidas %}
       <div class="jogadores-inline-modal" id="jogadoresModal{{ partida.id }}" aria-hidden="true">
         <div class="jogadores-inline-dialog" role="dialog" aria-modal="true" aria-labelledby="jogadoresModalLabel{{ partida.id }}">
@@ -478,10 +350,12 @@
         </div>
       </div>
       {% endfor %}
+      </div>
 
+      <div id="detalhes-modals-container">
       {% for partida in partidas %}
       <div class="modal fade" id="detalhesPartidaModal{{ partida.id }}" tabindex="-1" aria-labelledby="detalhesPartidaLabel{{ partida.id }}" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
           <div class="modal-content detalhes-modal">
             <div class="modal-header">
               <h5 class="modal-title detalhes-modal-title" id="detalhesPartidaLabel{{ partida.id }}">
@@ -505,8 +379,7 @@
                 {% endwith %}
                 <div class="detalhes-banner-overlay" aria-hidden="true"></div>
                 <div class="detalhes-banner-content">
-                  <p class="detalhes-banner-kicker">Quadra confirmada</p>
-                  <p class="detalhes-banner-title mb-0">{{ partida.quadra.nome }} - {{ partida.quadra.get_bairro_display }}</p>
+                  <p class="detalhes-banner-title mb-0"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>{{ partida.quadra.nome }} - {{ partida.quadra.get_bairro_display }}</p>
                 </div>
               </div>
 
@@ -516,23 +389,24 @@
                   <strong class="detalhes-info-value">{{ partida.organizador.username }}</strong>
                 </div>
                 <div class="detalhes-info-item">
-                  <span class="detalhes-info-label"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>Local</span>
-                  <strong class="detalhes-info-value">{{ partida.quadra.nome }} — {{ partida.quadra.get_bairro_display }}</strong>
+                  <span class="detalhes-info-label"><i class="bi bi-dribbble" aria-hidden="true"></i>Esporte</span>
+                  <strong class="detalhes-info-value">{{ partida.esporte.nome }}</strong>
                 </div>
                 <div class="detalhes-info-item">
                   <span class="detalhes-info-label"><i class="bi bi-calendar-event" aria-hidden="true"></i>Data</span>
                   <strong class="detalhes-info-value">{{ partida.data_hora|date:"d/m/Y \\à\\s H:i" }}</strong>
                 </div>
                 <div class="detalhes-info-item">
-                  <span class="detalhes-info-label"><i class="bi bi-people-fill" aria-hidden="true"></i>Vagas</span>
+                  <span class="detalhes-info-label"><i class="bi bi-people-fill" aria-hidden="true"></i>Participantes</span>
                   <strong class="detalhes-info-value">{{ partida.vagas_preenchidas }}/{{ partida.jogadores_necessarios }}</strong>
+                  <span class="detalhes-vagas" aria-hidden="true"><span style="width: {% widthratio partida.vagas_preenchidas partida.jogadores_necessarios 100 %}%"></span></span>
                 </div>
               </div>
 
-              <div class="detalhes-confirmados mt-3" aria-label="Jogadores interessados">
+              <div class="detalhes-confirmados mt-3" aria-label="Jogadores confirmados">
                 <div class="detalhes-confirmados-header">
                   <i class="bi bi-people-fill" aria-hidden="true"></i>
-                  <strong>Interessados</strong>
+                  <strong>Jogadores confirmados</strong>
                   <span class="detalhes-confirmados-total">{{ partida.vagas_preenchidas }}</span>
                   <button type="button" class="detalhes-confirmados-link js-open-jogadores-inline" data-jogadores-modal="jogadoresModal{{ partida.id }}">
                     Ver todos
@@ -647,25 +521,23 @@
         </div>
       </div>
       {% endfor %}
+      </div>
 
       <div class="modal fade" id="mapsRedirectModal" tabindex="-1" aria-labelledby="mapsRedirectModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-          <div class="modal-content">
-            <div class="modal-header">
-              <h5 class="modal-title" id="mapsRedirectModalLabel">Aviso</h5>
-              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
-            </div>
-            <div class="modal-body">
-              <p class="mb-0">Você será redirecionado para o Google Maps.</p>
-            </div>
-            <div class="modal-footer">
-              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-              <a id="mapsRedirectConfirmLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Continuar</a>
+          <div class="modal-content maps-modal">
+            <div class="maps-modal__icon" aria-hidden="true"><i class="bi bi-geo-alt-fill"></i></div>
+            <h5 class="maps-modal__title" id="mapsRedirectModalLabel">Abrir no Google Maps?</h5>
+            <p class="maps-modal__text">Você será levado ao Google Maps, em uma nova aba, com a rota até a quadra.</p>
+            <div class="maps-modal__actions">
+              <button type="button" class="btn maps-modal__btn maps-modal__btn--ghost" data-bs-dismiss="modal">Cancelar</button>
+              <a id="mapsRedirectConfirmLink" href="#" target="_blank" rel="noopener noreferrer" class="btn maps-modal__btn maps-modal__btn--primary"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>Abrir Maps</a>
             </div>
           </div>
         </div>
       </div>
 
+      <div id="cancelar-modals-container">
       {% for partida in partidas %}
       <div class="modal fade" id="modalCancelarPartida{{ partida.id }}" tabindex="-1" aria-labelledby="modalCancelarLabel{{ partida.id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -691,13 +563,126 @@
         </div>
       </div>
       {% endfor %}
+      </div>
 
       </div> <!-- /unified-partidas-container -->
     </div>
     {% endif %}
 
+    {% if not is_mobile_client or aba_atual == 'feed' or aba_atual == 'atividades' %}
+    <div class="col-lg-3 order-md-2 order-lg-1 feed-col-mobile {% if aba_inicial == 'atividades' %}mobile-active-tab{% endif %}" id="tab-atividades">
+      <section id="feed-atividades" class="activity-feed-shell">
+        <div class="activity-feed-header">
+          <div class="activity-feed-header__top">
+            <div>
+              <p class="activity-kicker">Comunidade</p>
+              <h2 class="section-title activity-feed-title"><i class="bi bi-activity"></i> Atividades</h2>
+            </div>
+            <div class="activity-toolbar">
+              <button type="button" class="activity-icon-btn" id="feed-toggle-filters" aria-label="Mostrar filtros" aria-pressed="false" title="Mostrar filtros">
+                <i class="bi bi-sliders"></i>
+              </button>
+            </div>
+          </div>
+          <p class="activity-subtitle">Movimentações recentes dos últimos 7 dias.</p>
+        </div>
+
+        <div class="activity-filter-row is-collapsed" id="feed-filter-row">
+          <button type="button" class="activity-filter-pill is-active" data-filter="all">
+            Tudo <span data-count-for="all">{{ activity_counts.all|default:0 }}</span>
+          </button>
+          <button type="button" class="activity-filter-pill" data-filter="partidas">
+            Partidas <span data-count-for="partidas">{{ activity_counts.partidas|default:0 }}</span>
+          </button>
+          <button type="button" class="activity-filter-pill" data-filter="avaliacoes">
+            Avaliações <span data-count-for="avaliacoes">{{ activity_counts.avaliacoes|default:0 }}</span>
+          </button>
+        </div>
+
+        <div id="feed-filter-empty" class="activity-empty-filter d-none">
+          Nenhuma atividade desse tipo apareceu nos últimos dias.
+        </div>
+
+        <div id="feed-sections" class="activity-sections-scroll">
+          {% for section in activity_sections %}
+            <section class="activity-period" data-section-key="{{ section.key }}" id="activity-section-{{ section.key }}">
+              <div class="activity-period__header">
+                <span>{{ section.label }}</span>
+                <small>{{ section.items|length }} item{{ section.items|length|pluralize }}</small>
+              </div>
+
+              <div class="activity-period__items" id="activity-section-items-{{ section.key }}">
+                {% for item in section.items %}
+                  <article class="activity-card activity-card--{{ item.kind }}{% if item.is_past %} activity-card--past{% endif %}" data-category="{{ item.category }}" data-activity-id="{{ item.id }}" style="--activity-delay: {{ forloop.counter0 }}0ms;">
+                    {% if item.kind == "created" %}
+                      {% if item.is_past %}{% include "partials/activity_created.html" with details=item.meta|slice:"1:" %}{% else %}{% include "partials/activity_created.html" with details=item.meta %}{% endif %}
+                    {% else %}
+                    <div class="activity-card__top">
+                      {% if item.actor_avatar_url %}
+                        <img src="{{ item.actor_avatar_url|media_bust }}" alt="{{ item.actor_name }}" class="activity-card__avatar">
+                      {% else %}
+                        <div class="activity-card__avatar activity-card__avatar--placeholder">{{ item.actor_initial }}</div>
+                      {% endif %}
+
+                      <div class="activity-card__content">
+                        <div class="activity-card__badge">
+                          <i class="bi {{ item.icon }}"></i>
+                          {{ item.badge_label }}
+                        </div>
+                        <h3 class="activity-card__headline">{{ item.headline }}</h3>
+                        <p class="activity-card__description">{{ item.description }}</p>
+                      </div>
+
+                      <div class="activity-card__time">{{ item.timestamp_label }}</div>
+                    </div>
+
+                    {% if item.meta %}
+                      <div class="activity-card__meta">
+                        {% for meta_item in item.meta %}
+                          <span>{{ meta_item }}</span>
+                        {% endfor %}
+                      </div>
+                    {% endif %}
+
+                    {% if item.stats %}
+                      <div class="activity-card__stats">
+                        {% for stat in item.stats %}
+                          <div class="activity-card__stat">
+                            <small>{{ stat.label }}</small>
+                            <strong>{{ stat.value }}</strong>
+                          </div>
+                        {% endfor %}
+                      </div>
+                    {% endif %}
+
+                    <div class="activity-card__actions">
+                      {% if item.cta_type == 'modal' and item.cta_target %}
+                        <button type="button" class="activity-card__cta" data-bs-toggle="modal" data-bs-target="#{{ item.cta_target }}">
+                          {{ item.cta_label }}
+                        </button>
+                      {% elif item.cta_url %}
+                        <a href="{{ item.cta_url }}" class="activity-card__cta">{{ item.cta_label }}</a>
+                      {% endif %}
+                    </div>
+                    {% endif %}
+                  </article>
+                {% endfor %}
+              </div>
+            </section>
+          {% empty %}
+            <div class="activity-empty-state" id="feed-empty-state">
+              <div class="activity-empty-state__icon"><i class="bi bi-stars"></i></div>
+              <h3>A comunidade ainda está silenciosa</h3>
+              <p>Crie uma partida ou encontre jogadores para começar a movimentar o feed.</p>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+    {% endif %}
+
     {% if not is_mobile_client or aba_atual == 'feed' or aba_atual == 'noticias' %}
-    <div id="tab-noticias" class="{% if not is_mobile_client or aba_atual == 'feed' %}col-lg-3 order-md-3 order-lg-3{% else %}col-12{% endif %} feed-col-mobile {% if request.GET.aba == 'noticias' %}mobile-active-tab{% endif %}">
+    <div id="tab-noticias" class="col-lg-3 order-md-3 order-lg-3 feed-col-mobile {% if aba_inicial == 'noticias' %}mobile-active-tab{% endif %}">
       <div id="feed-noticias" class="feed-right-rail">
       <div class="right-unified-panel">
       {% cache 600 clima_widget %}
@@ -728,7 +713,7 @@
       <div class="news-sidebar">
         <h2 class="section-title text-center mb-3"><i class="bi bi-newspaper me-2"></i>Notícias</h2>
         {% for noticia in noticias %}
-        <a href="{{ noticia.url }}" target="_blank" class="text-decoration-none">
+        <a href="{{ noticia.url }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none news-item{% if forloop.counter > 5 %} news-item--extra{% endif %}">
           <div class="card shadow-sm mb-3 news-card">
             {% if noticia.urlToImage %}
             <img src="{{ noticia.urlToImage }}" class="img-fluid rounded-top" alt="{{ noticia.title }}">
@@ -769,117 +754,8 @@
 <script src="{% static 'js/gif-picker-v2.js' %}"></script>
 <script src="{% static 'js/posts.js' %}"></script>
 <script src="{% static 'js/profile-modal.js' %}"></script>
-<script src="{% static 'js/pages/feed-page.js' %}"></script>
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const feedPartidasContainer = document.getElementById('feed-partidas');
-    
-    // Função para tratar o fetch após obtermos a URL final
-    function processarFiltroAjax(url) {
-      if(feedPartidasContainer) {
-        feedPartidasContainer.style.opacity = '0.5';
-        feedPartidasContainer.style.transition = 'opacity 0.2s';
-      }
-      
-      fetch(url)
-        .then(response => response.text())
-        .then(html => {
-          const parser = new DOMParser();
-          const doc = parser.parseFromString(html, 'text/html');
-          
-          const novoConteudo = doc.getElementById('feed-partidas');
-          if (novoConteudo && feedPartidasContainer) {
-            feedPartidasContainer.innerHTML = novoConteudo.innerHTML;
-            feedPartidasContainer.style.opacity = '1';
-            
-            const novosFiltros = doc.querySelector('.filtro-panel');
-            const nossosFiltros = document.querySelector('.filtro-panel');
-            if (novosFiltros && nossosFiltros) {
-              nossosFiltros.innerHTML = novosFiltros.innerHTML;
-              reattachFilterEvents(); 
-            }
-            
-            window.history.pushState({path: url}, '', url);
-          } else {
-            window.location.href = url;
-          }
-        })
-        .catch(error => {
-          window.location.href = url;
-        });
-    }
-
-    function reattachFilterEvents() {
-      const novosFiltroLinks = document.querySelectorAll('.filtro-bar a, .filtro-panel .dropdown-item');
-      novosFiltroLinks.forEach(link => {
-        link.addEventListener('click', function(e) {
-          const url = this.getAttribute('href');
-          if (url && !url.startsWith('javascript:')) {
-            e.preventDefault();
-              processarFiltroAjax(url);
-          }
-        });
-      });
-      
-      const toggleBtn = document.getElementById('toggle-minhas-partidas');
-      if(toggleBtn) {
-        let ocultando = false;
-        toggleBtn.addEventListener('click', () => {
-          ocultando = !ocultando;
-          const partidas = document.querySelectorAll('.match-card');
-          partidas.forEach(card => {
-            const ehMinha = card.dataset.organizador === 'true';
-            if (ehMinha) {
-              if (ocultando) {
-                card.classList.add('fade-out');
-                setTimeout(() => card.style.display = 'none', 200);
-                setTimeout(() => card.classList.remove('fade-out'), 210);
-              } else {
-                card.style.display = 'block';
-                setTimeout(() => card.classList.add('fade-in'), 10);
-                setTimeout(() => card.classList.remove('fade-in'), 210);
-              }
-            }
-          });
-          const icone = toggleBtn.querySelector('i');
-          if (icone) {
-            icone.className = ocultando ? 'bi bi-eye me-1' : 'bi bi-eye-slash me-1';
-          }
-          toggleBtn.innerHTML = ocultando ? '<i class="bi bi-eye me-1"></i> Mostrar minhas partidas' : '<i class="bi bi-eye-slash me-1"></i> Ocultar minhas partidas';
-        });
-      }
-      
-      // SOLUÇÃO PARA O DROPDOWN FUGINDO NO SCROLL MOBILE / RESIZE
-      const filtroBar = document.querySelector('.filtro-bar');
-      if (filtroBar) {
-        filtroBar.addEventListener('scroll', function() {
-           const openDropdowns = document.querySelectorAll('.filtro-panel .dropdown-toggle.show');
-           openDropdowns.forEach(btn => {
-               // Emula o clique apenas no botão que está aberto para fechá-lo de forma segura
-               btn.click();
-           });
-        });
-      }
-    }
-
-    // Inicialização original
-    reattachFilterEvents();
-
-    // Fecha dropdowns se mudar o tamanho da janela (F12 / desktop para mobile)
-    window.addEventListener('resize', function() {
-        const openDropdowns = document.querySelectorAll('.filtro-panel .dropdown-toggle.show');
-        openDropdowns.forEach(btn => {
-            btn.click();
-        });
-    });
-
-    window.addEventListener('popstate', function(event) {
-      if(event.state && event.state.path) {
-        window.location.href = event.state.path; 
-      }
-    });
-  });
-</script>
+{% asset_version as feed_js_version %}
+<script src="{% static 'js/pages/feed-page.js' %}?v={{ feed_js_version }}"></script>
 {% endblock %}
 
 

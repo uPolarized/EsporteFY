@@ -1,0 +1,293 @@
+/* Telas de trabalho: viewport fixo, conteúdo principal com altura disponível. */
+body.arena:is(.arena-players,.arena-support,.arena-privacy) {
+  height:100dvh; min-height:0; overflow:hidden; display:flex; flex-direction:column;
+}
+body.arena:is(.arena-players,.arena-support,.arena-privacy)>.navbar { flex:0 0 auto; }
+body.arena:is(.arena-players,.arena-support,.arena-privacy) :is(.encontrar-jogadores-page,.feedback-page-wrapper,.privacidade-container) {
+  flex:1 1 auto; min-height:0; min-width:0; width:100%; margin:0 !important;
+  padding:1.25rem var(--page-gutter) 1rem; overflow:hidden;
+}
+body.arena:is(.arena-players,.arena-support,.arena-privacy) :is(h1.hero-title,.encontrar-jogadores-hero h1,.privacidade-header h1) {
+  font-size:clamp(1.4rem,2vw,1.85rem); letter-spacing:-.035em; margin:0 0 .3rem !important;
+}
+body.arena:is(.arena-players,.arena-support,.arena-privacy) :is(.hero-subtitle,.encontrar-jogadores-subtitle,.privacidade-header>p) {
+  font-size:.88rem; line-height:1.5; margin:0; max-width:75ch;
+}
+body.arena .workspace-disclosure { min-height:0; }
+body.arena .workspace-disclosure>summary { display:none; }
+body.arena .workspace-disclosure__body { min-height:0; }
+
+/* Encontrar jogadores: título e números em uma faixa, busca junto da lista. */
+body.arena.arena-players .encontrar-jogadores-page { display:flex; flex-direction:column; gap:1.2rem; }
+body.arena.arena-players .encontrar-jogadores-hero {
+  display:flex; align-items:center; justify-content:space-between; flex:0 0 auto; gap:2rem;
+  padding:0; margin:0 !important;
+}
+body.arena.arena-players .players-summary { flex:0 0 auto; }
+body.arena.arena-players .players-summary .discover-card__stats { display:flex; gap:0; }
+body.arena.arena-players .players-summary .discover-stat { min-width:100px; padding:.15rem 1.25rem; text-align:left; }
+body.arena.arena-players .players-summary .discover-stat__value { font-size:1.25rem; }
+body.arena.arena-players .players-summary .discover-stat__label { font-size:.75rem; }
+body.arena.arena-players .encontrar-jogadores-page>.row {
+  flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 320px;
+  gap:1.25rem; margin:0; align-items:stretch !important;
+}
+body.arena.arena-players .encontrar-jogadores-page>.row>div,
+body.arena.arena-players .encontrar-jogadores-page>.row>aside {
+  width:auto; min-width:0; min-height:0; padding:0; margin:0; order:0 !important;
+}
+body.arena.arena-players .encontrar-jogadores-page>.row>div { display:flex; flex-direction:column; }
+body.arena.arena-players .encontrar-jogadores-page>.row>aside { overflow:auto; }
+body.arena.arena-players .encontrar-jogadores-filter {
+  flex:0 0 auto; border-radius:10px 10px 0 0; margin:0 !important; border-bottom:0;
+}
+body.arena.arena-players .encontrar-jogadores-filter .card-body { padding:1rem; }
+body.arena.arena-players .encontrar-jogadores-filter form { --bs-gutter-x:.65rem; --bs-gutter-y:.5rem; }
+body.arena.arena-players .encontrar-jogadores-filter .mb-3 { margin-bottom:0 !important; }
+body.arena.arena-players .encontrar-jogadores-filter .form-label { font-size:.77rem; margin-bottom:.4rem; }
+body.arena.arena-players .encontrar-jogadores-filter :is(.form-control,.form-select,.btn) { min-height:44px; font-size:.86rem; }
+body.arena.arena-players .players-results {
+  flex:1 1 auto; min-height:0; overflow:auto; background:var(--panel);
+  border:1px solid var(--line); border-radius:0 0 10px 10px; overscroll-behavior:contain;
+}
+body.arena.arena-players .encontrar-jogadores-list { border:0; border-radius:0; }
+body.arena.arena-players .encontrar-jogadores-list .empty-state-card {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-height:240px; padding:2rem 1.5rem; margin:0; background:transparent !important; border:0 !important;
+}
+body.arena.arena-players .empty-state-card .empty-state-icon {
+  width:36px; height:36px; margin:0 0 .75rem; background:none; border:0; box-shadow:none; color:var(--mute);
+}
+body.arena.arena-players .empty-state-icon i { font-size:1.6rem; color:var(--mute); }
+body.arena.arena-players .empty-state-card h5 { font-size:1.05rem; font-weight:700; margin:0 0 .4rem; }
+body.arena.arena-players .empty-state-card p { max-width:48ch; font-size:.85rem; }
+body.arena.arena-players .online-players-panel { border-radius:10px; padding:1rem; }
+body.arena.arena-players .online-players-panel__title { font-size:.9rem; }
+body.arena.arena-players .online-players-panel__list { max-height:none; }
+body.arena.arena-players .discover-card { padding:1rem; border-radius:10px; }
+body.arena.arena-players .discover-card__title { font-size:.9rem; }
+body.arena.arena-players .discover-card__list li { background:none; border:0; padding:.4rem 0; }
+
+/* Suporte: campos numa grade enxuta; o texto recebe a área flexível. */
+body.arena.arena-support .feedback-page-wrapper { display:flex; flex-direction:column; gap:1rem; }
+body.arena.arena-support .feedback-hero { flex:0 0 auto; padding:0; margin:0; }
+body.arena.arena-support .feedback-hero .hero-content { max-width:none; }
+body.arena.arena-support .feedback-page-wrapper>.container-fluid {
+  flex:1 1 auto; min-height:0; padding:0 !important;
+}
+body.arena.arena-support .feedback-page-wrapper>.container-fluid>.row {
+  display:grid; grid-template-columns:260px minmax(0,1fr); height:100%; min-height:0;
+  gap:1.25rem; margin:0;
+}
+body.arena.arena-support .feedback-page-wrapper>.container-fluid>.row>div { min-width:0; min-height:0; width:auto; padding:0; margin:0; order:0; }
+body.arena.arena-support .support-guidance { overflow:auto; }
+body.arena.arena-support .info-card { padding:1rem; margin:0 0 .75rem; border:0; border-left:2px solid var(--line-strong); border-radius:0; background:transparent; }
+body.arena.arena-support .info-card .card-icon { float:left; margin:0 .5rem 0 0; font-size:1rem; }
+body.arena.arena-support .info-card :is(h4,h5) { font-size:.9rem; margin:0 0 .5rem; }
+body.arena.arena-support .info-card :is(p,small) { font-size:.82rem; line-height:1.6; }
+body.arena.arena-support .info-card .username-display { font-size:1rem; margin:.2rem 0; }
+body.arena.arena-support .feedback-form-card { height:100%; padding:1.1rem 1.25rem; border-radius:10px; overflow:auto; }
+body.arena.arena-support .feedback-form {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:'category category' 'subject email' 'message message' 'actions actions';
+  grid-template-rows:auto auto minmax(120px,1fr) auto; gap:1rem 1.25rem; min-height:100%;
+}
+body.arena.arena-support .form-section { margin:0 !important; min-width:0; }
+body.arena.arena-support .support-field--category { grid-area:category; }
+body.arena.arena-support .support-field--subject { grid-area:subject; }
+body.arena.arena-support .support-field--email { grid-area:email; }
+body.arena.arena-support .support-field--message { grid-area:message; display:flex; flex-direction:column; min-height:0; }
+body.arena.arena-support .section-label { font-size:.85rem; margin:0 0 .5rem; gap:.5rem; }
+body.arena.arena-support .section-label i { display:none; }
+body.arena.arena-support .feedback-form :is(input:not([type=radio]),textarea) { min-height:44px; padding:.65rem .8rem; font-size:.9rem; }
+body.arena.arena-support .feedback-form textarea { flex:1 1 auto; min-height:96px; height:auto; resize:none; }
+body.arena.arena-support .feedback-categories-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.5rem; }
+body.arena.arena-support .form-check-wrapper { padding:.6rem .7rem; border:1px solid var(--line-strong); border-radius:7px; background:transparent; min-height:44px; display:flex; align-items:center; gap:.5rem; }
+body.arena.arena-support .form-check-wrapper:has(input:checked) { background:var(--red-soft); border-color:#e5484d80; }
+body.arena.arena-support .form-check-wrapper .form-check-label { background:none; padding:0; border:0; color:var(--text-soft); font-size:.82rem; flex:1; }
+body.arena.arena-support .form-check-wrapper input { margin:0; flex:0 0 auto; width:16px; height:16px; accent-color:var(--red); }
+body.arena.arena-support .form-hint { font-size:.75rem; margin:.35rem 0 0; }
+body.arena.arena-support .form-actions { grid-area:actions; display:flex; gap:.75rem; justify-content:flex-end; margin:0; padding:0; border:0; }
+body.arena.arena-support :is(.btn-submit,.btn-cancel) { flex:0 0 auto; min-height:44px; padding:.65rem 1.2rem; font-size:.85rem; border-radius:8px; }
+
+/* Privacidade: a navegação não sai da tela enquanto o documento é lido. */
+body.arena.arena-privacy .privacidade-container { display:flex; flex-direction:column; gap:1rem; }
+body.arena.arena-privacy .privacidade-header { padding:0; margin:0 !important; flex:0 0 auto; }
+body.arena.arena-privacy .privacidade-kicker { display:none; }
+body.arena.arena-privacy .privacidade-layout { flex:1 1 auto; min-height:0; grid-template-columns:minmax(0,1fr) 280px; gap:1.25rem; align-items:stretch; }
+body.arena.arena-privacy .privacidade-main { display:flex; flex-direction:column; min-height:0; border:1px solid var(--line); border-radius:10px; background:var(--panel); overflow:hidden; }
+body.arena.arena-privacy .privacidade-tabs { flex:0 0 auto; padding:.25rem .75rem 0; margin:0; gap:.25rem; }
+body.arena.arena-privacy .privacidade-tabs .nav-link { padding:.85rem .75rem; font-size:.85rem; min-height:44px; }
+body.arena.arena-privacy .privacidade-conteudo { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding:1.25rem; }
+body.arena.arena-privacy .doc-card { border:0; border-radius:0; background:none; box-shadow:none; padding:0; margin-bottom:1.5rem; }
+body.arena.arena-privacy .doc-content--columns { max-width:85ch; }
+body.arena.arena-privacy .doc-card h2 { font-size:1.15rem; }
+body.arena.arena-privacy .doc-card :is(p,li) { font-size:.9rem; line-height:1.75; }
+body.arena.arena-privacy .privacidade-sidecard { min-height:0; align-self:start; padding:1rem; border:0; border-left:2px solid var(--line-strong); border-radius:0; background:none; box-shadow:none; max-height:100%; overflow:auto; }
+body.arena.arena-privacy .privacidade-sidecard :is(h4,p) { font-size:.85rem; }
+body.arena.arena-privacy .support-mail { font-size:.85rem; overflow-wrap:anywhere; }
+
+/* Tablet: pesquisa em duas linhas; informações auxiliares como disclosure. */
+@media(max-width:1199.98px){
+ body.arena.arena-players .encontrar-jogadores-page>.row { grid-template-columns:minmax(0,1fr) 270px; }
+ body.arena.arena-players .encontrar-jogadores-filter .col-md-4 { width:40%; }
+ body.arena.arena-players .encontrar-jogadores-filter .col-md-2 { width:20%; }
+ body.arena.arena-players .encontrar-jogadores-filter .col-md-2:last-child { width:100%; }
+ body.arena.arena-support .feedback-page-wrapper>.container-fluid>.row { grid-template-columns:210px minmax(0,1fr); }
+ body.arena.arena-support .feedback-categories-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ body.arena.arena-privacy .privacidade-layout { grid-template-columns:minmax(0,1fr) 225px; }
+}
+@media(max-width:991.98px){
+ body.arena:is(.arena-players,.arena-support,.arena-privacy) { padding-bottom:calc(68px + env(safe-area-inset-bottom,0px)) !important; }
+ body.arena:is(.arena-players,.arena-support,.arena-privacy) :is(.encontrar-jogadores-page,.feedback-page-wrapper,.privacidade-container) { padding:.75rem var(--page-gutter); gap:.75rem; }
+ body.arena .workspace-disclosure>summary { display:flex; justify-content:space-between; gap:1rem; align-items:center; list-style:none; min-height:44px; padding:.65rem .85rem; font-weight:600; font-size:.83rem; cursor:pointer; }
+ body.arena .workspace-disclosure>summary::-webkit-details-marker { display:none; }
+ body.arena .workspace-disclosure>summary i { color:var(--mute); transition:transform .15s; }
+ body.arena .workspace-disclosure[open]>summary i { transform:rotate(180deg); }
+ body.arena .workspace-disclosure__body { max-height:30dvh; overflow:auto; padding:.5rem; }
+ body.arena.arena-players .encontrar-jogadores-hero { gap:.5rem; align-items:flex-start; }
+ body.arena.arena-players .players-summary .discover-stat { min-width:0; padding:.1rem .7rem; }
+ body.arena.arena-players .encontrar-jogadores-page>.row { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:.75rem; }
+ body.arena.arena-players .encontrar-jogadores-page>.row>aside { grid-row:1; overflow:visible; border:1px solid var(--line); border-radius:8px; }
+ body.arena.arena-players .encontrar-jogadores-page>.row>div { grid-row:2; }
+ body.arena.arena-players .online-players-panel { border:0; padding:.5rem; }
+ body.arena.arena-players .discover-card { margin-top:.25rem !important; padding:.5rem; border:0; }
+ body.arena.arena-players .players-results .empty-state-card { min-height:180px; }
+ body.arena.arena-support .feedback-page-wrapper>.container-fluid>.row { display:flex; flex-direction:column; gap:.75rem; }
+ body.arena.arena-support .feedback-page-wrapper>.container-fluid>.row>.col-lg-8 { flex:1 1 auto; min-height:0; order:1; }
+ body.arena.arena-support .support-guidance { flex:0 0 auto; border:1px solid var(--line); border-radius:8px; }
+ body.arena.arena-support .feedback-form-card { padding:1rem; }
+ body.arena.arena-support .feedback-form { gap:.75rem; }
+ body.arena.arena-privacy .privacidade-layout { display:flex; flex-direction:column; gap:.75rem; }
+ body.arena.arena-privacy .privacidade-main { flex:1 1 auto; }
+ body.arena.arena-privacy .privacidade-sidecard { order:-1; flex:0 0 auto; width:100%; padding:0; border:1px solid var(--line); border-radius:8px; }
+ body.arena.arena-privacy .privacidade-tabs .nav-link { padding:.7rem .5rem; font-size:.8rem; }
+ body.arena.arena-privacy .privacidade-conteudo { padding:1rem; }
+}
+@media(max-width:575.98px){
+ body.arena.arena-players .encontrar-jogadores-hero { flex-direction:column; }
+ body.arena.arena-players .encontrar-jogadores-subtitle { display:none; }
+ body.arena.arena-players .players-summary .discover-stat { display:flex; flex-direction:row; align-items:baseline; gap:.3rem; padding:0 .7rem 0 0; margin-right:.7rem; }
+ body.arena.arena-players .players-summary .discover-stat__value { font-size:.95rem; }
+ body.arena.arena-players .players-summary .discover-stat__label { font-size:.7rem; }
+ body.arena.arena-players .encontrar-jogadores-filter .card-body { padding:.65rem; }
+ body.arena.arena-players .encontrar-jogadores-filter .col-md-4 { width:100%; }
+ body.arena.arena-players .encontrar-jogadores-filter .col-md-2 { width:50%; }
+ body.arena.arena-players .encontrar-jogadores-filter .col-md-2:last-child { width:50%; }
+ body.arena.arena-players .encontrar-jogadores-filter .form-label { display:none; }
+ body.arena.arena-players .encontrar-jogadores-filter :is(select,input) { font-size:.8rem; padding-inline:.5rem; }
+ body.arena.arena-support .feedback-hero .hero-subtitle { display:none; }
+ body.arena.arena-support .feedback-form { grid-template-columns:minmax(0,1fr); grid-template-areas:'category' 'subject' 'email' 'message' 'actions'; grid-template-rows:auto auto auto minmax(112px,1fr) auto; }
+ body.arena.arena-support .feedback-categories-grid { gap:.4rem; }
+ body.arena.arena-support .form-check-wrapper { padding:.5rem; }
+ body.arena.arena-support .form-hint { display:none; }
+ body.arena.arena-support .section-label { margin-bottom:.35rem; }
+ body.arena.arena-support .form-actions { justify-content:stretch; }
+ body.arena.arena-support .btn-submit { flex:1; }
+ body.arena.arena-privacy .privacidade-header>p { display:none; }
+ body.arena.arena-privacy .privacidade-header h1 { font-size:1.3rem; }
+}
+@media(max-height:740px) and (min-width:992px){
+ body.arena:is(.arena-players,.arena-support,.arena-privacy) :is(.encontrar-jogadores-page,.feedback-page-wrapper,.privacidade-container) { padding-top:.75rem; gap:.75rem; }
+ body.arena.arena-support .feedback-form { gap:.65rem 1rem; }
+ body.arena.arena-support .form-hint { display:none; }
+ body.arena.arena-support .feedback-form-card { padding:.85rem 1rem; }
+}
+/* O vazio é um aviso curto, sem uma caixa enorme ocupando a janela. */
+body.arena.arena-players .players-results { background:transparent; border:0; border-radius:0; }
+body.arena.arena-players .encontrar-jogadores-filter { border-bottom:1px solid var(--line); border-radius:10px; margin-bottom:.8rem !important; }
+body.arena.arena-players .encontrar-jogadores-list { background:transparent; }
+body.arena.arena-players .encontrar-jogadores-list .empty-state-card { min-height:170px; align-items:flex-start; text-align:left; padding:1.5rem; border:1px solid var(--line) !important; border-radius:10px; background:var(--panel) !important; }
+body.arena.arena-players .empty-state-card .empty-state-icon { display:none; }
+body.arena.arena-players .empty-state-card p { max-width:65ch; }
+body.arena.arena-support .feedback-categories-grid input:checked+.form-check-label { background:none; border:0; color:var(--text); }
+body.arena.arena-support .form-actions { flex-direction:row; }
+@media(max-width:575.98px){
+ body.arena.arena-players .encontrar-jogadores-filter .form-label { display:block; position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+ body.arena.arena-players .encontrar-jogadores-filter .col-md-2:last-child .form-label { display:none !important; }
+ body.arena.arena-players .encontrar-jogadores-list .empty-state-card { min-height:145px; padding:1rem; }
+}
+body.arena.arena-players .encontrar-jogadores-list .empty-state-card { border-radius:10px !important; padding:1.25rem 1.5rem !important; }
+body.arena.arena-players .empty-state-card :is(h5,p) { width:100%; text-align:left; margin-inline:0; }
+@media(max-width:575.98px){body.arena.arena-players .encontrar-jogadores-list .empty-state-card { padding:1rem !important; }}
+body.arena:is(.arena-players,.arena-support,.arena-privacy) { color-scheme:dark; }
+@media(max-width:991.98px){ body.arena.arena-privacy .workspace-disclosure__body>h4 { display:none; } }
+@media(max-width:991.98px){
+ body.arena.arena-support .feedback-page-wrapper>.container-fluid>.row { flex-wrap:nowrap; align-items:stretch; }
+ body.arena.arena-support .feedback-page-wrapper>.container-fluid>.row>.col-lg-8 { flex:1 1 0; width:100%; }
+ body.arena.arena-support .support-guidance { width:100%; }
+}
+@media(max-width:575.98px){
+ body.arena.arena-support .feedback-form { gap:.5rem; }
+ body.arena.arena-support .feedback-categories-grid .form-check-wrapper { min-height:44px; }
+ body.arena.arena-support .feedback-form-card { padding:.8rem 1rem; }
+ body.arena.arena-support .form-actions { position:sticky; bottom:0; z-index:1; background:var(--panel); padding-top:.4rem; }
+ body.arena.arena-support :is(.btn-submit,.btn-cancel) { font-size:.8rem; padding:.6rem .75rem; }
+}
+@media(min-width:1440px){
+ body.arena.arena-privacy .doc-content--columns { max-width:none; column-count:2; column-gap:3rem; column-rule:1px solid var(--line); }
+ body.arena.arena-privacy .doc-content--columns p { break-inside:avoid; }
+}
+/* Contato à esquerda, com a mesma hierarquia das orientações do suporte. */
+@media(min-width:992px){
+ body.arena.arena-privacy .privacidade-layout { grid-template-columns:260px minmax(0,1fr); }
+ body.arena.arena-privacy .privacidade-sidecard { grid-column:1; grid-row:1; }
+ body.arena.arena-privacy .privacidade-main { grid-column:2; grid-row:1; }
+}
+/* Fade de entrada para navegadores sem transição entre documentos ativa. */
+@media(prefers-reduced-motion:no-preference){
+ body.arena.arena-support .feedback-page-wrapper,
+ body.arena.arena-privacy .privacidade-container { animation:arena-workspace-enter 220ms ease-out; }
+}
+@keyframes arena-workspace-enter { from { opacity:.4; } to { opacity:1; } }
+/* Cada campo usa uma medida adequada ao que precisa receber. */
+body.arena.arena-support .feedback-form { grid-template-columns:repeat(2,minmax(0,34rem)); }
+body.arena.arena-support .support-field--category { max-inline-size:68rem; }
+body.arena.arena-support .support-field--message { max-inline-size:96ch; }
+body.arena.arena-support .form-actions { max-inline-size:68rem; }
+body.arena.arena-players .encontrar-jogadores-filter form { display:grid; grid-template-columns:minmax(180px,2fr) repeat(3,minmax(120px,1fr)) auto; max-inline-size:1150px; }
+body.arena.arena-players .encontrar-jogadores-filter form>div { width:auto !important; padding-inline:0; }
+body.arena.arena-players .encontrar-jogadores-filter form>.col-md-2:last-child { min-width:100px; }
+body.arena.arena-privacy .lgpd-textarea { max-inline-size:76ch; }
+@media(max-width:1199.98px){ body.arena.arena-players .encontrar-jogadores-filter form { grid-template-columns:repeat(2,minmax(0,1fr)); } body.arena.arena-players .encontrar-jogadores-filter form>.col-md-4 { grid-column:1 / -1; } }
+@media(max-width:575.98px){ body.arena.arena-support .feedback-form { grid-template-columns:minmax(0,1fr); } }
+/* Filtros de busca: medidas comuns, espaçamento real e alinhamento pela base. */
+body.arena.arena-players .encontrar-jogadores-filter form {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) 112px;
+  align-items:end; column-gap:14px; row-gap:14px; max-inline-size:none; margin:0;
+}
+body.arena.arena-players .encontrar-jogadores-filter form>div { min-width:0; width:auto !important; padding:0; margin:0; }
+body.arena.arena-players .encontrar-jogadores-filter .form-label { display:block; color:#fff; margin-bottom:8px; line-height:1.3; }
+body.arena.arena-players .encontrar-jogadores-filter :is(input.form-control,select.form-select,button.btn) { height:46px; min-height:46px; width:100%; max-width:none; padding:.65rem .8rem; border-radius:8px; box-sizing:border-box; }
+body.arena.arena-players .encontrar-jogadores-filter .card-body { padding:1.1rem; }
+@media(max-width:1199.98px){
+ body.arena.arena-players .encontrar-jogadores-filter form { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ body.arena.arena-players .encontrar-jogadores-filter form>.col-md-4 { grid-column:1 / -1; }
+}
+@media(max-width:575.98px){
+ body.arena.arena-players .encontrar-jogadores-filter .form-label { position:static; width:auto; height:auto; overflow:visible; clip-path:none; white-space:normal; font-size:.75rem; }
+ body.arena.arena-players .encontrar-jogadores-filter .card-body { padding:.75rem; }
+}
+body.arena.arena-players .encontrar-jogadores-filter form { align-items:end !important; }
+/* Suporte: formulário proporcional, mensagem curta e ações alinhadas. */
+body.arena.arena-support .feedback-form {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:auto auto auto auto;
+  align-content:start;
+  min-height:0;
+  height:auto;
+  gap:1.15rem 1.25rem;
+}
+body.arena.arena-support :is(.support-field--category,.support-field--message,.form-actions) { max-inline-size:none; }
+body.arena.arena-support .support-field--message textarea { flex:0 0 auto; height:clamp(140px,22vh,200px); min-height:130px; max-height:280px; resize:vertical; }
+body.arena.arena-support .feedback-form-card { height:auto; max-height:100%; padding:1.25rem; }
+body.arena.arena-support .form-actions { justify-content:flex-end; padding-top:.85rem; border-top:1px solid var(--line); gap:.75rem; }
+body.arena.arena-support .form-actions :is(.btn-submit,.btn-cancel) { min-width:120px; }
+@media(max-width:575.98px){
+ body.arena.arena-support .feedback-form { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto auto auto; gap:.65rem; }
+ body.arena.arena-support .feedback-form-card { padding:1rem; }
+ body.arena.arena-support .support-field--message textarea { height:130px; min-height:110px; }
+ body.arena.arena-support .form-actions { padding-top:.6rem; }
+ body.arena.arena-support .form-actions :is(.btn-submit,.btn-cancel) { min-width:0; }
+}
+@media(min-width:576px){body.arena.arena-support .support-field--message textarea { height:clamp(130px,18vh,168px); }}

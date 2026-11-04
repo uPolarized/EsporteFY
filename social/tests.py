@@ -2,6 +2,8 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
+from app.models import UserConsentLog
+
 from .models import Post
 
 
@@ -10,6 +12,12 @@ class SocialSecurityTests(TestCase):
 		self.alice = User.objects.create_user(username='alice', password='senha12345', email='alice@test.com')
 		self.bob = User.objects.create_user(username='bob', password='senha12345', email='bob@test.com')
 		self.eve = User.objects.create_user(username='eve', password='senha12345', email='eve@test.com')
+
+		# O middleware de LGPD redireciona quem ainda nao aceitou os termos (302);
+		# estes testes foram escritos antes dele e falhavam por isso.
+		for user in (self.alice, self.bob, self.eve):
+			for tipo in (UserConsentLog.TYPE_TERMS, UserConsentLog.TYPE_PRIVACY):
+				UserConsentLog.objects.create(user=user, consent_type=tipo, accepted=True)
 
 		# alice e bob são amigos; eve é externa
 		self.alice.perfil.amigos.add(self.bob)

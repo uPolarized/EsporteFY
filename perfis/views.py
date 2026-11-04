@@ -14,7 +14,11 @@ from django.views.decorators.http import require_POST
 from django.utils import timezone
 from allauth.account.views import PasswordSetView
 
+import logging
+import os
+
 from app.redis_utils import publish_to_redis, is_user_online, get_user_last_seen, list_online_user_ids
+from app.utils import redirect_back
 
 from .models import Perfil, SolicitacaoAmizade, UserPrivacySettings, AccountLoginEvent
 from .forms import PerfilForm, FiltroUsuarioForm
@@ -23,6 +27,8 @@ from partidas.finalizacao import processar_partidas_finalizadas
 from .forms import SetPasswordCaptchaForm
 from social.models import Atividade
 from social.security import throttle_request
+
+logger = logging.getLogger(__name__)
 
 
 def _exclude_friendship_activities(queryset):
@@ -102,7 +108,8 @@ class ListaUsuariosView(LoginRequiredMixin, ListView):
             if bairro:
                 queryset = queryset.filter(perfil__bairro_base=bairro)
 
-        return queryset
+        # Sem ordem fixa a paginacao podia repetir ou pular jogadores entre as paginas.
+        return queryset.order_by('username')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -275,12 +282,80 @@ def toggle_online_status(request):
     status_label = 'visível' if privacy.show_online_status else 'oculto'
     messages.success(request, f'Seu status online agora está {status_label}.')
 
-    return redirect(request.META.get('HTTP_REFERER', 'feed'))
+    return redirect_back(request)
 
 
 # ============================================================
 # PERFIL DO USUÁRIO LOGADO
 # ============================================================
+def _amigos_com_info(perfil_dono, user_solicitacao):
+    """
+    Dados exibidos na lista de amigos (usado em 'meu perfil' e em 'ver perfil').
+
+    As consultas sao feitas em bloco (uma para todos os amigos), e nao uma por amigo.
+    """
+    amigos = list(
+        perfil_dono.amigos.select_related('perfil').prefetch_related('perfil__amigos')
+    )
+    if not amigos:
+        return []
+
+    amigos_ids = [amigo.pk for amigo in amigos]
+    amigos_do_dono = set(amigos)
+    agora = timezone.now()
+
+    # Partidas em que o dono do perfil jogou e quantas delas cada amigo tambem jogou.
+    through = Partida.jogadores_confirmados.through
+    partidas_do_dono = set(
+        through.objects.filter(user_id=perfil_dono.user_id).values_list('partida_id', flat=True)
+    )
+    partidas_comuns_por_amigo = {}
+    if partidas_do_dono:
+        for user_id, _partida_id in through.objects.filter(
+            user_id__in=amigos_ids, partida_id__in=partidas_do_dono
+        ).values_list('user_id', 'partida_id'):
+            partidas_comuns_por_amigo[user_id] = partidas_comuns_por_amigo.get(user_id, 0) + 1
+
+    # Data da solicitacao de amizade com cada amigo (quando ainda existir).
+    solicitacoes = {}
+    for solicitacao in SolicitacaoAmizade.objects.filter(
+        models.Q(solicitante=user_solicitacao, receptor_id__in=amigos_ids) |
+        models.Q(solicitante_id__in=amigos_ids, receptor=user_solicitacao)
+    ).order_by('timestamp'):
+        outro_id = solicitacao.receptor_id if solicitacao.solicitante_id == user_solicitacao.pk else solicitacao.solicitante_id
+        solicitacoes.setdefault(outro_id, solicitacao)
+
+    resultado = []
+    for amigo in amigos:
+        try:
+            solicitacao = solicitacoes.get(amigo.pk)
+            perfil_amigo = amigo.perfil
+            resultado.append({
+                'amigo': amigo,
+                'dias': (agora - solicitacao.timestamp).days if solicitacao else 0,
+                'amigos_comuns': len(set(perfil_amigo.amigos.all()) & amigos_do_dono),
+                'partidas_comuns': partidas_comuns_por_amigo.get(amigo.pk, 0),
+                'is_online': is_user_online(amigo.id),
+                # Antes lia atributos que nao existem no Perfil (nivel/esporte_favorito)
+                # e mostrava sempre o valor padrao.
+                'nivel': perfil_amigo.nivel_habilidade or 'Não informado',
+                'esporte': perfil_amigo.esportes_preferidos or 'Não informado',
+            })
+        except Exception:
+            logger.exception('Erro ao montar dados do amigo %s', amigo.pk)
+            resultado.append({
+                'amigo': amigo,
+                'dias': 0,
+                'amigos_comuns': 0,
+                'partidas_comuns': 0,
+                'is_online': False,
+                'nivel': 'Sem info',
+                'esporte': 'Sem info',
+            })
+
+    return resultado
+
+
 class MeuPerfilView(LoginRequiredMixin, DetailView):
     model = Perfil
     template_name = 'perfis/meu_perfil.html'
@@ -304,50 +379,7 @@ class MeuPerfilView(LoginRequiredMixin, DetailView):
             jogadores_confirmados=perfil_logado.user
         ).count()
 
-        todos_amigos    = list(perfil_logado.amigos.all())
-        amigos_com_info = []
-
-        for amigo in todos_amigos:
-            try:
-                solicitacao = SolicitacaoAmizade.objects.filter(
-                    models.Q(solicitante=user_logado, receptor=amigo) |
-                    models.Q(solicitante=amigo, receptor=user_logado)
-                ).first()
-
-                dias_amigo = (timezone.now() - solicitacao.timestamp).days if solicitacao else 0
-
-                amigos_do_amigo  = set(amigo.perfil.amigos.all())
-                amigos_do_usuario = set(perfil_logado.amigos.all())
-                amigos_comuns    = len(amigos_do_amigo & amigos_do_usuario)
-
-                partidas_amigo   = set(Partida.objects.filter(jogadores_confirmados=amigo).values_list('id', flat=True))
-                partidas_usuario = set(Partida.objects.filter(jogadores_confirmados=user_logado).values_list('id', flat=True))
-                partidas_comuns  = len(partidas_amigo & partidas_usuario)
-
-                is_online    = is_user_online(amigo.id)
-                perfil_amigo = amigo.perfil
-                nivel        = getattr(perfil_amigo, 'nivel', 'Iniciante')
-                esporte      = getattr(perfil_amigo, 'esporte_favorito', 'Não especificado')
-
-                amigos_com_info.append({
-                    'amigo': amigo,
-                    'dias': dias_amigo,
-                    'amigos_comuns': amigos_comuns,
-                    'partidas_comuns': partidas_comuns,
-                    'is_online': is_online,
-                    'nivel': nivel,
-                    'esporte': esporte,
-                })
-            except Exception:
-                amigos_com_info.append({
-                    'amigo': amigo,
-                    'dias': 0,
-                    'amigos_comuns': 0,
-                    'partidas_comuns': 0,
-                    'is_online': False,
-                    'nivel': 'Sem info',
-                    'esporte': 'Sem info',
-                })
+        amigos_com_info = _amigos_com_info(perfil_logado, user_logado)
 
         context['amigos_recentes'] = amigos_com_info[:8]
         context['amigos_com_info'] = amigos_com_info
@@ -365,6 +397,16 @@ class VerPerfilView(LoginRequiredMixin, DetailView):
     context_object_name = 'object'
     slug_field    = 'username'
     slug_url_kwarg = 'username'
+
+    def get(self, request, *args, **kwargs):
+        alvo = self.get_object()
+        if alvo.id != request.user.id:
+            privacidade = getattr(alvo, 'privacy_settings', None)
+            ja_sao_amigos = request.user.perfil.amigos.filter(id=alvo.id).exists()
+            if privacidade and not privacidade.show_profile_public and not ja_sao_amigos:
+                messages.info(request, 'Este perfil é privado. Só os amigos podem vê-lo.')
+                return redirect('perfis:lista_usuarios')
+        return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -386,53 +428,7 @@ class VerPerfilView(LoginRequiredMixin, DetailView):
             jogadores_confirmados=perfil_visitado_user
         ).count()
 
-        # Preparar informações de amigos para sidebar e status online
-        from django.utils import timezone
-
-        todos_amigos = list(perfil_visitado_perfil.amigos.all())
-        amigos_com_info = []
-
-        for amigo in todos_amigos:
-            try:
-                solicitacao = SolicitacaoAmizade.objects.filter(
-                    models.Q(solicitante=user_logado, receptor=amigo) |
-                    models.Q(solicitante=amigo, receptor=user_logado)
-                ).first()
-
-                dias_amigo = (timezone.now() - solicitacao.timestamp).days if solicitacao else 0
-
-                amigos_do_amigo = set(amigo.perfil.amigos.all())
-                amigos_do_usuario = set(perfil_visitado_perfil.amigos.all())
-                amigos_comuns = len(amigos_do_amigo & amigos_do_usuario)
-
-                partidas_amigo = set(Partida.objects.filter(jogadores_confirmados=amigo).values_list('id', flat=True))
-                partidas_usuario = set(Partida.objects.filter(jogadores_confirmados=perfil_visitado_user).values_list('id', flat=True))
-                partidas_comuns = len(partidas_amigo & partidas_usuario)
-
-                is_online = is_user_online(amigo.id)
-                perfil_amigo = amigo.perfil
-                nivel = getattr(perfil_amigo, 'nivel', 'Iniciante')
-                esporte = getattr(perfil_amigo, 'esporte_favorito', 'Não especificado')
-
-                amigos_com_info.append({
-                    'amigo': amigo,
-                    'dias': dias_amigo,
-                    'amigos_comuns': amigos_comuns,
-                    'partidas_comuns': partidas_comuns,
-                    'is_online': is_online,
-                    'nivel': nivel,
-                    'esporte': esporte,
-                })
-            except Exception:
-                amigos_com_info.append({
-                    'amigo': amigo,
-                    'dias': 0,
-                    'amigos_comuns': 0,
-                    'partidas_comuns': 0,
-                    'is_online': False,
-                    'nivel': 'Sem info',
-                    'esporte': 'Sem info',
-                })
+        amigos_com_info = _amigos_com_info(perfil_visitado_perfil, user_logado)
 
         context['amigos_recentes'] = amigos_com_info[:8]
         context['amigos_com_info'] = amigos_com_info
@@ -454,8 +450,6 @@ class EditarPerfilView(LoginRequiredMixin, UpdateView):
         return self.request.user.perfil
 
     def form_valid(self, form):
-        import os
-        from django.conf import settings
         from social.utils.image_moderation import analisar_imagem
 
         perfil_atual = self.get_object()
@@ -494,39 +488,41 @@ class EditarPerfilView(LoginRequiredMixin, UpdateView):
 
         # ── Moderação de foto nova ──────────────────────────
         if tem_nova_foto:
+            foto_path = perfil.foto.path
             try:
-                foto_path = perfil.foto.path
-                is_safe, details = analisar_imagem(foto_path)
-                if not is_safe:
-                    if os.path.exists(foto_path):
-                        os.remove(foto_path)
-                    perfil.foto = old_foto_name or 'fotos_perfil/default.jpg'
-                    perfil.save(update_fields=['foto'])
-                    messages.error(
-                        self.request,
-                        "❌ Sua foto foi recusada por conter conteúdo inapropriado."
-                    )
-                    return redirect(reverse('perfis:editar_perfil'))
-            except Exception as e:
-                print(f"⚠️ Erro na moderação (foto): {e}")
+                foto_segura, _ = analisar_imagem(foto_path)
+            except Exception:
+                logger.exception('Falha ao moderar a foto de perfil')
+                foto_segura = None
+            if not foto_segura:
+                if os.path.exists(foto_path):
+                    os.remove(foto_path)
+                perfil.foto = old_foto_name or 'fotos_perfil/default.jpg'
+                perfil.save(update_fields=['foto'])
+                if foto_segura is None:
+                    messages.error(self.request, "⚠️ Não foi possível verificar sua foto agora. Tente novamente em instantes.")
+                else:
+                    messages.error(self.request, "❌ Sua foto foi recusada por conter conteúdo inapropriado.")
+                return redirect(reverse('perfis:editar_perfil'))
 
         # ── Moderação de banner novo ────────────────────────
         if tem_novo_banner:
+            banner_path = perfil.banner.path
             try:
-                banner_path = perfil.banner.path
-                is_safe, details = analisar_imagem(banner_path)
-                if not is_safe:
-                    if os.path.exists(banner_path):
-                        os.remove(banner_path)
-                    perfil.banner = old_banner_name  # None ou o anterior
-                    perfil.save(update_fields=['banner'])
-                    messages.error(
-                        self.request,
-                        "❌ Seu banner foi recusado por conter conteúdo inapropriado."
-                    )
-                    return redirect(reverse('perfis:editar_perfil'))
-            except Exception as e:
-                print(f"⚠️ Erro na moderação (banner): {e}")
+                banner_seguro, _ = analisar_imagem(banner_path)
+            except Exception:
+                logger.exception('Falha ao moderar o banner do perfil')
+                banner_seguro = None
+            if not banner_seguro:
+                if os.path.exists(banner_path):
+                    os.remove(banner_path)
+                perfil.banner = old_banner_name  # None ou o anterior
+                perfil.save(update_fields=['banner'])
+                if banner_seguro is None:
+                    messages.error(self.request, "⚠️ Não foi possível verificar seu banner agora. Tente novamente em instantes.")
+                else:
+                    messages.error(self.request, "❌ Seu banner foi recusado por conter conteúdo inapropriado.")
+                return redirect(reverse('perfis:editar_perfil'))
 
         # ── Posição do banner (vem do JS via campo hidden) ──
         # O form já salva banner_position automaticamente,
@@ -569,7 +565,16 @@ def api_check_status(request):
     allowed_ids.add(str(request.user.id))
 
     filtered_ids = [uid for uid in ids if uid in allowed_ids]
-    status_data = {user_id: is_user_online(user_id) for user_id in filtered_ids}
+    # Quem escolheu ocultar o status online aparece como offline para os outros.
+    ocultos = {
+        str(uid) for uid in UserPrivacySettings.objects.filter(
+            user_id__in=filtered_ids, show_online_status=False
+        ).values_list('user_id', flat=True)
+    } - {str(request.user.id)}
+    status_data = {
+        user_id: (False if user_id in ocultos else is_user_online(user_id))
+        for user_id in filtered_ids
+    }
     return JsonResponse(status_data)
 
 
@@ -692,11 +697,18 @@ def api_perfil(request, user_id):
     is_online = bool(is_user_online(alvo.id)) if show_online_status else False
     last_seen_dt = get_user_last_seen(alvo.id) or alvo.last_login
 
+    perfil_restrito = (
+        alvo.id != viewer.id
+        and not ja_sao_amigos
+        and not getattr(privacy, 'show_profile_public', True)
+    )
+
     response = {
         'user': {
             'id': alvo.id,
             'username': alvo.username,
         },
+        'perfil_privado': perfil_restrito,
         'foto': alvo.perfil.foto.url if alvo.perfil.foto else '',
         'banner': alvo.perfil.banner.url if getattr(alvo.perfil, 'banner', None) else '',
         'mini_bio': alvo.perfil.mini_bio if getattr(alvo.perfil, 'mini_bio', None) else '',
@@ -716,6 +728,23 @@ def api_perfil(request, user_id):
         'last_seen_at': last_seen_dt.isoformat() if last_seen_dt else None,
         'last_seen_label': _format_last_seen_label(last_seen_dt),
     }
+
+    if perfil_restrito:
+        # Perfil privado: so identificacao basica (usuario e foto) para quem nao e amigo.
+        response.update({
+            'banner': '',
+            'mini_bio': '',
+            'esporte': 'Não informado',
+            'nivel': 'Não informado',
+            'cidade': '',
+            'bairro': '',
+            'partidas_count': 0,
+            'amigos_count': 0,
+            'rating': None,
+            'is_online': False,
+            'last_seen_at': None,
+            'last_seen_label': '',
+        })
 
     return JsonResponse(response)
 

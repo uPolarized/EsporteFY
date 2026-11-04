@@ -1,5 +1,8 @@
-from django.db.models.signals import post_save
+from django.db.models.signals import post_migrate, post_save
 from django.dispatch import receiver
+
+from scripts.popular_banco.configurar_social_github import run as run_social_github
+from scripts.popular_banco.configurar_social_google import run as run_social_google
 
 from app.models import DataAccessRequest
 from app.redis_utils import publish_to_redis
@@ -25,3 +28,12 @@ def notify_data_access_ready(sender, instance, created, **kwargs):
                 "timestamp": "agora",
             },
         )
+
+
+@receiver(post_migrate)
+def garantir_site_padrao(sender, app_config, **kwargs):
+    if not app_config or app_config.label != 'socialaccount':
+        return
+
+    run_social_google()
+    run_social_github()

@@ -2,11 +2,15 @@ import json
 import asyncio
 import os
 import time
+import logging
 import hmac
 import hashlib
 import redis.asyncio as redis
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
+logger = logging.getLogger("esportefy.realtime")
 
 # Configurações
 REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
@@ -78,9 +82,9 @@ async def mark_user_online(user_identifier):
         # TTL de 1 hora - será atualizado a cada mensagem
         await client.setex(f"user_online:{user_identifier}", 3600, "1")
         await client.setex(f"user_last_seen:{user_identifier}", LAST_SEEN_TTL_SECONDS, str(int(time.time())))
-        print(f"✅ [Online] Usuário {user_identifier} marcado como ONLINE")
+        logger.debug(f"✅ [Online] Usuário {user_identifier} marcado como ONLINE")
     except Exception as e:
-        print(f"⚠️ Erro ao marcar usuário online: {e}")
+        logger.debug(f"⚠️ Erro ao marcar usuário online: {e}")
 
 async def mark_user_offline(user_identifier):
     """Marcar usuário como offline"""
@@ -88,14 +92,30 @@ async def mark_user_offline(user_identifier):
         client = await get_redis_client()
         await client.delete(f"user_online:{user_identifier}")
         await client.setex(f"user_last_seen:{user_identifier}", LAST_SEEN_TTL_SECONDS, str(int(time.time())))
-        print(f"⚫ [Offline] Usuário {user_identifier} marcado como OFFLINE")
+        logger.debug(f"⚫ [Offline] Usuário {user_identifier} marcado como OFFLINE")
     except Exception as e:
-        print(f"⚠️ Erro ao marcar usuário offline: {e}")
+        logger.debug(f"⚠️ Erro ao marcar usuário offline: {e}")
 
 class ConnectionManager:
     def __init__(self):
         self.active_connections: dict[str, list[WebSocket]] = {}
         self.accepted_websockets: set[int] = set()
+        # Quantas conexoes abertas cada usuario tem (varias abas/dispositivos).
+        self.user_connections: dict[str, int] = {}
+
+    def user_opened(self, user_id):
+        key = str(user_id)
+        self.user_connections[key] = self.user_connections.get(key, 0) + 1
+
+    def user_closed(self, user_id) -> bool:
+        """Registra o fechamento. True quando era a ultima conexao do usuario."""
+        key = str(user_id)
+        remaining = self.user_connections.get(key, 0) - 1
+        if remaining <= 0:
+            self.user_connections.pop(key, None)
+            return True
+        self.user_connections[key] = remaining
+        return False
 
     async def connect(self, websocket: WebSocket, room: str):
         ws_id = id(websocket)
@@ -106,7 +126,7 @@ class ConnectionManager:
             self.active_connections[room] = []
         if websocket not in self.active_connections[room]:
             self.active_connections[room].append(websocket)
-        print(f"🟢 [Manager] Socket ADICIONADO na sala: '{room}'")
+        logger.debug(f"🟢 [Manager] Socket ADICIONADO na sala: '{room}'")
 
     def disconnect(self, websocket: WebSocket, room: str):
         ws_id = id(websocket)
@@ -123,15 +143,15 @@ class ConnectionManager:
 
     async def broadcast_to_room(self, room: str, message: dict):
         if room in self.active_connections:
-            print(f"📢 [Manager] ENVIANDO para sala '{room}' ({len(self.active_connections[room])} usuários)")
+            logger.debug(f"📢 [Manager] ENVIANDO para sala '{room}' ({len(self.active_connections[room])} usuários)")
             for connection in list(self.active_connections[room]):
                 try:
                     await connection.send_json(message)
                 except Exception as e:
-                    print(f"⚠️ Erro envio: {e}")
+                    logger.debug(f"⚠️ Erro envio: {e}")
                     self.disconnect(connection, room)
         else:
-            print(f"⚠️ [Manager] Sala '{room}' não encontrada ou vazia. Salas ativas: {list(self.active_connections.keys())}")
+            logger.debug(f"⚠️ [Manager] Sala '{room}' não encontrada ou vazia. Salas ativas: {list(self.active_connections.keys())}")
 
 manager = ConnectionManager()
 
@@ -145,35 +165,66 @@ async def startup_event():
     task.add_done_callback(background_tasks.discard)
 
 async def redis_listener():
-    print(f"👂 [Redis] Conectando em {REDIS_URL}...")
+    backoff = 1
+    while True:
+        try:
+            redis_client = await redis.from_url(REDIS_URL, decode_responses=True)
+            pubsub = redis_client.pubsub()
+            await pubsub.psubscribe("chat_*", "notifications_*", "feed_*")
+            logger.info("Escutando os canais do Redis")
+            backoff = 1
+
+            async for message in pubsub.listen():
+                # Ignora mensagens de controle do Redis
+                if message["type"] in ["subscribe", "psubscribe", "unsubscribe"]:
+                    continue
+
+                if message["type"] == "pmessage":
+                    try:
+                        room = message["channel"]
+                        raw_data = message["data"]
+                        if isinstance(raw_data, bytes):
+                            raw_data = raw_data.decode('utf-8')
+                        data = json.loads(raw_data)
+
+                        # So o nome do canal: o conteudo das mensagens e privado e nao vai para o log.
+                        logger.debug("Mensagem recebida no canal %s", room)
+                        await manager.broadcast_to_room(room, data)
+                    except Exception as e:
+                        logger.warning("Erro processando mensagem do Redis (%s)", type(e).__name__)
+
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            # So o tipo do erro: a mensagem pode trazer a URL do Redis (com senha).
+            logger.error("Conexão com o Redis perdida (%s). Nova tentativa em %ss", type(e).__name__, backoff)
+
+        await asyncio.sleep(backoff)
+        backoff = min(backoff * 2, 30)
+
+
+async def _serve_socket(websocket: WebSocket, user_id: str, rooms: list):
+    """Mantem a conexao aberta e marca presenca (online/offline) corretamente."""
+    await mark_user_online(user_id)
+
+    for room in rooms:
+        await manager.connect(websocket, room)
+    manager.user_opened(user_id)
     try:
-        redis_client = await redis.from_url(REDIS_URL, decode_responses=True)
-        pubsub = redis_client.pubsub()
-        await pubsub.psubscribe("chat_*", "notifications_*", "feed_*")
-        print("✅ [Redis] Escutando canais...")
+        while True:
+            await websocket.receive_text()
+            await mark_user_online(user_id)
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        logger.debug("Conexão websocket encerrada com erro", exc_info=True)
+    finally:
+        for room in rooms:
+            manager.disconnect(websocket, room)
+        # So fica offline quando a ultima aba/dispositivo fecha.
+        if manager.user_closed(user_id):
+            await mark_user_offline(user_id)
 
-        async for message in pubsub.listen():
-            # Ignora mensagens de controle do Redis
-            if message["type"] in ["subscribe", "psubscribe", "unsubscribe"]:
-                continue
-            
-            # LOG CRÍTICO: Mostra TUDO que chega
-            print(f"📨 [Redis RECEBEU] Canal: '{message['channel']}' | Dados: {message['data']}")
-
-            if message["type"] == "pmessage":
-                try:
-                    room = message["channel"]
-                    raw_data = message["data"]
-                    if isinstance(raw_data, bytes):
-                        raw_data = raw_data.decode('utf-8')
-                    data = json.loads(raw_data)
-                    
-                    await manager.broadcast_to_room(room, data)
-                except Exception as e:
-                    print(f"❌ Erro processando msg: {e}")
-
-    except Exception as e:
-        print(f"🔥 ERRO CRÍTICO REDIS: {e}")
 
 @app.websocket("/ws/chat/{username}/")
 async def chat_socket(websocket: WebSocket, username: str):
@@ -191,20 +242,9 @@ async def chat_socket(websocket: WebSocket, username: str):
     u2 = username.lower().strip()
     room = f"chat_{'_'.join(sorted([u1, u2]))}"
 
-    print(f"🔍 [FastAPI] Cliente '{me}' conectando na sala: '{room}'")
+    logger.debug("Cliente '%s' conectando na sala '%s'", me, room)
+    await _serve_socket(websocket, user_id, [room])
 
-    # Marcar usuário como online
-    await mark_user_online(user_id)
-
-    await manager.connect(websocket, room)
-    try:
-        while True:
-            await websocket.receive_text()
-            await mark_user_online(user_id)
-    except:
-        # Marcar como offline
-        await mark_user_offline(user_id)
-        manager.disconnect(websocket, room)
 
 @app.websocket("/ws/notifications/")
 async def notification_socket(websocket: WebSocket):
@@ -217,26 +257,12 @@ async def notification_socket(websocket: WebSocket):
         await websocket.close(code=1008)
         return
 
-    room = f"notifications_user_{user_id}"
-    room_session = f"notifications_session_{session_key}" if session_key else None
-    print(f"🔔 [FastAPI] Notificações para sala: '{room}'")
+    rooms = [f"notifications_user_{user_id}"]
+    if session_key:
+        rooms.append(f"notifications_session_{session_key}")
+    logger.debug("Notificações para a sala '%s'", rooms[0])
+    await _serve_socket(websocket, user_id, rooms)
 
-    # Marcar usuário como online (usando user_id)
-    await mark_user_online(user_id)
-
-    await manager.connect(websocket, room)
-    if room_session:
-        await manager.connect(websocket, room_session)
-    try:
-        while True:
-            await websocket.receive_text()
-            await mark_user_online(user_id)
-    except:
-        # Marcar como offline
-        await mark_user_offline(user_id)
-        manager.disconnect(websocket, room)
-        if room_session:
-            manager.disconnect(websocket, room_session)
 
 @app.websocket("/ws/feed/")
 async def feed_socket(websocket: WebSocket):
@@ -248,16 +274,5 @@ async def feed_socket(websocket: WebSocket):
         await websocket.close(code=1008)
         return
 
-    room = "feed_all"
-    print(f"📰 [FastAPI] Cliente conectado ao feed: '{room}'")
-
-    await mark_user_online(user_id)
-
-    await manager.connect(websocket, room)
-    try:
-        while True:
-            await websocket.receive_text()
-            await mark_user_online(user_id)
-    except:
-        await mark_user_offline(user_id)
-        manager.disconnect(websocket, room)
+    logger.debug("Cliente conectado ao feed")
+    await _serve_socket(websocket, user_id, ["feed_all"])

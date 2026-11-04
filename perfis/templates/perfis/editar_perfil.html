@@ -1,73 +1,7 @@
-﻿{% extends "account/base.html" %}
+{% extends "account/base.html" %}
 {% load crispy_forms_tags static custom_filters %}
 
-{% block title %}Editar Perfil - EsporteFY<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const urlParams = new URLSearchParams(window.location.search);
-        if(urlParams.get('focus') === 'bairro') {
-            const bairroInput = document.querySelector('select[name="bairro_base"]');
-            if(bairroInput) {
-                bairroInput.scrollIntoView({behavior: "smooth", block: "center"});
-                bairroInput.style.transition = "all 0.3s ease";
-                bairroInput.style.transform = "scale(1.05)";
-                bairroInput.style.boxShadow = "0 0 10px #00ff88";
-                bairroInput.style.borderColor = "#00ff88";
-
-                setTimeout(() => {
-                    bairroInput.style.transform = "scale(1)";
-                    bairroInput.style.boxShadow = "none";
-                    bairroInput.style.borderColor = "";
-                    bairroInput.focus();
-                }, 1500);
-            }
-        }
-    });
-</script>
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const urlParams = new URLSearchParams(window.location.search);
-        if(urlParams.get('focus') === 'bairro') {
-            const bairroInput = document.querySelector('select[name="bairro_base"]');
-            if(bairroInput) {
-                bairroInput.scrollIntoView({behavior: "smooth", block: "center"});
-                bairroInput.style.transition = "all 0.3s ease";
-                bairroInput.style.transform = "scale(1.05)";
-                bairroInput.style.boxShadow = "0 0 10px #00ff88";
-                bairroInput.style.borderColor = "#00ff88";
-
-                setTimeout(() => {
-                    bairroInput.style.transform = "scale(1)";
-                    bairroInput.style.boxShadow = "none";
-                    bairroInput.style.borderColor = "";
-                    bairroInput.focus();
-                }, 1500);
-            }
-        }
-    });
-</script>
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const urlParams = new URLSearchParams(window.location.search);
-        if(urlParams.get('focus') === 'bairro') {
-            const bairroInput = document.querySelector('select[name="bairro_base"]');
-            if(bairroInput) {
-                bairroInput.scrollIntoView({behavior: "smooth", block: "center"});
-                bairroInput.style.transition = "all 0.3s ease";
-                bairroInput.style.transform = "scale(1.05)";
-                bairroInput.style.boxShadow = "0 0 10px #00ff88";
-                bairroInput.style.borderColor = "#00ff88";
-
-                setTimeout(() => {
-                    bairroInput.style.transform = "scale(1)";
-                    bairroInput.style.boxShadow = "none";
-                    bairroInput.style.borderColor = "";
-                    bairroInput.focus();
-                }, 1500);
-            }
-        }
-    });
-</script>
-{% endblock %}
+{% block title %}Editar perfil - EsporteFY{% endblock %}
 
 
 
@@ -75,105 +9,71 @@
     <link rel="stylesheet" href="{% static 'css/login/editar_perfil.css' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
     <link rel="stylesheet" href="{% static 'css/pages/perfis-editar-perfil-inline.css' %}">
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const urlParams = new URLSearchParams(window.location.search);
-        if(urlParams.get('focus') === 'bairro') {
-            const bairroInput = document.querySelector('select[name="bairro_base"]');
-            if(bairroInput) {
-                bairroInput.scrollIntoView({behavior: "smooth", block: "center"});
-                bairroInput.style.transition = "all 0.3s ease";
-                bairroInput.style.transform = "scale(1.05)";
-                bairroInput.style.boxShadow = "0 0 10px #00ff88";
-                bairroInput.style.borderColor = "#00ff88";
 
-                setTimeout(() => {
-                    bairroInput.style.transform = "scale(1)";
-                    bairroInput.style.boxShadow = "none";
-                    bairroInput.style.borderColor = "";
-                    bairroInput.focus();
-                }, 1500);
-            }
-        }
-    });
-</script>
 {% endblock %}
+
+{% block body_class %}arena-edit{% endblock %}
+
+{% block arena_head %}<link rel="stylesheet" href="{% static 'css/arena-pages.css' %}?v={{ auth_js_version }}">
+<link rel="stylesheet" href="{% static 'css/account-layout.css' %}?v={{ auth_js_version }}">{% endblock %}
 
 {% block content %}
 <div class="profile-layout-wrapper">
     <div class="profile-layout container py-4 py-md-5">
 
         <!-- ══ LADO ESQUERDO ══ -->
-        <div class="profile-left">
-            <div class="side-card">
-                <div class="avatar-wrap">
-                    {% if user.perfil.foto %}
-                        <img id="avatar-preview-live" src="{{ user.perfil.foto.url|media_bust }}" alt="Foto de {{ user.username }}" class="avatar">
-                    {% else %}
-                        <div class="avatar placeholder"><span>{{ user.username|first|upper }}</span></div>
-                    {% endif %}
-                    <span class="avatar-preview-badge" id="preview-badge">PRÉVIA</span>
-                </div>
-                <h5 class="username">{{ user.username }}</h5>
-                <p class="email">{{ user.email }}</p>
-                <hr class="my-3">
-                <div class="side-menu">
-                    <a href="{% url 'perfis:meu_perfil' %}" class="side-link">Voltar para o Perfil</a>
-                    <a href="{% url 'socialaccount_connections' %}" class="side-link">Configurções de Conta</a>
-                    <a href="{% url 'account_logout' %}" class="side-link">Sair</a>
-                </div>
-            </div>
-        </div>
+        <aside class="profile-left">{% include "account/_settings_nav.html" %}</aside>
 
         <!-- ══ CENTRO ══ -->
         <div class="profile-center">
             <div class="card-glass">
-                <h4 class="mb-4">Editar Perfil</h4>
+                <header class="account-page-heading"><h1>Editar perfil</h1><p>Atualize suas imagens e informações de jogador.</p></header>
 
                 <form method="post" enctype="multipart/form-data" id="edit-profile-form">
                     {% csrf_token %}
-                    <div class="row g-3">
+                    <div class="edit-profile-body"><section class="edit-media" aria-label="Imagens do perfil"><h2 class="edit-section-title">Prévia do perfil</h2>
 
                         <!-- ════════════════════════════════
                              SEÇÃO DO BANNER
                         ════════════════════════════════ -->
                         <div class="col-12">
-                            <label class="form-label fw-semibold"> Banner do Perfil</label>
-                            
 
+
+
+<div class="profile-live-preview" aria-label="Prévia do seu perfil">
+<div class="profile-image-editor profile-image-editor--banner dropdown"><button type="button" class="profile-image-pencil" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Editar banner" title="Editar banner"><i class="bi bi-pencil" aria-hidden="true"></i></button><div class="dropdown-menu profile-image-menu"><button type="button" class="dropdown-item" data-profile-upload="id_banner">Alterar banner</button><button type="button" class="dropdown-item" id="btn-crop-banner" style="display:none">Recortar banner</button><button type="button" class="dropdown-item" id="btn-remove-banner" {% if not user.perfil.banner %}style="display:none"{% endif %}>Remover banner</button></div></div>
                             <!-- Preview do banner (clicável para upload) -->
                             <div class="banner-upload-section{% if user.perfil.banner %} has-image{% endif %}" id="banner-drop-zone" data-initial-gif="{% if user.perfil.banner and '.gif' in user.perfil.banner.url|lower %}1{% else %}0{% endif %}">
                                 <img id="banner-preview-img" src="{% if user.perfil.banner %}{{ user.perfil.banner.url|media_bust }}{% endif %}" alt="Banner preview" class="{% if user.perfil.banner %}visible{% endif %}" style="object-position: {{ user.perfil.banner_position|default:'50% 50%' }};">
                                 <span class="gif-badge" id="banner-gif-badge">GIF</span>
                                 <div class="banner-placeholder-overlay" id="banner-placeholder"{% if user.perfil.banner %} style="display:none"{% endif %}>
-                                    
+
                                     <span>Clique para escolher banner</span>
                                     <span style="font-size:0.75rem; color:rgba(255,255,255,0.2)">JPG, PNG, GIF • até 10MB</span>
                                 </div>
-                                <div class="banner-drag-hint">✋ Arraste para reposicionar</div>
-                                <div class="gif-drag-hint" id="gif-drag-hint">✋ Arraste o GIF para reposicionar</div>
+                                <div class="banner-drag-hint">Arraste para reposicionar</div>
+                                <div class="gif-drag-hint" id="gif-drag-hint">Arraste o GIF para reposicionar</div>
                                 <div class="position-tag" id="position-tag">pos: {{ user.perfil.banner_position|default:"50% 50%" }}</div>
                             </div>
 
+<div class="profile-preview__identity">
+<div class="avatar-wrap">
+  <img id="avatar-preview-live" {% if user.perfil.foto %}src="{{ user.perfil.foto.url|media_bust }}"{% else %}hidden{% endif %} alt="Foto de {{ user.username }}" class="avatar">
+  <span class="profile-preview__initial" aria-hidden="true"{% if user.perfil.foto %} hidden{% endif %}>{{ user.username|first|upper }}</span>
+  <span id="preview-badge" class="avatar-preview-badge">Prévia</span>
+<div class="profile-image-editor profile-image-editor--avatar dropdown"><button type="button" class="profile-image-pencil" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Editar foto de perfil" title="Editar foto de perfil"><i class="bi bi-pencil" aria-hidden="true"></i></button><div class="dropdown-menu profile-image-menu"><button type="button" class="dropdown-item" data-profile-upload="id_foto">Alterar foto</button><button type="button" class="dropdown-item remove-photo-btn"{% if not form.foto.value %} style="display:none"{% endif %}>Remover foto</button></div></div>
+</div><div class="profile-preview__text">
+  <h3>{{ user.username }}</h3>
+  <p id="profile-preview-bio">{{ user.perfil.mini_bio|default:"Sem biografia." }}</p>
+  <div class="profile-preview__meta"><span id="profile-preview-sport"></span><span>Membro desde {{ user.date_joined|date:"Y" }}</span></div>
+</div></div></div>
+<p class="profile-preview__notice">Veja suas alterações antes de salvar. Arraste o banner para ajustar a posição.</p>
                             <!-- Inputs ocultos do banner -->
                             <input type="file" id="id_banner" name="banner" class="d-none" accept="image/*,.gif">
                             <input type="hidden" id="id_banner_position" name="banner_position" value="{{ user.perfil.banner_position|default:'50% 50%' }}">
                             <input type="hidden" id="id_banner_clear" name="banner-clear" value="">
 
 
-
-                            <!-- Botões de ação do banner -->
-                            <div class="banner-actions mt-2">
-                                <label for="id_banner" class="btn btn-sm btn-primary">
-                                     Escolher Banner
-                                </label>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-crop-banner" style="display:none">
-                                    ✂️ Recortar Imagem
-                                </button>
-                                <button type="button" class="btn btn-sm btn-outline-danger" id="btn-remove-banner" {% if not user.perfil.banner %}style="display:none"{% endif %}>
-                                     Remover Banner
-                                </button>
-                            </div>
 
                             {% if form.banner.errors %}
                                 <div class="invalid-feedback d-block mt-1">
@@ -185,30 +85,10 @@
                         <!-- ════════════════════════════════
                              FOTO DE PERFIL
                         ════════════════════════════════ -->
-                        <div class="col-12 profile-photo-upload-section">
-                            <label class="form-label fw-semibold"> Foto de Perfil</label>
-                            <div class="alert alert-warning profile-photo-security-alert" role="alert">
-                                ⚠️ A foto ou GIF passará por análise de segurança antes de ser aprovado.
-                            </div>
-
-                            {% if form.foto.value %}
-                                <p id="current-photo-status" class="small text-muted mb-0 d-none">
-                                    Foto atual definida.
-                                </p>
-                            {% else %}
-                                <p id="current-photo-status" class="small text-muted mb-0 d-none">Nenhuma imagem definida.</p>
-                            {% endif %}
-
-                            <div class="upload-controls d-flex gap-2 mt-2 flex-wrap">
-                                <input type="file" id="id_foto" name="foto" class="d-none" accept="image/*,.gif">
-                                <label for="id_foto" class="btn btn-sm btn-primary custom-file-upload"> Escolher Foto</label>
-                                <span id="file-name-display" class="file-name-display text-muted align-self-center d-none"></span>
-                                {% if form.foto.value %}
-                                    <button type="button" class="btn btn-sm btn-outline-secondary remove-photo-btn ms-auto">Remover</button>
-                                    <input type="hidden" name="foto-clear" id="id_foto-clear" value="">
-                                {% endif %}
-                            </div>
-
+                        <div class="col-12">
+<input type="file" id="id_foto" name="foto" class="d-none" accept="image/*,.gif">
+<input type="hidden" name="foto-clear" id="id_foto-clear" value="">
+<span id="file-name-display" class="d-none"></span>
                             {% if form.foto.errors %}
                                 <div class="invalid-feedback d-block mt-2">
                                     {% for error in form.foto.errors %}{{ error }}{% endfor %}
@@ -219,17 +99,17 @@
                         <!-- ════════════════════════════════
                              CAMPOS DO PERFIL
                         ════════════════════════════════ -->
-                        <div class="col-md-6">{{ form.mini_bio|as_crispy_field }}</div>
-                        <div class="col-md-6 profile-fields-right-stack">
+                        </section><section class="edit-fields" aria-label="Informações do jogador"><h2 class="edit-section-title">Dados do jogador</h2><div class="edit-bio">{{ form.mini_bio|as_crispy_field }}</div>
+                        <div class="profile-fields-right-stack">
                             {{ form.esportes_preferidos|as_crispy_field }}
                             {{ form.nivel_habilidade|as_crispy_field }}
+                            {{ form.cidade|as_crispy_field }}
                             {{ form.bairro_base|as_crispy_field }}
                             {{ form.idade|as_crispy_field }}
-                            {{ form.cidade|as_crispy_field }}
                         </div>
-                    </div>
+                    </section></div>
 
-                    <div class="d-flex justify-content-end mt-4 gap-2">
+                    <div class="account-form-actions">
                         <a href="{% url 'perfis:meu_perfil' %}" class="btn btn-outline-secondary">Cancelar</a>
                         <button type="submit" class="btn btn-primary">Salvar Alterações</button>
                     </div>
@@ -239,28 +119,7 @@
 
     </div><!-- /profile-layout -->
 </div><!-- /profile-layout-wrapper -->
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const urlParams = new URLSearchParams(window.location.search);
-        if(urlParams.get('focus') === 'bairro') {
-            const bairroInput = document.querySelector('select[name="bairro_base"]');
-            if(bairroInput) {
-                bairroInput.scrollIntoView({behavior: "smooth", block: "center"});
-                bairroInput.style.transition = "all 0.3s ease";
-                bairroInput.style.transform = "scale(1.05)";
-                bairroInput.style.boxShadow = "0 0 10px #00ff88";
-                bairroInput.style.borderColor = "#00ff88";
 
-                setTimeout(() => {
-                    bairroInput.style.transform = "scale(1)";
-                    bairroInput.style.boxShadow = "none";
-                    bairroInput.style.borderColor = "";
-                    bairroInput.focus();
-                }, 1500);
-            }
-        }
-    });
-</script>
 {% endblock %}
 
 
@@ -352,27 +211,8 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
 <script src="{% static 'js/pages/perfis-editar-perfil.js' %}"></script>
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const urlParams = new URLSearchParams(window.location.search);
-        if(urlParams.get('focus') === 'bairro') {
-            const bairroInput = document.querySelector('select[name="bairro_base"]');
-            if(bairroInput) {
-                bairroInput.scrollIntoView({behavior: "smooth", block: "center"});
-                bairroInput.style.transition = "all 0.3s ease";
-                bairroInput.style.transform = "scale(1.05)";
-                bairroInput.style.boxShadow = "0 0 10px #00ff88";
-                bairroInput.style.borderColor = "#00ff88";
+<script src="{% static 'js/pages/perfis-bairro-focus.js' %}"></script>
+<script src="{% static 'js/pages/profile-live-preview.js' %}"></script>
 
-                setTimeout(() => {
-                    bairroInput.style.transform = "scale(1)";
-                    bairroInput.style.boxShadow = "none";
-                    bairroInput.style.borderColor = "";
-                    bairroInput.focus();
-                }, 1500);
-            }
-        }
-    });
-</script>
 {% endblock %}
 

@@ -33,7 +33,9 @@ class Quadra(models.Model):
         return f'{self.nome} ({self.get_bairro_display()})'
 
     def foto_principal(self):
-        return self.fotos.first()
+        # all() reaproveita o prefetch_related('fotos'); first() faria uma consulta por quadra.
+        fotos = list(self.fotos.all())
+        return fotos[0] if fotos else None
 
 
 class FotoQuadra(models.Model):

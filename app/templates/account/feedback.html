@@ -8,23 +8,31 @@
 <link rel="stylesheet" href="{% static 'css/pages/account-feedback.css' %}">
 {% endblock %}
 
+{% block body_class %}arena-support{% endblock %}
+
+{% block arena_head %}
+<link rel="stylesheet" href="{% static 'css/arena-pages.css' %}?v={{ auth_js_version }}">
+<link rel="stylesheet" href="{% static 'css/arena-workspace.css' %}?v={{ auth_js_version }}">
+<script defer src="{% static 'js/pages/arena-workspace.js' %}"></script>
+{% endblock %}
+
 {% block content %}
 <div class="feedback-page-wrapper">
   
   <!-- Hero Section -->
   <div class="feedback-hero">
     <div class="hero-content">
-      <h1 class="hero-title">💡 Seu Feedback Importa</h1>
-      <p class="hero-subtitle">Ajude a gente a melhorar o EsporteFY. Reportes de bugs, sugestões ou qualquer coisa que tenha em mente.</p>
+      <h1 class="hero-title">Como podemos ajudar?</h1>
+      <p class="hero-subtitle">Conte o que aconteceu ou envie uma sugestão para o EsporteFY.</p>
     </div>
   </div>
 
   <!-- Main Content -->
-  <div class="container-fluid py-5" style="max-width: 1200px;">
+  <div class="container-fluid py-5">
     <div class="row g-5">
 
       <!-- Left Column - Tips & Info -->
-      <div class="col-lg-4">
+      <div class="col-lg-4 support-guidance"><details class="workspace-disclosure" data-workspace-disclosure open><summary>Orientações para enviar <i class="bi bi-chevron-down" aria-hidden="true"></i></summary><div class="workspace-disclosure__body">
         <!-- User Status Card -->
         {% if user.is_authenticated %}
           <div class="info-card user-status-card">
@@ -44,13 +52,13 @@
 
         <!-- Tips Cards -->
         <div class="info-card tip-card">
-          <div class="card-icon bug-icon">🐛</div>
+          <div class="card-icon bug-icon"><i class="bi bi-bug" aria-hidden="true"></i></div>
           <h5>Encontrou um Bug?</h5>
           <p>Descreva os passos que levaram ao problema e em qual página/funcionalidade aconteceu.</p>
         </div>
 
         <div class="info-card tip-card">
-          <div class="card-icon idea-icon">💡</div>
+          <div class="card-icon idea-icon"><i class="bi bi-lightbulb" aria-hidden="true"></i></div>
           <h5>Tem uma Ideia?</h5>
           <p>Explique sua sugestão e como ela poderia melhorar a experiência no EsporteFY.</p>
         </div>
@@ -64,7 +72,7 @@
             </div>
           {% endfor %}
         {% endif %}
-      </div>
+      </div></details></div>
 
       <!-- Right Column - Form -->
       <div class="col-lg-8">
@@ -73,7 +81,7 @@
             {% csrf_token %}
             
             <!-- Categoria -->
-            <div class="form-section">
+            <div class="form-section support-field--category">
               <label class="section-label">
                 <i class="bi bi-folder-check"></i> Tipo de Feedback
               </label>
@@ -82,7 +90,7 @@
                   <div class="form-check-wrapper">
                     {{ radio.tag }}
                     <label class="form-check-label" for="{{ radio.id_for_label }}">
-                      {{ radio.choice_label }}
+                      {% if radio.data.value == "bug" %}Problema{% elif radio.data.value == "feature" %}Nova função{% elif radio.data.value == "sugestao" %}Sugestão{% else %}Outro{% endif %}
                     </label>
                   </div>
                 {% endfor %}
@@ -93,8 +101,8 @@
             </div>
 
             <!-- Assunto -->
-            <div class="form-section">
-              <label class="section-label">
+            <div class="form-section support-field--subject">
+              <label class="section-label" for="{{ form.assunto.id_for_label }}">
                 <i class="bi bi-pencil-square"></i> Assunto
               </label>
               {{ form.assunto }}
@@ -105,8 +113,8 @@
             </div>
 
             <!-- Mensagem -->
-            <div class="form-section">
-              <label class="section-label">
+            <div class="form-section support-field--message">
+              <label class="section-label" for="{{ form.mensagem.id_for_label }}">
                 <i class="bi bi-chat-left-text"></i> Detalhes
               </label>
               {{ form.mensagem }}
@@ -117,8 +125,8 @@
             </div>
 
             <!-- Email -->
-            <div class="form-section">
-              <label class="section-label">
+            <div class="form-section support-field--email">
+              <label class="section-label" for="{{ form.email_contato.id_for_label }}">
                 <i class="bi bi-envelope"></i> Email (opcional)
               </label>
               {{ form.email_contato }}
@@ -131,10 +139,10 @@
             <!-- Buttons -->
             <div class="form-actions">
               <button type="submit" class="btn-submit">
-                <i class="bi bi-send"></i> Enviar Feedback
+                Enviar feedback
               </button>
               <a href="/" class="btn-cancel">
-                <i class="bi bi-x-lg"></i> Voltar
+                Voltar
               </a>
             </div>
           </form>

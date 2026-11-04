@@ -11,9 +11,10 @@ python manage.py popular_banco
 Esse comando executa, em ordem:
 1. `seed_esporte`
 2. `seed_quadras`
-3. Criacao/atualizacao do superusuario padrao (`jao` / `123`)
-4. Configuracao dos SocialApps Google e GitHub
-5. Seed de partidas demo (quando possivel)
+3. Associacao das fotos existentes em `media/fotos_quadras/` as quadras
+4. Criacao/atualizacao do superusuario padrao
+5. Configuracao dos SocialApps Google e GitHub
+6. Seed de partidas demo (quando possivel)
 
 ## Opcoes
 

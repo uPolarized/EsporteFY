@@ -2,6 +2,24 @@ function abrirModalAmigos() { document.getElementById('modalAmigos').classList.a
 function fecharModalAmigos() { document.getElementById('modalAmigos').classList.remove('open'); }
 window.addEventListener('click', function(e){ const modal=document.getElementById('modalAmigos'); if(e.target===modal) fecharModalAmigos(); });
 
+function ajustarOffsetBannerNavbar() {
+  const profilePage = document.querySelector('.profile-page');
+  const navbar = document.querySelector('nav.navbar');
+  const banner = document.querySelector('.profile-banner-wrap');
+  if (!profilePage || !navbar || !banner) return;
+
+  // Reseta primeiro para medir a posição real sem compensação acumulada.
+  profilePage.style.setProperty('--profile-nav-offset', '0px');
+
+  const navRect = navbar.getBoundingClientRect();
+  const bannerRect = banner.getBoundingClientRect();
+  const overlap = Math.ceil(navRect.bottom - bannerRect.top);
+
+  if (overlap > 0) {
+    profilePage.style.setProperty('--profile-nav-offset', `${overlap}px`);
+  }
+}
+
 function atualizarStatusAmigos() {
   const cards = document.querySelectorAll('.friend-card-sidebar[data-friend-id]');
   if (!cards.length) return;
@@ -22,6 +40,11 @@ function atualizarStatusAmigos() {
 }
 
 window.addEventListener('DOMContentLoaded', function() {
+  ajustarOffsetBannerNavbar();
+
+  window.addEventListener('resize', ajustarOffsetBannerNavbar);
+  window.setTimeout(ajustarOffsetBannerNavbar, 60);
+
   setInterval(() => {
     if (document.visibilityState !== 'visible') return;
     atualizarStatusAmigos();

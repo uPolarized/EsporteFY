@@ -59,14 +59,17 @@ def throttle_request(request, scope: str, limit: int, window_seconds: int) -> Tu
     ip_part = request.META.get("REMOTE_ADDR", "unknown")
     cache_key = f"ratelimit:{scope}:{user_part}:{ip_part}"
 
-    current = cache.get(cache_key)
-    if current is None:
+    # add() so cria se a chave nao existir: evita a corrida entre get() e set().
+    if cache.add(cache_key, 1, timeout=window_seconds):
+        return True, limit - 1
+
+    try:
+        current = cache.incr(cache_key)
+    except ValueError:
+        # A chave expirou entre o add() e o incr(): comeca uma nova janela.
         cache.set(cache_key, 1, timeout=window_seconds)
         return True, limit - 1
 
-    if int(current) >= limit:
+    if current > limit:
         return False, 0
-
-    cache.incr(cache_key)
-    remaining = max(0, limit - int(current) - 1)
-    return True, remaining
+    return True, max(0, limit - current)

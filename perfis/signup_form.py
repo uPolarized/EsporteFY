@@ -1,19 +1,11 @@
 from django import forms
-from django.db import connection
-
 from app.models import DocumentoLGPD, UserConsentLog
+from app.utils import get_client_ip as _get_client_ip, table_exists as _table_exists
 from perfis.models import Perfil
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV2Checkbox
-
-
-def _table_exists(table_name):
-    try:
-        return table_name in connection.introspection.table_names()
-    except Exception:
-        return False
 
 
 def _get_latest_document_version(doc_type):
@@ -28,14 +20,6 @@ def _get_latest_document_version(doc_type):
         return doc.versao
     return "1.0"
 
-
-def _get_client_ip(request):
-    if not request:
-        return ""
-    forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR", "")
 
 class CustomSignupForm(forms.Form):
     username = forms.CharField(max_length=30, label='Nome de Usuário')

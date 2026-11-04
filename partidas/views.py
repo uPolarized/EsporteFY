@@ -14,6 +14,12 @@ from social.models import Atividade
 from django.db import transaction
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET, require_POST
+from django.db import IntegrityError
+from django.http import Http404
+from app.utils import redirect_back
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------
@@ -28,8 +34,7 @@ class CriarPartidaView(LoginRequiredMixin, CreateView):
     @transaction.atomic 
     def form_valid(self, form):
         form.instance.organizador = self.request.user
-        messages.success(self.request, "Sua partida foi criada e já está visível para a comunidade.")
-        
+
         # 1. O super().form_valid salva a partida no banco.
         # 2. O salvamento dispara o 'post_save' no signals.py.
         # 3. O signal cria a Atividade automaticamente.
@@ -37,6 +42,7 @@ class CriarPartidaView(LoginRequiredMixin, CreateView):
         
         # Adiciona o organizador aos jogadores confirmados
         self.object.jogadores_confirmados.add(self.request.user)
+        messages.success(self.request, "Sua partida foi criada e já está visível para a comunidade.")
 
         # --- REMOVIDO ---
         # A criação manual da atividade foi removida daqui para evitar duplicidade.
@@ -79,6 +85,32 @@ def atende_nivel_minimo(user_nivel, nivel_minimo):
         return False
     return levels.index(user_nivel) >= levels.index(nivel_minimo)
 
+def _carregar_partida_travada(partida_id):
+    """
+    Carrega a partida bloqueando a linha ate o fim da transacao.
+
+    Sem o bloqueio, dois jogadores entrando ao mesmo tempo passavam pela checagem de
+    vagas juntos e a partida ficava com mais jogadores do que o limite.
+    Precisa ser chamada dentro de transaction.atomic.
+    """
+    partida = (
+        Partida.objects.select_for_update(of=('self',))
+        .select_related('organizador')
+        .filter(id=partida_id)
+        .first()
+    )
+    if partida is None:
+        raise Http404('Partida não encontrada.')
+    return partida
+
+
+def _partida_ja_aconteceu(partida):
+    return partida.data_hora < timezone.now()
+
+
+_voltar_para = redirect_back
+
+
 # ---------------------------------------------------------
 # ✅ FLUXO RSVP (Interesse -> Confirmar -> Recusar)
 # ---------------------------------------------------------
@@ -86,14 +118,15 @@ def atende_nivel_minimo(user_nivel, nivel_minimo):
 @require_POST
 @transaction.atomic
 def registrar_interesse_partida(request, partida_id):
-    partida = get_object_or_404(
-        Partida.objects.select_related('organizador').prefetch_related('jogadores_confirmados'),
-        id=partida_id
-    )
+    partida = _carregar_partida_travada(partida_id)
     user = request.user
 
     if user == partida.organizador:
         messages.info(request, 'Você já organiza essa partida.')
+        return redirect('feed')
+
+    if _partida_ja_aconteceu(partida):
+        messages.error(request, 'Essa partida já aconteceu.')
         return redirect('feed')
 
     if not atende_nivel_minimo(user.perfil.nivel_habilidade, partida.nivel_minimo):
@@ -159,7 +192,7 @@ def registrar_interesse_partida(request, partida_id):
                 'notification_scope': 'user',
                 'timestamp': 'agora',
                 'timestamp_iso': timezone.now().isoformat(),
-                'conversa_url': f'/partidas/{partida.id}/',
+                'conversa_url': '/feed/',
             }
             publish_to_redis(f'notifications_user_{partida.organizador.id}', payload_organizador)
 
@@ -173,11 +206,11 @@ def registrar_interesse_partida(request, partida_id):
                 'transient_popup_only': True,
                 'timestamp': 'agora',
                 'timestamp_iso': timezone.now().isoformat(),
-                'conversa_url': f'/partidas/{partida.id}/',
+                'conversa_url': '/feed/',
             }
             publish_to_redis(f'notifications_user_{user.id}', payload_solicitante)
-        except Exception as e:
-            print(f"Erro ao disparar socket de RSVP: {e}")
+        except Exception:
+            logger.exception('Erro ao disparar notificação em tempo real do RSVP')
 
     messages.success(request, msg_sucesso)
     return redirect('feed')
@@ -187,14 +220,15 @@ def registrar_interesse_partida(request, partida_id):
 @require_POST
 @transaction.atomic
 def confirmar_presenca_partida(request, partida_id):
-    partida = get_object_or_404(
-        Partida.objects.select_related('organizador').prefetch_related('jogadores_confirmados'),
-        id=partida_id
-    )
+    partida = _carregar_partida_travada(partida_id)
     user = request.user
 
     if user == partida.organizador:
         messages.info(request, 'Você já organiza essa partida.')
+        return redirect('feed')
+
+    if _partida_ja_aconteceu(partida):
+        messages.error(request, 'Essa partida já aconteceu.')
         return redirect('feed')
 
     if not atende_nivel_minimo(user.perfil.nivel_habilidade, partida.nivel_minimo):
@@ -298,14 +332,15 @@ def participar_partida(request, partida_id):
 def aprovar_jogador_partida(request, partida_id, jogador_id):
     """Organizador aprova um jogador que está 'Aguardando Aprovação'."""
     from django.contrib.auth.models import User
-    partida = get_object_or_404(
-        Partida.objects.select_related('organizador').prefetch_related('jogadores_confirmados'),
-        id=partida_id
-    )
+    partida = _carregar_partida_travada(partida_id)
     jogador = get_object_or_404(User, id=jogador_id)
     
     if request.user != partida.organizador:
         messages.error(request, 'Apenas o organizador pode aprovar jogadores.')
+        return redirect('feed')
+
+    if _partida_ja_aconteceu(partida):
+        messages.error(request, 'Essa partida já aconteceu.')
         return redirect('feed')
     
     rsvp = get_object_or_404(PartidaRSVP, partida=partida, jogador=jogador)
@@ -337,14 +372,14 @@ def aprovar_jogador_partida(request, partida_id, jogador_id):
             'mensagem': f'aprovou sua participação na partida "{partida.titulo}".',
             'foto_url': foto_url,
             'timestamp': 'agora',
-            'conversa_url': f'/partidas/{partida.id}/' 
+            'conversa_url': '/feed/' 
         }
         publish_to_redis(f'notifications_user_{jogador.id}', payload)
     except Exception:
         pass
 
     messages.success(request, f'{jogador.username} foi aprovado(a) para a partida.')
-    return redirect(request.META.get('HTTP_REFERER', 'feed'))
+    return _voltar_para(request)
 
 
 @login_required
@@ -383,14 +418,14 @@ def recusar_jogador_partida(request, partida_id, jogador_id):
             'mensagem': f'recusou sua solicitação na partida "{partida.titulo}".',
             'foto_url': foto_url,
             'timestamp': 'agora',
-            'conversa_url': f'/partidas/{partida.id}/' 
+            'conversa_url': '/feed/' 
         }
         publish_to_redis(f'notifications_user_{jogador.id}', payload)
     except Exception:
         pass
     
     messages.info(request, f'{jogador.username} foi recusado(a) na partida.')
-    return redirect(request.META.get('HTTP_REFERER', 'feed'))
+    return _voltar_para(request)
 
 # ... (Mantenha o resto do arquivo como estava) ...
 @login_required
@@ -454,18 +489,6 @@ def cancelar_partida(request, partida_id):
     return redirect("partidas:minhas_partidas")
 
 
-    # 🔥 Agora sim cancelando de verdade!
-    partida.delete()
-
-    messages.success(request, "Partida cancelada com sucesso!")
-    return redirect('partidas:minhas_partidas')
-
-
-    partida.delete()
-    messages.success(request, "A partida foi cancelada com sucesso!")
-
-    return redirect('feed')
-
 class MinhasPartidasView(LoginRequiredMixin, ListView):
     model = Partida
     template_name = 'partidas/minhas_partidas.html'
@@ -509,35 +532,56 @@ class MinhasPartidasView(LoginRequiredMixin, ListView):
 @transaction.atomic
 def avaliar_partida(request, partida_id):
     partida = get_object_or_404(
-        Partida.objects.prefetch_related('jogadores_confirmados__perfil'), 
+        Partida.objects.prefetch_related('jogadores_confirmados__perfil'),
         id=partida_id
     )
     avaliador = request.user
+
+    participantes = list(partida.jogadores_confirmados.all())
+    if avaliador.id not in {jogador.id for jogador in participantes}:
+        messages.error(request, "Só quem participou da partida pode avaliá-la.")
+        return redirect('partidas:minhas_partidas')
+
+    if not _partida_ja_aconteceu(partida):
+        messages.warning(request, "Você poderá avaliar a partida depois que ela acontecer.")
+        return redirect('partidas:minhas_partidas')
 
     if AvaliacaoQuadra.objects.filter(partida=partida, avaliador=avaliador).exists():
         messages.warning(request, "Você já avaliou esta partida.")
         return redirect('partidas:minhas_partidas')
 
-    outros_jogadores = [j for j in partida.jogadores_confirmados.all() if j.id != avaliador.id]
+    outros_jogadores = [j for j in participantes if j.id != avaliador.id]
     AvaliacaoJogadorFormSet = modelformset_factory(AvaliacaoJogador, form=AvaliacaoJogadorForm, extra=len(outros_jogadores))
+    # O formset nunca deve editar avaliacoes que ja existem: sem este queryset vazio (e sem
+    # fixar os totais abaixo) um POST adulterado alterava avaliacoes de outras pessoas.
+    sem_avaliacoes = AvaliacaoJogador.objects.none()
 
     if request.method == 'POST':
+        dados = request.POST.copy()
+        dados['form-INITIAL_FORMS'] = '0'
+        dados['form-TOTAL_FORMS'] = str(len(outros_jogadores))
         quadra_form = AvaliacaoQuadraForm(request.POST)
-        jogador_formset = AvaliacaoJogadorFormSet(request.POST)
+        jogador_formset = AvaliacaoJogadorFormSet(dados, queryset=sem_avaliacoes)
 
         if quadra_form.is_valid() and jogador_formset.is_valid():
-            avaliacao_quadra = quadra_form.save(commit=False)
-            avaliacao_quadra.partida = partida
-            avaliacao_quadra.avaliador = avaliador
-            avaliacao_quadra.save()
+            try:
+                with transaction.atomic():
+                    avaliacao_quadra = quadra_form.save(commit=False)
+                    avaliacao_quadra.partida = partida
+                    avaliacao_quadra.avaliador = avaliador
+                    avaliacao_quadra.save()
 
-            for i, form in enumerate(jogador_formset):
-                if form.cleaned_data:
-                    avaliacao_jogador = form.save(commit=False)
-                    avaliacao_jogador.partida = partida
-                    avaliacao_jogador.avaliador = avaliador
-                    avaliacao_jogador.avaliado = outros_jogadores[i]
-                    avaliacao_jogador.save()
+                    for form, avaliado in zip(jogador_formset.forms, outros_jogadores):
+                        if form.cleaned_data:
+                            avaliacao_jogador = form.save(commit=False)
+                            avaliacao_jogador.partida = partida
+                            avaliacao_jogador.avaliador = avaliador
+                            avaliacao_jogador.avaliado = avaliado
+                            avaliacao_jogador.save()
+            except IntegrityError:
+                # Duplo clique / duas abas enviando juntas.
+                messages.warning(request, "Você já avaliou esta partida.")
+                return redirect('partidas:minhas_partidas')
 
             content_type = ContentType.objects.get_for_model(partida)
             Atividade.objects.update_or_create(
@@ -553,7 +597,7 @@ def avaliar_partida(request, partida_id):
 
     else:
         quadra_form = AvaliacaoQuadraForm()
-        jogador_formset = AvaliacaoJogadorFormSet(queryset=AvaliacaoJogador.objects.none())
+        jogador_formset = AvaliacaoJogadorFormSet(queryset=sem_avaliacoes)
 
     forms_e_jogadores = zip(jogador_formset.forms, outros_jogadores)
 
@@ -573,7 +617,8 @@ def partidas_statuses(request):
         return JsonResponse({}, status=200)
 
     try:
-        ids_list = [int(x) for x in ids.split(',') if x.strip().isdigit()]
+        # No maximo 200 ids por chamada (antes a consulta crescia sem limite).
+        ids_list = [int(x) for x in ids.split(',') if x.strip().isdigit()][:200]
     except ValueError:
         return JsonResponse({}, status=400)
 
@@ -595,6 +640,7 @@ def api_esportes(request):
         esportes = Esporte.objects.all().order_by('nome')
         data = [{'id': e.id, 'nome': e.nome, 'icone': getattr(e, 'icone', '')} for e in esportes]
         return JsonResponse({'esportes': data})
-    except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+    except Exception:
+        logger.exception('Erro ao listar esportes')
+        return JsonResponse({'error': 'Não foi possível carregar os esportes.'}, status=500)
 

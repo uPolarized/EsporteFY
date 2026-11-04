@@ -3,10 +3,50 @@ from django.dispatch import receiver
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
+from django.db import transaction
 
 from .models import Partida
 from social.models import Atividade
 from app.redis_utils import publish_to_redis
+from app.feed_utils import serialize_match_card_payload
+
+
+def _build_partida_realtime_payload(partida):
+    partida_ref = (
+        Partida.objects.select_related('organizador', 'quadra', 'esporte')
+        .prefetch_related('jogadores_confirmados', 'quadra__fotos')
+        .filter(id=partida.id)
+        .first()
+    ) or partida
+    return serialize_match_card_payload(partida_ref, viewer=None)
+
+
+def _publish_feed_match_upsert(partida, reason):
+    def _send():
+        payload = _build_partida_realtime_payload(partida)
+        payload.update(
+            {
+                "type": "feed_match_upsert",
+                "reason": reason,
+            }
+        )
+        publish_to_redis("feed_all", payload)
+
+    transaction.on_commit(_send)
+
+
+def _publish_feed_match_remove(partida_id, reason):
+    def _send():
+        publish_to_redis(
+            "feed_all",
+            {
+                "type": "feed_match_remove",
+                "id": partida_id,
+                "reason": reason,
+            },
+        )
+
+    transaction.on_commit(_send)
 
 
 # =============================================================
@@ -23,6 +63,7 @@ def criar_atividade_nova_partida(sender, instance, created, **kwargs):
         content_type=ContentType.objects.get_for_model(instance),
         object_id=instance.id,
     )
+    _publish_feed_match_upsert(instance, "partida_criada")
 
 
 # =============================================================
@@ -30,6 +71,9 @@ def criar_atividade_nova_partida(sender, instance, created, **kwargs):
 # =============================================================
 @receiver(m2m_changed, sender=Partida.jogadores_confirmados.through)
 def atividade_jogador_movimento(sender, instance, action, pk_set, **kwargs):
+    # user.partidas_confirmadas.add(...): instance e um User, nao uma Partida.
+    if kwargs.get('reverse'):
+        return
 
     ct = ContentType.objects.get_for_model(instance)
 
@@ -88,6 +132,9 @@ def atividade_jogador_movimento(sender, instance, action, pk_set, **kwargs):
                 },
             )
 
+        if pk_set:
+            _publish_feed_match_upsert(instance, "jogador_entrou")
+
     # ➤ Saiu da partida
     elif action == "post_remove":
         for user_pk in pk_set:
@@ -138,6 +185,9 @@ def atividade_jogador_movimento(sender, instance, action, pk_set, **kwargs):
                 },
             )
 
+        if pk_set:
+            _publish_feed_match_upsert(instance, "jogador_saiu")
+
 
 # =============================================================
 # 🔴 3. Quando a partida é excluída → limpar atividades
@@ -169,3 +219,4 @@ def remover_atividades_relacionadas(sender, instance, **kwargs):
         content_type=ct,
         object_id=instance.id
     ).delete()
+    _publish_feed_match_remove(instance.id, "partida_cancelada")
