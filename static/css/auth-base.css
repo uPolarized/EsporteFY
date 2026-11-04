@@ -596,7 +596,7 @@
                 overflow: visible;
             }
 
-            body {
+            body:has(#mobileBottomNav) {
                 padding-bottom: 72px;
             }
         }

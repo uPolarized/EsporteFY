@@ -128,6 +128,7 @@
 
 {% block content %}{% endblock %}
 
+{% if user.is_authenticated %}
 <div id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Navegação inferior">
     <a class="nav-item {% if request.path == '/feed/' and request.GET.aba|default:'partidas' == 'partidas' %}is-active{% endif %}" href="{% url 'feed' %}?aba=partidas" data-nav="partidas-page" data-feed-tab="partidas" title="Partidas" id="nav-btn-partidas">
         <i class="bi bi-basket"></i>
@@ -150,6 +151,7 @@
         <span>Perfil</span>
     </a>
 </div>
+{% endif %}
 
 <!-- Offcanvas Perfil Mobile -->
 <div class="offcanvas offcanvas-bottom d-lg-none shadow-lg" tabindex="-1" id="mobileProfileOffcanvas" aria-labelledby="mobileProfileOffcanvasLabel" style="border-top-left-radius: 20px; border-top-right-radius: 20px; height: auto; background-color: #1e1e1e; color: #fff;">
