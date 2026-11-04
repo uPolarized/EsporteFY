@@ -540,7 +540,7 @@
         }
 
         @media (max-width: 992px) {
-            .navbar-toggler {
+            body:has(#mobileBottomNav) .navbar-toggler {
                 display: none !important;
             }
             .mobile-bottom-nav {
