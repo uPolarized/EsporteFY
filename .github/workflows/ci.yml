@@ -1,0 +1,77 @@
+name: CI - EsporteFY
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test-and-check:
+    name: Verificacoes Django, Testes e Realtime
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: esportefy_test
+          POSTGRES_USER: esportefy_user
+          POSTGRES_PASSWORD: test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DEBUG: "True"
+      SECRET_KEY: "ci-secret-key-nao-usar-em-producao"
+      DATABASE_URL: "postgres://esportefy_user:test_password@localhost:5432/esportefy_test"
+      REDIS_URL: "redis://localhost:6379/0"
+      DJANGO_SETTINGS_MODULE: "esportefy.settings"
+
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.9"
+          cache: "pip"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Verificar integridade do projeto Django
+        run: python manage.py check
+
+      - name: Verificar consistencia das migrations
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Executar migracoes no banco de teste
+        run: python manage.py migrate --noinput
+
+      - name: Executar suite de testes automatizados
+        run: python manage.py test --verbosity=2
+
+      - name: Validar coleta de arquivos estaticos
+        run: python manage.py collectstatic --noinput
+
+      - name: Validar sintaxe do modulo FastAPI (chat em desenvolvimento)
+        run: python -m py_compile social/app.py
