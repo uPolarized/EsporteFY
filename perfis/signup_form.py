@@ -1,11 +1,13 @@
-from django import forms
-from app.models import DocumentoLGPD, UserConsentLog
-from app.utils import get_client_ip as _get_client_ip, table_exists as _table_exists
-from perfis.models import Perfil
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout
+from django import forms
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV2Checkbox
+
+from app.models import DocumentoLGPD, UserConsentLog
+from app.utils import get_client_ip as _get_client_ip, table_exists as _table_exists
+from perfis.consent import LGPD_SESSION_VERIFIED_KEY
+from perfis.models import Perfil
 
 
 def _get_latest_document_version(doc_type):
@@ -23,31 +25,28 @@ def _get_latest_document_version(doc_type):
 
 class CustomSignupForm(forms.Form):
     username = forms.CharField(max_length=30, label='Nome de Usuário')
-    
-    # --- AQUI ESTÁ A MUDANÇA ---
+
     email = forms.EmailField(
-        label="E-mail", 
+        label='E-mail',
         required=True,
         widget=forms.EmailInput(attrs={'placeholder': 'exemplo@email.com'}),
         error_messages={
             'required': 'Por favor, preencha este campo.',
-            'invalid': 'Insira um email válido.',  # <--- É essa mensagem que aparecerá se o formato estiver errado
-        }
+            'invalid': 'Insira um e-mail válido.',
+        },
     )
-    # ---------------------------
 
     esporte_preferido = forms.ChoiceField(
         choices=([('', 'Nenhum Selecionado')] + Perfil.ESPORTES_CHOICES),
-        label="Qual seu esporte principal?",
-        required=False
+        label='Qual seu esporte principal?',
+        required=False,
     )
 
     nivel_habilidade = forms.ChoiceField(
         choices=([('', 'Nenhum Selecionado')] + Perfil.NIVEL_HABILIDADE_CHOICES),
-        label="nível de habilidade?",
-        required=False
+        label='Nível de habilidade?',
+        required=False,
     )
-
 
     idade = forms.IntegerField(label='Idade', required=False)
 
@@ -60,19 +59,19 @@ class CustomSignupForm(forms.Form):
 
     aceita_termos = forms.BooleanField(
         required=True,
-        label='Li e aceito os Termos de Servico',
-        error_messages={'required': 'Voce precisa aceitar os Termos de Servico.'},
+        label='Li e aceito os Termos de Serviço',
+        error_messages={'required': 'Você precisa aceitar os Termos de Serviço.'},
     )
 
     aceita_politica = forms.BooleanField(
         required=True,
-        label='Li e aceito a Politica de Privacidade',
-        error_messages={'required': 'Voce precisa aceitar a Politica de Privacidade.'},
+        label='Li e aceito a Política de Privacidade',
+        error_messages={'required': 'Você precisa aceitar a Política de Privacidade.'},
     )
 
     aceita_cookies = forms.BooleanField(
         required=False,
-        label='Aceito cookies opcionais para melhorar minha experiencia',
+        label='Aceito cookies opcionais para melhorar minha experiência',
     )
 
     def __init__(self, *args, **kwargs):
@@ -84,7 +83,7 @@ class CustomSignupForm(forms.Form):
             'email',
             'esporte_preferido',
             'nivel_habilidade',
-                        'idade',
+            'idade',
             'captcha',
             'aceita_termos',
             'aceita_politica',
@@ -96,7 +95,6 @@ class CustomSignupForm(forms.Form):
             perfil = user.perfil
             perfil.esportes_preferidos = self.cleaned_data['esporte_preferido']
             perfil.nivel_habilidade = self.cleaned_data['nivel_habilidade']
-            
             perfil.idade = self.cleaned_data.get('idade')
             perfil.save()
         else:
@@ -104,8 +102,7 @@ class CustomSignupForm(forms.Form):
                 user=user,
                 esportes_preferidos=self.cleaned_data['esporte_preferido'],
                 nivel_habilidade=self.cleaned_data['nivel_habilidade'],
-                
-                idade=self.cleaned_data.get('idade')
+                idade=self.cleaned_data.get('idade'),
             )
 
         if _table_exists(UserConsentLog._meta.db_table):
@@ -146,5 +143,6 @@ class CustomSignupForm(forms.Form):
 
         if request:
             request.session['force_lgpd_redirect'] = True
+            request.session[LGPD_SESSION_VERIFIED_KEY] = user.id
 
         return user

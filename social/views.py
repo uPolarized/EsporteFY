@@ -1,31 +1,46 @@
-import os
 import json
-import redis
 import logging
+import os
+import re
+import uuid
 from urllib.parse import urlparse
-from django.conf import settings
-from django.shortcuts import render, get_object_or_404
-from django.contrib.auth.decorators import login_required
-from django.views.decorators.http import require_POST
-from django.http import JsonResponse
-from django.contrib.auth.models import User
-from django.utils import timezone
-from django.views.decorators.http import require_GET
-from django.views import View
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Q, Prefetch
 
-from .models import Comment, Conversa, LikeAtividade, LikeComment, LikePost, Mensagem, Post, Atividade
-from .forms import MensagemForm
-from .utils.image_moderation import analisar_imagem
-from .security import throttle_request
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.models import User
+from django.db import transaction
+from django.db.models import Prefetch, Q
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
+from django.views import View
+from django.views.decorators.http import require_GET, require_POST
+from PIL import Image
+
 from app.redis_utils import get_redis_client
 
-# Configuração de Log para ver o erro no terminal
+from .forms import MensagemForm
+from .models import Atividade, Comment, Conversa, LikeAtividade, LikeComment, LikePost, Mensagem, Post
+from .security import throttle_request
+from .utils.image_moderation import analisar_imagem
+
 logger = logging.getLogger(__name__)
 
-# Garante a URL do Redis correta para o Docker
-REDIS_URL = getattr(settings, 'REDIS_URL', 'redis://redis:6379/0')
+_FORMAT_EXT_MAP = {
+    'JPEG': '.jpg',
+    'PNG': '.png',
+    'WEBP': '.webp',
+    'GIF': '.gif',
+}
+
+
+def build_chat_channel_name(user_a: str, user_b: str) -> str:
+    """Nome canônico sem colisão para sala de chat entre dois usernames."""
+    a = (user_a or '').strip().lower()
+    b = (user_b or '').strip().lower()
+    u1, u2 = sorted([a, b])
+    return f"chat:{len(u1)}:{u1}:{len(u2)}:{u2}"
 
 
 def _is_allowed_gif_url(url_value):
@@ -35,7 +50,7 @@ def _is_allowed_gif_url(url_value):
 
     try:
         parsed = urlparse(value)
-    except Exception:
+    except ValueError:
         return False
 
     if parsed.scheme not in {'http', 'https'}:
@@ -44,7 +59,6 @@ def _is_allowed_gif_url(url_value):
     if not parsed.netloc:
         return False
 
-    # Bloqueia userinfo em URL para evitar ambiguidades do tipo user@host.
     if parsed.username or parsed.password:
         return False
 
@@ -71,6 +85,27 @@ def _validate_uploaded_image(uploaded_file):
     if not content_type or content_type not in allowed_mimes:
         return False, 'Formato de imagem não permitido.'
 
+    try:
+        uploaded_file.seek(0)
+        with Image.open(uploaded_file) as img:
+            fmt = (img.format or '').upper()
+            img.verify()
+        uploaded_file.seek(0)
+    except Exception:
+        try:
+            uploaded_file.seek(0)
+        except Exception:
+            logger.debug('Falha ao reposicionar stream de imagem inválida', exc_info=True)
+        return False, 'Arquivo de imagem inválido.'
+
+    if fmt not in _FORMAT_EXT_MAP:
+        return False, 'Arquivo de imagem inválido.'
+
+    raw_basename = os.path.basename(getattr(uploaded_file, 'name', '') or '')
+    stem = raw_basename.split('.')[0]
+    safe_stem = re.sub(r'[^a-zA-Z0-9_-]', '', stem)[:32] or 'imagem'
+    uploaded_file.name = f'{safe_stem}_{uuid.uuid4().hex[:8]}{_FORMAT_EXT_MAP[fmt]}'
+
     return True, None
 
 
@@ -78,6 +113,7 @@ def _is_friend(user_a, user_b):
     try:
         return user_a.perfil.amigos.filter(id=user_b.id).exists()
     except Exception:
+        logger.debug('Falha ao verificar vínculo de amizade', exc_info=True)
         return False
 
 
@@ -116,7 +152,20 @@ def _serialize_comment(comment, request_user):
 
 def _serialize_post(post, request_user):
     autor_foto = post.autor.perfil.foto.url if hasattr(post.autor, 'perfil') and post.autor.perfil.foto else None
-    comentarios = [_serialize_comment(c, request_user) for c in post.comentarios.all()[:20]]
+    prefetched = getattr(post, '_prefetched_objects_cache', None) or {}
+    if 'comentarios' in prefetched:
+        all_comments = list(post.comentarios.all())
+        comentarios = [_serialize_comment(c, request_user) for c in all_comments[:20]]
+        comentarios_count = len(all_comments)
+    else:
+        comentarios_qs = (
+            post.comentarios.select_related('autor', 'autor__perfil')
+            .prefetch_related('likes')
+            .order_by('-fixado', 'criado_em')
+        )
+        comentarios = [_serialize_comment(c, request_user) for c in comentarios_qs[:20]]
+        comentarios_count = post.comentarios.count()
+
     likes = list(post.likes.all())
     return {
         'id': post.id,
@@ -127,7 +176,7 @@ def _serialize_post(post, request_user):
         'visibilidade': post.visibilidade,
         'criado_em': post.criado_em.isoformat(),
         'likes_count': len(likes),
-        'comentarios_count': post.comentarios.count(),
+        'comentarios_count': comentarios_count,
         'usuario_like': any(like.usuario_id == request_user.id for like in likes),
         'pode_deletar': post.autor_id == request_user.id,
         'autor': {
@@ -143,8 +192,13 @@ def _serialize_post(post, request_user):
 def _build_posts_queryset(request_user, filtro):
     base = Post.objects.select_related('autor', 'autor__perfil').prefetch_related(
         'likes',
-        Prefetch('comentarios', queryset=Comment.objects.select_related('autor', 'autor__perfil').prefetch_related('likes').order_by('criado_em')),
-    ).order_by('-criado_em')
+        Prefetch(
+            'comentarios',
+            queryset=Comment.objects.select_related('autor', 'autor__perfil')
+            .prefetch_related('likes')
+            .order_by('-fixado', 'criado_em'),
+        ),
+    ).order_by('-fixado', '-criado_em')
 
     if filtro == 'meu':
         return base.filter(autor=request_user)
@@ -173,66 +227,96 @@ def _build_posts_queryset(request_user, filtro):
 def _safe_int(value, default=0):
     try:
         return int(value)
-    except Exception:
+    except (ValueError, TypeError):
         return default
+
+
+def _get_or_create_conversa(user_a, user_b):
+    """Obtém ou cria a Conversa entre dois participantes de forma atômica sem duplicatas."""
+    with transaction.atomic():
+        pair_ids = sorted([user_a.id, user_b.id])
+        list(User.objects.select_for_update().filter(id__in=pair_ids).order_by('id'))
+        conversa = (
+            Conversa.objects.filter(participantes=user_a)
+            .filter(participantes=user_b)
+            .order_by('id')
+            .first()
+        )
+        if conversa is None:
+            conversa = Conversa.objects.create()
+            conversa.participantes.add(user_a, user_b)
+        return conversa
+
 
 class ConversaView(LoginRequiredMixin, View):
     def get(self, request, username):
-        outro_usuario = get_object_or_404(User, username=username)
-        
-        # Busca ou cria conversa
-        conversa = Conversa.objects.filter(participantes=request.user).filter(participantes=outro_usuario).first()
-        
+        outro_usuario = get_object_or_404(User.objects.select_related('perfil'), username=username)
+
+        conversa = (
+            Conversa.objects.filter(participantes=request.user)
+            .filter(participantes=outro_usuario)
+            .order_by('id')
+            .first()
+        )
+
         mensagens = []
         if conversa:
-            mensagens = conversa.mensagens.all().order_by('timestamp')
+            mensagens = conversa.mensagens.select_related('remetente', 'remetente__perfil').order_by('timestamp')
 
         form = MensagemForm()
 
-        # Sidebar ordenada pela data da última mensagem
         try:
-            conversas_qs = Conversa.objects.filter(participantes=request.user).order_by('-ultima_mensagem_data')
+            conversas_qs = (
+                Conversa.objects.filter(participantes=request.user)
+                .prefetch_related('participantes__perfil', 'mensagens')
+                .order_by('-ultima_mensagem_data')
+            )
+            conversas_list = list(conversas_qs)
         except Exception:
-            # Fallback se a migração não tiver sido feita corretamente
-            conversas_qs = Conversa.objects.filter(participantes=request.user)
+            logger.debug('Fallback na ordenação de conversas', exc_info=True)
+            conversas_list = list(
+                Conversa.objects.filter(participantes=request.user)
+                .prefetch_related('participantes__perfil', 'mensagens')
+            )
 
         conversas_usuario = []
-        for c in conversas_qs:
-            outro = c.participantes.exclude(id=request.user.id).first()
+        for c in conversas_list:
+            participantes = list(c.participantes.all())
+            outro = next((u for u in participantes if u.id != request.user.id), None)
             if outro:
+                msgs_conversa = list(c.mensagens.all())
                 conversas_usuario.append({
-                    "outro": outro,
-                    "ultima_mensagem": c.mensagens.last(),
+                    'outro': outro,
+                    'ultima_mensagem': msgs_conversa[-1] if msgs_conversa else None,
                 })
 
         context = {
-            "outro_usuario": outro_usuario,
-            "mensagens": mensagens,
-            "form": form,
-            "conversas_usuario": conversas_usuario,
+            'outro_usuario': outro_usuario,
+            'mensagens': mensagens,
+            'form': form,
+            'conversas_usuario': conversas_usuario,
         }
-        return render(request, "social/conversa.html", context)
+        return render(request, 'social/conversa.html', context)
+
 
 @login_required
 def enviar_mensagem(request, username):
-    """
-    API que recebe a mensagem, salva no Postgres e avisa o Redis.
-    """
-    if request.method != "POST":
-        return JsonResponse({"error": "Método inválido"}, status=405)
+    """Recebe a mensagem de chat, valida, modera imagem, salva no banco e publica no Redis."""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Método inválido'}, status=405)
 
-    conteudo = request.POST.get("conteudo", "").strip()
-    imagem = request.FILES.get("imagem")
+    conteudo = request.POST.get('conteudo', '').strip()
+    imagem = request.FILES.get('imagem')
 
     if not conteudo and not imagem:
-        return JsonResponse({"error": "Mensagem vazia"}, status=400)
+        return JsonResponse({'error': 'Mensagem vazia'}, status=400)
 
     if len(conteudo) > 5000:
-        return JsonResponse({"error": "Mensagem muito longa (máximo de 5000 caracteres)."}, status=400)
+        return JsonResponse({'error': 'Mensagem muito longa (máximo de 5000 caracteres).'}, status=400)
 
     image_ok, image_error = _validate_uploaded_image(imagem)
     if not image_ok:
-        return JsonResponse({"error": image_error}, status=400)
+        return JsonResponse({'error': image_error}, status=400)
 
     outro_usuario = get_object_or_404(User, username=username)
     if outro_usuario.id == request.user.id:
@@ -245,72 +329,67 @@ def enviar_mensagem(request, username):
     if not allowed:
         return JsonResponse({'error': 'Muitas mensagens em pouco tempo. Aguarde um instante.'}, status=429)
 
-    # 1. BANCO DE DADOS (Postgres)
     try:
-        conversa = Conversa.objects.filter(participantes=request.user).filter(participantes=outro_usuario).first()
-        if not conversa:
-            conversa = Conversa.objects.create()
-            conversa.participantes.add(request.user, outro_usuario)
-
-        # Salva a mensagem
+        conversa = _get_or_create_conversa(request.user, outro_usuario)
         mensagem = Mensagem.objects.create(
             conversa=conversa,
             remetente=request.user,
             conteudo=conteudo,
             imagem=imagem if imagem else None,
         )
-        
-        # Atualiza data da conversa
-        conversa.ultima_mensagem_data = timezone.now()
-        conversa.save()
-        
-    except Exception as e:
+    except Exception:
         logger.exception('Erro ao salvar mensagem no banco')
         return JsonResponse({'error': 'Falha interna ao enviar mensagem.'}, status=500)
 
-    # 2. REAL-TIME (Redis) - DIAGNÓSTICO
+    if imagem:
+        try:
+            is_safe, _ = analisar_imagem(mensagem.imagem.path)
+            if not is_safe:
+                mensagem.imagem.delete(save=False)
+                mensagem.delete()
+                return JsonResponse({'success': False, 'error': 'Imagem recusada por segurança.'}, status=400)
+        except Exception:
+            mensagem.imagem.delete(save=False)
+            mensagem.delete()
+            logger.exception('Falha ao analisar imagem do chat')
+            return JsonResponse({'success': False, 'error': 'Não foi possível validar a imagem.'}, status=503)
+
+    conversa.ultima_mensagem_data = timezone.now()
+    conversa.save(update_fields=['ultima_mensagem_data'])
+
     try:
-        timestamp_local = mensagem.timestamp.astimezone(timezone.get_current_timezone()).strftime("%H:%M")
-        
-        user_avatar = ""
-        if hasattr(mensagem.remetente, "perfil") and mensagem.remetente.perfil.foto:
+        timestamp_local = mensagem.timestamp.astimezone(timezone.get_current_timezone()).strftime('%H:%M')
+
+        user_avatar = ''
+        if hasattr(mensagem.remetente, 'perfil') and mensagem.remetente.perfil.foto:
             user_avatar = mensagem.remetente.perfil.foto.url
 
         data_msg = {
-            "type": "chat_message",
-            "message": mensagem.conteudo or "",
-            "username": mensagem.remetente.username,
-            "user_avatar_url": user_avatar,
-            "timestamp": timestamp_local,
-            "image_url": mensagem.imagem.url if mensagem.imagem else None,
+            'type': 'chat_message',
+            'message': mensagem.conteudo or '',
+            'username': mensagem.remetente.username,
+            'user_avatar_url': user_avatar,
+            'timestamp': timestamp_local,
+            'image_url': mensagem.imagem.url if mensagem.imagem else None,
         }
 
         r = get_redis_client()
         if r is None:
-            raise RuntimeError("Redis indisponível")
-        
-        # Nomes
-        u1 = request.user.username.lower().strip()
-        u2 = outro_usuario.username.lower().strip()
-        
-        room_members = sorted([u1, u2])
-        group_name = f"chat_{'_'.join(room_members)}"
-        
-        # Publica e pega o NÚMERO DE RECEBEDORES
-        recebedores = r.publish(group_name, json.dumps(data_msg))
-        
+            raise RuntimeError('Redis indisponível')
+
+        channel_name = build_chat_channel_name(request.user.username, outro_usuario.username)
+        recebedores = r.publish(channel_name, json.dumps(data_msg))
         logger.debug('Mensagem de chat publicada (recebedores: %s)', recebedores)
-        
+
         if recebedores == 0:
             logger.warning('Nenhum servidor de tempo real escutando o canal do chat.')
-
     except Exception:
         logger.exception('Erro ao publicar mensagem de chat no Redis')
 
     return JsonResponse({
-        "success": True, 
-        "message": "Enviada",
-        "msg_id": mensagem.id
+        'success': True,
+        'message': 'Enviada',
+        'msg_id': mensagem.id,
     })
 
 
@@ -371,7 +450,6 @@ def criar_post(request):
                 post.delete()
                 return JsonResponse({'success': False, 'error': 'Imagem recusada por segurança.'}, status=400)
         except Exception:
-            # Fail-closed: sem validação de segurança válida, não publica a imagem.
             post.imagem.delete(save=False)
             post.delete()
             logger.exception('Falha ao analisar imagem do post')
@@ -441,7 +519,6 @@ def comentar_post(request, post_id):
                 comment.delete()
                 return JsonResponse({'success': False, 'error': 'Imagem recusada por segurança.'}, status=400)
         except Exception:
-            # Fail-closed: sem validação de segurança válida, não publica a imagem.
             comment.imagem.delete(save=False)
             comment.delete()
             logger.exception('Falha ao analisar imagem do comentário')
@@ -477,6 +554,8 @@ def deletar_comentario(request, comentario_id):
     comment = get_object_or_404(Comment, id=comentario_id)
     if comment.autor_id != request.user.id:
         return JsonResponse({'success': False, 'error': 'Acesso negado.'}, status=403)
+    if comment.imagem:
+        comment.imagem.delete(save=False)
     comment.delete()
     return JsonResponse({'success': True})
 
@@ -487,6 +566,11 @@ def deletar_post(request, post_id):
     post = get_object_or_404(Post, id=post_id)
     if post.autor_id != request.user.id:
         return JsonResponse({'success': False, 'error': 'Acesso negado.'}, status=403)
+    for comment in post.comentarios.exclude(imagem=''):
+        if comment.imagem:
+            comment.imagem.delete(save=False)
+    if post.imagem:
+        post.imagem.delete(save=False)
     post.delete()
     return JsonResponse({'success': True})
 
@@ -530,57 +614,49 @@ def toggle_fixar_post(request, post_id):
 @login_required
 @require_POST
 def toggle_fixar_comentario(request, comentario_id):
-    """
-    Toggle para fixar/desafixar um comentário.
-    Apenas o autor do post pode fixar comentários.
-    """
-    comment = get_object_or_404(Comment, id=comentario_id)
+    """Toggle para fixar/desafixar um comentário (apenas o autor do post)."""
+    comment = get_object_or_404(Comment.objects.select_related('post'), id=comentario_id)
     post = comment.post
-    
-    # Apenas o autor do POST pode fixar comentários
+
     if post.autor_id != request.user.id:
         return JsonResponse({'success': False, 'error': 'Acesso negado.'}, status=403)
-    
-    # Toggle fixado
+
     comment.fixado = not comment.fixado
     comment.save(update_fields=['fixado', 'atualizado_em'])
-    
+
     return JsonResponse({
         'success': True,
         'fixado': comment.fixado,
-        'message': 'Fixado!' if comment.fixado else 'Desafixado!'
+        'message': 'Fixado!' if comment.fixado else 'Desafixado!',
     })
 
 
 @login_required
 @require_POST
 def toggle_like_atividade(request, atividade_id):
-    """
-    API para curtir/descurtir uma atividade.
-    """
+    """API para curtir/descurtir uma atividade."""
     atividade = get_object_or_404(Atividade, id=atividade_id)
-    
+
     allowed, _ = throttle_request(request, scope='atividade_like', limit=80, window_seconds=60)
     if not allowed:
         return JsonResponse({'success': False, 'error': 'Muitas ações de curtida.'}, status=429)
 
     like, created = LikeAtividade.objects.get_or_create(
         atividade=atividade,
-        usuario=request.user
+        usuario=request.user,
     )
-    
+
     if not created:
-        # Se já existia, deleta (unlike)
         like.delete()
         liked = False
     else:
         liked = True
-    
+
     like_count = atividade.likes.count()
-    
+
     return JsonResponse({
-        "success": True,
-        "liked": liked,
-        "like_count": like_count,
-        "cta_label": "Curtido" if liked else "Curtir",
+        'success': True,
+        'liked': liked,
+        'like_count': like_count,
+        'cta_label': 'Curtido' if liked else 'Curtir',
     })

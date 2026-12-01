@@ -1,6 +1,7 @@
 # Ambiente e segredos
 .env
 .env.*
+!.env.example
 keys/*.json
 
 # Virtualenv
@@ -11,19 +12,25 @@ data/
 
 # Certificados / configs locais
 certs/
-default.conf
+/default.conf
 
 # Python cache
 __pycache__/
 *.py[cod]
 *.pyo
 
-
 # Logs e temporários
 *.log
 *.tmp
 *.bak
 *.swp
+
+# Documentos locais e scripts auxiliares
+CONTEXTO_RETORNO_*.md
+*.pptx
+*.docx
+*.rtf
+/fill_plano.py
 
 # Mídia e arquivos gerados
 media/

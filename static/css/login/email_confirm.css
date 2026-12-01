@@ -6,14 +6,18 @@
 }
 
 .email-confirm-card {
-    border: none;
-    border-radius: 12px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    background-color: var(--panel, #161b22);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    color: #f3f5f8;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
     text-align: center;
 }
 
 .email-confirm-card .card-body {
     padding: 2.5rem;
+    background-color: transparent;
+    color: #f3f5f8;
 }
 
 .email-confirm-card .icon {
@@ -22,14 +26,37 @@
 }
 
 .email-confirm-card .icon-success {
-    color: #198754; /* Verde sucesso */
+    color: #34d399;
 }
 
 .email-confirm-card .icon-danger {
-    color: #dc3545; /* Vermelho perigo */
+    color: #f87171;
 }
 
 .email-confirm-card .card-title {
     font-weight: 700;
-    color: #212529;
+    color: #f3f5f8;
+}
+
+.email-confirm-card .text-muted {
+    color: #9caec0 !important;
+}
+
+.email-confirm-card .btn-secondary {
+    background: linear-gradient(120deg, #e53935, #ff6b6b);
+    border: 0;
+    color: #ffffff;
+    font-weight: 700;
+    padding: 0.7rem 1.2rem;
+    border-radius: 10px;
+}
+
+.email-confirm-card .btn-secondary:hover {
+    background: linear-gradient(120deg, #ff5252, #ff3b3b);
+    color: #ffffff;
+}
+
+.email-confirm-card .btn-secondary:focus-visible {
+    outline: 2px solid #ff8a80;
+    outline-offset: 2px;
 }

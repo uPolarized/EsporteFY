@@ -186,7 +186,7 @@ body.feed-v2 .feed-shell { position: relative; }
   transition: background-color 0.15s ease;
 }
 .arena-hero__weather:hover { background: rgba(240, 169, 59, 0.2); color: #ffe3b8; }
-.arena-hero__weather:focus-visible { outline: none; box-shadow: var(--focus); }
+.arena-hero__weather:focus-visible { outline: 2px solid var(--red, #e5484d); outline-offset: 2px; box-shadow: var(--focus); }
 
 /* números do dia: dados reais da view / websocket */
 .arena-hero__stats {
@@ -332,7 +332,8 @@ body.feed-v2 .btn-filtro-ocultar.is-active i,
 body.feed-v2 .btn-filtro-bairro.is-active i,
 body.feed-v2 .btn-filtro-bairro.is-active strong { color: #fff; }
 body.feed-v2 :is(.btn-filtro-ocultar, .btn-filtro-bairro, .btn-filtro-chip):focus-visible {
-  outline: none;
+  outline: 2px solid var(--red, #e5484d);
+  outline-offset: 2px;
   box-shadow: var(--focus);
 }
 
@@ -373,7 +374,8 @@ body.feed-v2 .dropdown-item:hover,
 body.feed-v2 .dropdown-item:focus-visible {
   background: var(--red-soft);
   color: #ff9aa0;
-  outline: none;
+  outline: 2px solid var(--red, #e5484d);
+  outline-offset: -2px;
 }
 
 /* ---------- Cards de partida ---------- */
@@ -381,6 +383,10 @@ body.feed-v2 .matches-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
   gap: 1rem;
+}
+.matches-grid .match-card:nth-child(n+7) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 320px;
 }
 body.feed-v2 .match-card {
   display: flex;
@@ -546,7 +552,7 @@ body.feed-v2 .match-btn--cancel {
 }
 body.feed-v2 .match-btn--cancel:hover { background: rgba(229, 72, 77, 0.24); color: #fff; }
 body.feed-v2 .match-btn--full { background: rgba(255, 255, 255, 0.05); color: #7b8491; }
-body.feed-v2 .match-btn:focus-visible { outline: none; box-shadow: var(--focus); }
+body.feed-v2 .match-btn:focus-visible { outline: 2px solid var(--red, #e5484d); outline-offset: 2px; box-shadow: var(--focus); }
 
 body.feed-v2 .match-players-mini { display: flex; align-items: center; gap: 0.5rem; }
 body.feed-v2 .match-players-mini__icons { display: flex; padding-left: 8px; }
@@ -624,7 +630,7 @@ body.feed-v2 .no-match-card a {
   transition: color 0.15s ease, text-decoration-color 0.15s ease;
 }
 body.feed-v2 .no-match-card a:hover { color: #fff; text-decoration-color: currentColor; text-shadow: none; }
-body.feed-v2 .no-match-card a:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 4px; }
+body.feed-v2 .no-match-card a:focus-visible { outline: 2px solid var(--red, #e5484d); outline-offset: 2px; box-shadow: var(--focus); border-radius: 4px; }
 
 /* ---------- Painel de atividades ---------- */
 body.feed-v2 .activity-feed-shell {
@@ -643,7 +649,7 @@ body.feed-v2 .activity-feed-title i { color: var(--red); }
 body.feed-v2 .activity-subtitle { color: var(--mute); font-size: 0.82rem; }
 body.feed-v2 .activity-icon-btn { border-radius: 10px; width: 36px; height: 36px; }
 body.feed-v2 .activity-icon-btn:focus-visible,
-body.feed-v2 .activity-filter-pill:focus-visible { outline: none; box-shadow: var(--focus); }
+body.feed-v2 .activity-filter-pill:focus-visible { outline: 2px solid var(--red, #e5484d); outline-offset: 2px; box-shadow: var(--focus); }
 body.feed-v2 .activity-filter-pill { border-radius: 999px; min-height: 34px; }
 body.feed-v2 .activity-sections-scroll { max-height: none; overflow: visible; }
 body.feed-v2 .activity-period__header span { color: var(--text); }
@@ -690,7 +696,7 @@ body.feed-v2 .activity-card__avatar { width: 36px; height: 36px; }
 body.feed-v2 .activity-card__headline { font-size: 0.92rem; }
 body.feed-v2 .activity-card__description { font-size: 0.82rem; color: var(--mute); }
 body.feed-v2 .activity-card__time { color: var(--mute); font-size: 0.74rem; }
-body.feed-v2 .activity-card__cta:focus-visible { outline: none; box-shadow: var(--focus); }
+body.feed-v2 .activity-card__cta:focus-visible { outline: 2px solid var(--red, #e5484d); outline-offset: 2px; box-shadow: var(--focus); }
 
 /* sem atividades: um único aviso, compacto */
 body.feed-v2 .activity-feed-shell:has(#feed-empty-state) #feed-filter-empty { display: none !important; }
@@ -766,7 +772,7 @@ body.feed-v2 .news-sidebar .section-title {
 }
 body.feed-v2 .news-sidebar .section-title i { color: var(--amber); }
 body.feed-v2 .news-sidebar a.news-item { display: block; border-radius: 10px; }
-body.feed-v2 .news-sidebar a.news-item:focus-visible { outline: none; box-shadow: var(--focus); }
+body.feed-v2 .news-sidebar a.news-item:focus-visible { outline: 2px solid var(--red, #e5484d); outline-offset: 2px; box-shadow: var(--focus); }
 body.feed-v2 .news-card {
   display: grid;
   grid-template-columns: 84px minmax(0, 1fr);
@@ -933,7 +939,7 @@ body.feed-v2 .news-card .card-title {
     background: var(--red);
     transform: translateX(-50%);
   }
-  body.feed-v2 .mobile-bottom-nav .nav-item:focus-visible { outline: none; box-shadow: inset var(--focus); border-radius: 10px; }
+  body.feed-v2 .mobile-bottom-nav .nav-item:focus-visible { outline: 2px solid var(--red, #e5484d); outline-offset: -2px; box-shadow: inset var(--focus); border-radius: 10px; }
 }
 
 @media (max-width: 575.98px) {
@@ -947,7 +953,7 @@ body.feed-v2 .fab-create {
   background: var(--red);
   box-shadow: 0 10px 26px rgba(229, 72, 77, 0.4);
 }
-body.feed-v2 .fab-create:focus-visible { outline: none; box-shadow: var(--focus); }
+body.feed-v2 .fab-create:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; box-shadow: var(--focus); }
 
 @media (prefers-reduced-motion: reduce) {
   body.feed-v2 *,
@@ -1208,7 +1214,7 @@ body.feed-v2 .detalhes-modal .modal-header .btn-close:hover {
   border-color: var(--line-strong);
 }
 body.feed-v2 .detalhes-modal .modal-header .btn-close:active { transform: translateY(-50%) scale(0.94); }
-body.feed-v2 .detalhes-modal .modal-header .btn-close:focus-visible { outline: none; box-shadow: var(--focus); }
+body.feed-v2 .detalhes-modal .modal-header .btn-close:focus-visible { outline: 2px solid var(--red, #e5484d); outline-offset: 2px; box-shadow: var(--focus); }
 
 body.feed-v2 .detalhes-modal .modal-body {
   padding: 1.4rem 1.5rem 1.5rem;
@@ -1324,12 +1330,12 @@ body.feed-v2 .detalhes-confirmados-link {
   transition: color 0.15s ease;
 }
 body.feed-v2 .detalhes-confirmados-link:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
-body.feed-v2 .detalhes-confirmados-link:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 6px; }
+body.feed-v2 .detalhes-confirmados-link:focus-visible { outline: 2px solid var(--red, #e5484d); outline-offset: 2px; box-shadow: var(--focus); border-radius: 6px; }
 body.feed-v2 .detalhes-confirmados-lista { display: flex; align-items: center; margin: 0; gap: 0; }
 body.feed-v2 .detalhes-confirmado-btn { padding: 0; background: none; border: 0; border-radius: 50%; transition: transform 0.15s var(--ease); }
 body.feed-v2 .detalhes-confirmado-btn + .detalhes-confirmado-btn { margin-left: -9px; }
 body.feed-v2 .detalhes-confirmado-btn:hover { transform: translateY(-2px); z-index: 2; position: relative; }
-body.feed-v2 .detalhes-confirmado-btn:focus-visible { outline: none; box-shadow: var(--focus); }
+body.feed-v2 .detalhes-confirmado-btn:focus-visible { outline: 2px solid var(--red, #e5484d); outline-offset: 2px; box-shadow: var(--focus); }
 body.feed-v2 .detalhes-confirmado-avatar { width: 34px; height: 34px; border: 2px solid #131a23; }
 
 /* ações */
@@ -1357,7 +1363,7 @@ body.feed-v2 .detalhes-modal .detalhes-actions .btn {
   transition: transform 0.15s var(--ease), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 body.feed-v2 .detalhes-modal .detalhes-actions .btn:active:not(:disabled) { transform: scale(0.97); }
-body.feed-v2 .detalhes-modal .detalhes-actions .btn:focus-visible { outline: none; box-shadow: var(--focus); }
+body.feed-v2 .detalhes-modal .detalhes-actions .btn:focus-visible { outline: 2px solid var(--red, #e5484d); outline-offset: 2px; box-shadow: var(--focus); }
 body.feed-v2 .detalhes-modal .detalhes-actions .btn-como-chegar {
   background: transparent;
   border: 1px solid var(--line-strong);
@@ -1445,7 +1451,7 @@ body.feed-v2 .maps-modal .maps-modal__btn {
   transition: transform 0.15s var(--ease), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 body.feed-v2 .maps-modal .maps-modal__btn:active { transform: scale(0.97); }
-body.feed-v2 .maps-modal .maps-modal__btn:focus-visible { outline: none; box-shadow: var(--focus); }
+body.feed-v2 .maps-modal .maps-modal__btn:focus-visible { outline: 2px solid var(--red, #e5484d); outline-offset: 2px; box-shadow: var(--focus); }
 body.feed-v2 .maps-modal .maps-modal__btn--ghost { background: transparent; border: 1px solid var(--line-strong); color: var(--text-soft); }
 body.feed-v2 .maps-modal .maps-modal__btn--ghost:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
 body.feed-v2 .maps-modal .maps-modal__btn--primary { background: var(--red); border: 1px solid var(--red); color: #fff; }
@@ -1533,7 +1539,7 @@ body.feed-v2 .jogadores-inline-dialog .modal-header .btn-close {
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 body.feed-v2 .jogadores-inline-dialog .modal-header .btn-close:hover { background-color: rgba(255, 255, 255, 0.13); border-color: var(--line-strong); }
-body.feed-v2 .jogadores-inline-dialog .modal-header .btn-close:focus-visible { outline: none; box-shadow: var(--focus); }
+body.feed-v2 .jogadores-inline-dialog .modal-header .btn-close:focus-visible { outline: 2px solid var(--red, #e5484d); outline-offset: 2px; box-shadow: var(--focus); }
 body.feed-v2 .jogadores-inline-dialog .modal-body {
   padding: 1rem 1.1rem 1.2rem;
   overflow-y: auto;
@@ -1565,7 +1571,7 @@ body.feed-v2 .jogadores-inline-dialog .list-group-item .btn {
   color: var(--text-soft);
 }
 body.feed-v2 .jogadores-inline-dialog .list-group-item .btn:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
-body.feed-v2 .jogadores-inline-dialog .list-group-item .btn:focus-visible { outline: none; box-shadow: var(--focus); }
+body.feed-v2 .jogadores-inline-dialog .list-group-item .btn:focus-visible { outline: 2px solid var(--red, #e5484d); outline-offset: 2px; box-shadow: var(--focus); }
 @media (max-width: 575.98px) {
   body.feed-v2 .jogadores-inline-dialog .modal-header .btn-close { right: 0.7rem; width: 44px; height: 44px; }
   body.feed-v2 .jogadores-inline-dialog .list-group-item .btn { min-height: 44px; }

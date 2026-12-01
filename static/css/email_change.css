@@ -495,9 +495,9 @@ body {
 
 /* ======== Centralização e estilo do reCAPTCHA ======== */
 
-/* força o container crispy que envolve o captcha */
-form .mb-3,
-form .form-group {
+/* força apenas o container que envolve o captcha */
+form .mb-3:has(.g-recaptcha),
+.recaptcha-wrapper {
     display: flex !important;
     justify-content: center !important;
     align-items: center !important;

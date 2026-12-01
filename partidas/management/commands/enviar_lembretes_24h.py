@@ -1,8 +1,11 @@
+from datetime import timedelta
+
 from django.core.management.base import BaseCommand
 from django.utils import timezone
-from datetime import timedelta
-from partidas.models import Partida, PartidaRSVP
+
 from app.redis_utils import publish_to_redis
+from partidas.models import Partida, PartidaRSVP
+
 
 class Command(BaseCommand):
     help = 'Envia notificações para usuários confirmarem presença em partidas que ocorrerão em 24h ou que precisam ser aprovados.'
@@ -24,28 +27,28 @@ class Command(BaseCommand):
             rsvps_interesse = PartidaRSVP.objects.filter(
                 partida=partida,
                 status=PartidaRSVP.STATUS_INTERESSE,
-                lembrete_24h_enviado=False
+                lembrete_24h_enviado=False,
             ).select_related('jogador', 'jogador__perfil')
 
             for rsvp in rsvps_interesse:
                 # Criar e disparar notificação socket
                 user = rsvp.jogador
                 msg_notificacao = f'A partida "{partida.titulo}" acontece em 24 horas! Confirme sua presença agora mesmo.'
-                
+
                 try:
                     payload = {
                         'type': 'send_generic_notification',
                         'remetente': 'Equipe EsporteFY',
                         'mensagem': msg_notificacao,
-                        'foto_url': '/static/images/logo_icon.png', # Caso tenha uma logo padrão
+                        'foto_url': '/static/images/favicon.png',
                         'timestamp': 'agora',
-                        'conversa_url': '/feed/'
+                        'conversa_url': '/feed/',
                     }
                     publish_to_redis(f'notifications_user_{user.id}', payload)
                     rsvp.lembrete_24h_enviado = True
                     rsvp.save(update_fields=['lembrete_24h_enviado'])
                     n_lembretes += 1
-                except Exception as e:
-                    self.stderr.write(self.style.ERROR(f"Erro ao enviar lembrete para {user.username}: {e}"))
+                except Exception as exc:
+                    self.stderr.write(self.style.ERROR(f"Erro ao enviar lembrete para {user.username}: {exc}"))
 
         self.stdout.write(self.style.SUCCESS(f'Comando concluído. {n_lembretes} lembretes de 24h enviados.'))

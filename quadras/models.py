@@ -15,6 +15,7 @@ class Quadra(models.Model):
         ('bananal', 'Bananal'),
         ('inoã', 'Inoã'),
         ('itapeba', 'Itapeba'),
+        ('caju', 'Caju'),
     ]
 
     nome = models.CharField(max_length=100, verbose_name="Nome da Quadra")

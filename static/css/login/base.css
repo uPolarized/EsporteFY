@@ -1,8 +1,5 @@
 /* app/static/css/base.css */
 
-/* Importa a fonte para todas as páginas */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 /* ========================================= */
 /* ===== 1. VARIÁVEIS DE TEMA (Modo Claro/Escuro) ===== */
 /* ========================================= */
@@ -33,10 +30,21 @@ body.dark-mode {
 /* ========================================= */
 
 body {
-    font-family: 'Inter', sans-serif;
+    font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
     background-color: var(--body-bg-color);
     color: var(--text-color);
     transition: background-color 0.3s, color 0.3s;
+}
+
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+.nav-link:focus-visible,
+.dropdown-item:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible {
+    outline: 2px solid #ff6b6b;
+    outline-offset: 2px;
 }
 
 
@@ -139,11 +147,15 @@ a {
 
 .navbar-toggler {
     border: none;
-    outline: none;
 }
 
 .navbar-toggler:focus {
     box-shadow: none;
+}
+
+.navbar-toggler:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
 }
 
 .navbar-toggler-icon {

@@ -259,18 +259,18 @@
         <div class="col-12 col-lg-6 col-xl-5 d-flex align-items-center justify-content-center auth-form-col">
             <div class="signup-card ss-card w-100">
                 <div class="ss-header">
-                    <div class="ss-header__icon"><i class="bi bi-person-check-fill"></i></div>
+                    <div class="ss-header__icon"><i class="bi bi-person-check-fill" aria-hidden="true"></i></div>
                     <div>
                         <h3 class="card-title">Cadastrar-se</h3>
                         <p class="text-muted">
-                            Voce esta prestes a usar sua conta social para entrar no EsporteFY. Complete os dados abaixo para finalizar.
+                            Você está prestes a usar sua conta social para entrar no EsporteFY. Complete os dados abaixo para finalizar.
                         </p>
                     </div>
                 </div>
 
                 {% if form.errors %}
                 <div class="alert alert-danger" role="alert">
-                    <strong>Nao foi possivel concluir:</strong>
+                    <strong>Não foi possível concluir:</strong>
                     <ul class="my-1 mb-0 ps-3">
                         {% for field, error_list in form.errors.items %}
                             {% for error in error_list %}
@@ -312,7 +312,7 @@
                             <div class="consent-box__item">
                                 {{ form.aceita_termos }}
                                 <label class="form-check-label m-0" for="{{ form.aceita_termos.id_for_label }}">
-                                    Li e aceito os <a href="{% url 'lgpd_hub' %}?tab=termos" target="_blank" rel="noopener noreferrer">Termos de Servico</a>
+                                    Li e aceito os <a href="{% url 'lgpd_hub' %}?tab=termos" target="_blank" rel="noopener noreferrer">Termos de Serviço</a>
                                 </label>
                             </div>
                             {% if form.aceita_termos.errors %}
@@ -350,7 +350,7 @@
                 </form>
 
                 <p class="text-center text-muted ss-footer">
-                    Ja possui conta? <a href="{% url 'account_login' %}" class="link-light">Entrar</a>
+                    Já possui conta? <a href="{% url 'account_login' %}" class="link-light">Entrar</a>
                 </p>
             </div>
         </div>
@@ -360,13 +360,13 @@
             <div id="carouselAuthSignupSocial" class="carousel slide carousel-fade auth-carousel" data-bs-ride="carousel" data-bs-pause="false">
                 <div class="carousel-inner h-100">
                     <div class="carousel-item active h-100" data-bs-interval="5000">
-                        <img src="/media/fotos_quadras/arena_flamengo.jpg" class="d-block w-100 h-100" alt="Arena Flamengo">
+                        <img src="/media/fotos_quadras/arena_flamengo.jpg" class="d-block w-100 h-100" alt="Arena Flamengo" decoding="async">
                     </div>
                     <div class="carousel-item h-100" data-bs-interval="5000">
-                        <img src="/media/fotos_quadras/campo_do_bananal.jpg" class="d-block w-100 h-100" alt="Campo do Bananal">
+                        <img src="/media/fotos_quadras/campo_do_bananal.jpg" class="d-block w-100 h-100" alt="Campo do Bananal" loading="lazy" decoding="async">
                     </div>
                     <div class="carousel-item h-100" data-bs-interval="5000">
-                        <img src="/media/fotos_quadras/quadra_da_70.jpg" class="d-block w-100 h-100" alt="Quadra da 70">
+                        <img src="/media/fotos_quadras/quadra_da_70.jpg" class="d-block w-100 h-100" alt="Quadra da 70" loading="lazy" decoding="async">
                     </div>
                 </div>
             </div>

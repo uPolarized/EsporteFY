@@ -7,10 +7,35 @@ function getCookie(name) {
 }
 
 function escapeHtml(value) {
-    const div = document.createElement('div');
-    div.innerText = value == null ? '' : String(value);
-    return div.innerHTML;
+    return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
+
+window.escapeHtml = escapeHtml;
+
+window.buildEsportefyWsUrl = function buildEsportefyWsUrl(path, queryString = '') {
+    const explicitBase = String(window.ESPORTEFY_WS_BASE || '').trim().replace(/\/+$/, '');
+    let base = explicitBase;
+
+    if (!base) {
+        const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+        const hostPart = ['8000', '8080'].includes(window.location.port)
+            ? `${window.location.hostname}:8080`
+            : window.location.host;
+        base = `${protocol}${hostPart}`;
+    }
+
+    const normalizedPath = String(path || '/').startsWith('/') ? String(path) : `/${path}`;
+    const rawQuery = queryString instanceof URLSearchParams
+        ? queryString.toString()
+        : String(queryString || '').replace(/^\?+/, '');
+
+    return rawQuery ? `${base}${normalizedPath}?${rawQuery}` : `${base}${normalizedPath}`;
+};
 
 function sanitizeHttpUrl(value, options = {}) {
     const allowRelative = options.allowRelative === true;
@@ -125,62 +150,46 @@ function playNotificationSound() {
     } catch (_) {}
 }
 
-function setFeedSection(sectionKey) {
-    const feedBase = window.location.pathname.replace(/\/$/, '');
-    const expectedFeed = '/feed';
-    if (!feedBase.startsWith(expectedFeed)) return;
+function initFeedBrandAndLayoutSync() {
+    const brand = document.getElementById('navBrandEsporteFY');
+    if (!brand) return;
 
-    // Aplica comportamento em qualquer largura: cada aba mostra apenas sua seção.
-    const mapping = {
-        feed: ['feed-atividades', 'feed-partidas', 'feed-noticias'],
-        partidas: ['feed-partidas'],
-        noticias: ['feed-noticias'],
-    };
+    const desktopUrl = brand.dataset.feedDesktopUrl || '/feed/';
+    const mobileUrl = brand.dataset.feedMobileUrl || '/feed/?aba=partidas';
+    const mobileQuery = window.matchMedia('(max-width: 991.98px)');
 
-    const allSections = ['feed-atividades', 'feed-partidas', 'feed-noticias'];
-    const toShow = mapping[sectionKey] || allSections;
+    function syncBrandHref() {
+        brand.setAttribute('href', mobileQuery.matches ? mobileUrl : desktopUrl);
+    }
 
-    allSections.forEach((id) => {
-        const el = document.getElementById(id);
-        if (!el) return;
+    function checkFeedLayoutSwitch(e) {
+        if (!window.location.pathname.includes('/feed/')) return;
 
-        const sectionWrapper = el.closest('section, div');
-
-        const hide = sectionKey !== 'feed' && !toShow.includes(id);
-
-        el.classList.toggle('d-none', hide);
-        if (sectionWrapper) {
-            sectionWrapper.classList.toggle('d-none', hide);
+        const url = new URL(window.location.href);
+        if (!e.matches) {
+            if (url.searchParams.has('aba')) {
+                url.searchParams.delete('aba');
+                window.history.replaceState(window.history.state, '', url.toString());
+            }
+        } else if (!url.searchParams.has('aba')) {
+            const activeTab = document.querySelector('[data-active-tab]')?.dataset.activeTab || 'partidas';
+            url.searchParams.set('aba', activeTab);
+            window.history.replaceState({ ...(window.history.state || {}), feedTab: activeTab }, '', url.toString());
         }
+    }
 
-        // fallback: caso parent ainda contenha elementos, controlar via inline display
-        if (sectionWrapper && sectionWrapper.classList.contains('d-none')) {
-            sectionWrapper.style.display = 'none';
-        } else if (sectionWrapper) {
-            sectionWrapper.style.display = '';
-        }
-    });
+    syncBrandHref();
 
-    const navItems = document.querySelectorAll('.mobile-bottom-nav .nav-item');
-    navItems.forEach((item) => {
-        const itemKey = item.dataset.nav;
-        if (!itemKey) return;
-        if (sectionKey === 'feed') {
-            item.classList.toggle('active', itemKey === 'feed');
-        } else {
-            item.classList.toggle('active', itemKey === sectionKey);
-        }
-    });
-}
-
-function updateFeedSectionFromHash() {
-    const hash = window.location.hash || '#feed-atividades';
-    if (hash === '#feed-partidas') {
-        setFeedSection('partidas');
-    } else if (hash === '#feed-noticias') {
-        setFeedSection('noticias');
-    } else if (hash === '#feed-atividades') {
-        setFeedSection('feed');
+    if (typeof mobileQuery.addEventListener === 'function') {
+        mobileQuery.addEventListener('change', (e) => {
+            syncBrandHref();
+            checkFeedLayoutSwitch(e);
+        });
+    } else if (typeof mobileQuery.addListener === 'function') {
+        mobileQuery.addListener((e) => {
+            syncBrandHref();
+            checkFeedLayoutSwitch(e);
+        });
     }
 }
 
@@ -534,13 +543,10 @@ function buildRealtimeNotificationContent(entry) {
     const notificationScope = entry.notification_scope || (entry.foto_url ? 'user' : 'system');
     const senderLabel = notificationScope === 'system' ? 'Sistema' : remetente;
     const avatarUrl = sanitizeHttpUrl(entry.foto_url, { allowRelative: true, fallback: '' });
-    const freshAvatarUrl = avatarUrl
-        ? `${avatarUrl}${avatarUrl.includes('?') ? '&' : '?'}v=${Date.now()}`
-        : '';
     const avatar = notificationScope === 'system'
         ? `<div class="bg-primary rounded-circle d-flex align-items-center justify-content-center text-white" style="width: 40px; height: 40px;"><i class="bi bi-bell-fill"></i></div>`
-        : (freshAvatarUrl
-            ? `<img src="${freshAvatarUrl}" class="rounded-circle" width="40" height="40" style="object-fit: cover;">`
+        : (avatarUrl
+            ? `<img src="${escapeHtml(avatarUrl)}" alt="" class="rounded-circle" width="40" height="40" style="object-fit: cover;" loading="lazy">`
             : `<div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center text-white" style="width: 40px; height: 40px;">${senderLabel.charAt(0).toUpperCase()}</div>`);
 
     const link = sanitizeInternalUrl(entry.conversa_url, '#');
@@ -704,21 +710,38 @@ function getPrimaryNotificationList() {
         || document.getElementById('lista-notificacoes-mobile');
 }
 
+function getNotificationBadges() {
+    return [
+        document.getElementById('badge-notificacoes'),
+        document.getElementById('badge-notificacoes-mobile'),
+    ].filter(Boolean);
+}
+
+function pulseNotificationBadges() {
+    getNotificationBadges().forEach((badge) => {
+        badge.classList.add('badge-animada');
+        setTimeout(() => badge.classList.remove('badge-animada'), 500);
+    });
+}
+
 function updateNotificationBadge() {
     const lista = getPrimaryNotificationList();
-    const badge = document.getElementById('badge-notificacoes');
-    if (!badge) return;
+    const badges = getNotificationBadges();
+    if (!badges.length) return;
 
     const total = lista
         ? lista.querySelectorAll('.notificacao-item-amizade, .notificacao-item').length
         : 0;
 
-    if (total > 0) {
-        badge.textContent = total;
-        badge.classList.remove('d-none');
-    } else {
-        badge.classList.add('d-none');
-    }
+    badges.forEach((badge) => {
+        if (total > 0) {
+            badge.textContent = String(total);
+            badge.classList.remove('d-none');
+        } else {
+            badge.textContent = '0';
+            badge.classList.add('d-none');
+        }
+    });
 }
 
 function syncNotificationPlaceholder() {
@@ -786,19 +809,19 @@ function renderizarSolicitacoes(recebidas) {
         });
 
         const itemHtml = `
-            <img src="${safeFotoUrl}" alt="${safeUsername}">
+            <img src="${escapeHtml(safeFotoUrl)}" alt="${safeUsername}" loading="lazy">
             <div class="info">
                 <div class="username">${safeUsername}</div>
-                <div class="tipo">Quer ser seu amigo </div>
+                <div class="tipo">Quer ser seu amigo</div>
             </div>
             <div class="notificacao-acoes">
-                <button class="btn-sm btn-accept" onclick="event.preventDefault(); event.stopPropagation(); aceitarAmizade(${safeId}, this)">
+                <button type="button" class="btn-sm btn-accept" aria-label="Aceitar amizade de ${safeUsername}" onclick="event.preventDefault(); event.stopPropagation(); aceitarAmizade(${safeId}, this)">
                     <i class="bi bi-check"></i>
                 </button>
-                <button class="btn-sm btn-reject" onclick="event.preventDefault(); event.stopPropagation(); recusarAmizade(${safeId}, this)">
+                <button type="button" class="btn-sm btn-reject" aria-label="Recusar amizade de ${safeUsername}" onclick="event.preventDefault(); event.stopPropagation(); recusarAmizade(${safeId}, this)">
                     <i class="bi bi-x"></i>
                 </button>
-                <button class="btn-sm btn-dismiss" onclick="event.preventDefault(); event.stopPropagation(); dismissFriendNotification(${safeId})" aria-label="Excluir notificação">
+                <button type="button" class="btn-sm btn-dismiss" onclick="event.preventDefault(); event.stopPropagation(); dismissFriendNotification(${safeId})" aria-label="Excluir notificação">
                     <i class="bi bi-trash3"></i>
                 </button>
             </div>
@@ -840,7 +863,7 @@ async function aceitarAmizade(solicitacaoId, botao) {
                 syncNotificationPlaceholder();
                 actualizarBadge();
             }, 1500);
-            showToast('success', 'Novo amigo adicionado! 🎉', 5000);
+            showToast('success', 'Novo amigo adicionado!', 5000);
             playNotificationSound();
         }
     } catch (err) {
@@ -908,17 +931,27 @@ function stopNotificationPolling() {
 
 // Carregar solicitações ao abrir o dropdown
 document.addEventListener('DOMContentLoaded', () => {
+    initFeedBrandAndLayoutSync();
+
     const notificDropdown = document.getElementById('notificacoesDropdown');
     const notificacoesDesktopMenu = document.querySelector('.notificacoes-dropdown');
 
     if (notificacoesDesktopMenu) {
         notificacoesDesktopMenu.addEventListener('click', (event) => {
-            const isAllowed = !!event.target.closest('#btn-limpar-notificacoes, .btn-close-notificacao, .rt-notification__toggle');
-            if (isAllowed) return;
-
-            event.preventDefault();
+            if (event.target.closest('.rt-notification__toggle')) {
+                return;
+            }
+            const link = event.target.closest('a.rt-notification__link[href]');
+            if (link) {
+                const href = (link.getAttribute('href') || '').trim();
+                if (!href || href === '#') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                return;
+            }
             event.stopPropagation();
-        }, true);
+        });
     }
 
     if (notificDropdown) {
@@ -977,11 +1010,6 @@ document.addEventListener("DOMContentLoaded", () => {
     document.addEventListener('mousemove', unlockOnce, { once: true });
     document.addEventListener('wheel', unlockOnce, { once: true });
 
-    // Permite fechar rapidamente as notificações clicando/toquando em qualquer ponto da página.
-    document.addEventListener('pointerdown', () => {
-        dismissAllToasts();
-    }, true);
-
     // Inicializa toasts renderizados pelo servidor
     var toastElList = [].slice.call(document.querySelectorAll('.toast'));
     toastElList.map(function (toastEl) {
@@ -1019,57 +1047,88 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function initNotificationSocket(uid, uname, token, session) {
-        const protocol = window.location.protocol === "https:" ? "wss://" : "ws://";
-        const host = window.location.hostname;
-        
-        const port = (window.location.port === '8000' || window.location.port === '8080') ? ':8080' : '';
+        const WS_BACKOFF_DELAYS = [1000, 2000, 5000, 15000];
+        let backoffIndex = 0;
+        let reconnectTimer = null;
+        let pendingReconnectOnVisible = false;
+        let forcedLogout = false;
 
         const sessionParam = session ? `&session=${encodeURIComponent(session)}` : '';
-        const wsBase = window.ESPORTEFY_WS_BASE || `${protocol}${host}${port}`;
-        const url = `${wsBase}/ws/notifications/?user=${encodeURIComponent(uid)}&username=${encodeURIComponent(uname)}&token=${encodeURIComponent(token)}${sessionParam}`;
+        const query = `user=${encodeURIComponent(uid)}&username=${encodeURIComponent(uname)}&token=${encodeURIComponent(token)}${sessionParam}`;
 
-        try {
-            const socket = new WebSocket(url);
-            window.notificationSocket = socket;
-            socket.onopen = () => {};
+        function scheduleReconnect() {
+            if (forcedLogout) return;
+            if (reconnectTimer) {
+                clearTimeout(reconnectTimer);
+                reconnectTimer = null;
+            }
+            if (document.hidden) {
+                pendingReconnectOnVisible = true;
+                return;
+            }
+            const delay = WS_BACKOFF_DELAYS[Math.min(backoffIndex, WS_BACKOFF_DELAYS.length - 1)];
+            backoffIndex += 1;
+            reconnectTimer = setTimeout(() => {
+                reconnectTimer = null;
+                connect();
+            }, delay);
+        }
 
-            socket.onclose = (e) => {
-                setTimeout(() => initNotificationSocket(uid, uname, token, session), 5000);
-            };
+        function connect() {
+            if (forcedLogout) return;
+            if (document.hidden) {
+                pendingReconnectOnVisible = true;
+                return;
+            }
 
-            socket.onerror = () => {};
+            const existing = window.notificationSocket;
+            if (existing && (existing.readyState === WebSocket.OPEN || existing.readyState === WebSocket.CONNECTING)) {
+                return;
+            }
 
-            socket.onmessage = (e) => {
-                const data = JSON.parse(e.data);
+            const url = window.buildEsportefyWsUrl('/ws/notifications/', query);
 
-                if (data.type === 'force_logout') {
-                    showToast('warning', data.mensagem || 'Sua sessão foi encerrada por novo login.', 4000);
-                    setTimeout(() => {
-                        window.location.href = '/accounts/logout/?forced=1';
-                    }, 700);
-                    return;
-                }
-                
-                // Verificar se é um evento de amizade
-                if (data.type === 'send_generic_notification' || data.type === 'amizade_notification') {
-                    carregarSolicitacoesAmizade();
-                    const popupOnly = Boolean(data.transient_popup_only);
+            try {
+                const socket = new WebSocket(url);
+                window.notificationSocket = socket;
 
-                    const scope = data.notification_scope || (data.type === 'amizade_notification' ? 'user' : 'system');
-                    const conteudoHTML = buildRealtimeNotificationContent({
-                        remetente: data.remetente || 'Sistema',
-                        mensagem: data.mensagem || 'Nova notificação recebida.',
-                        foto_url: data.foto_url || '',
-                        notification_scope: scope,
-                        conversa_url: data.conversa_url || '/feed/',
-                        timestamp: data.timestamp || 'agora',
-                        timestamp_iso: data.timestamp_iso || new Date().toISOString(),
-                    });
+                socket.onopen = () => {
+                    backoffIndex = 0;
+                    pendingReconnectOnVisible = false;
+                };
 
-                    if (!popupOnly) {
-                        const notificationId = `rt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-                        appendNotificationHistoryItem(uid, {
-                            notificationId,
+                socket.onclose = () => {
+                    scheduleReconnect();
+                };
+
+                socket.onerror = () => {};
+
+                socket.onmessage = (e) => {
+                    let data;
+                    try {
+                        data = JSON.parse(e.data);
+                    } catch (_) {
+                        return;
+                    }
+
+                    document.dispatchEvent(new CustomEvent('esportefy:notification', { detail: data }));
+
+                    if (data.type === 'force_logout') {
+                        forcedLogout = true;
+                        showToast('warning', data.mensagem || 'Sua sessão foi encerrada por novo login.', 4000);
+                        setTimeout(() => {
+                            window.location.href = '/accounts/logout/?forced=1';
+                        }, 700);
+                        return;
+                    }
+
+                    // Verificar se é um evento de amizade
+                    if (data.type === 'send_generic_notification' || data.type === 'amizade_notification') {
+                        carregarSolicitacoesAmizade();
+                        const popupOnly = Boolean(data.transient_popup_only);
+
+                        const scope = data.notification_scope || (data.type === 'amizade_notification' ? 'user' : 'system');
+                        const conteudoHTML = buildRealtimeNotificationContent({
                             remetente: data.remetente || 'Sistema',
                             mensagem: data.mensagem || 'Nova notificação recebida.',
                             foto_url: data.foto_url || '',
@@ -1078,70 +1137,96 @@ document.addEventListener("DOMContentLoaded", () => {
                             timestamp: data.timestamp || 'agora',
                             timestamp_iso: data.timestamp_iso || new Date().toISOString(),
                         });
-                        prependRealtimeNotificationToLists(notificationId, conteudoHTML);
 
-                        const badge = document.getElementById('badge-notificacoes');
-                        if (badge) {
-                            badge.classList.add('badge-animada');
-                            setTimeout(() => badge.classList.remove('badge-animada'), 500);
+                        if (!popupOnly) {
+                            const notificationId = `rt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+                            appendNotificationHistoryItem(uid, {
+                                notificationId,
+                                remetente: data.remetente || 'Sistema',
+                                mensagem: data.mensagem || 'Nova notificação recebida.',
+                                foto_url: data.foto_url || '',
+                                notification_scope: scope,
+                                conversa_url: data.conversa_url || '/feed/',
+                                timestamp: data.timestamp || 'agora',
+                                timestamp_iso: data.timestamp_iso || new Date().toISOString(),
+                            });
+                            prependRealtimeNotificationToLists(notificationId, conteudoHTML);
+                            pulseNotificationBadges();
                         }
+
+                        showToast(resolveRealtimeToastKind(data), data.mensagem || 'Nova notificação recebida.', 6000);
+                        playNotificationSound();
+                        return;
                     }
 
-                    showToast(resolveRealtimeToastKind(data), data.mensagem || 'Nova notificação recebida.', 6000);
-                    playNotificationSound();
-                    return;
-                }
-                
-                let conteudoHTML = '';
-                let popupTexto = data.mensagem || 'Você tem uma nova notificação.';
+                    let conteudoHTML = '';
+                    let popupTexto = data.mensagem || 'Você tem uma nova notificação.';
 
-                if (data.type === 'new_message_notification') {
-                    conteudoHTML = buildRealtimeNotificationContent(data);
-                    popupTexto = `${data.remetente || 'Contato'}: ${data.mensagem || 'Nova mensagem recebida.'}`;
-                } else if (data.type === 'notification') {
-                    conteudoHTML = buildRealtimeNotificationContent(data);
-                    // Notificações de sistema não precisam dos dois pontos (":") para não parecer chat
-                    popupTexto = `${data.remetente || 'Aviso'} ${data.mensagem || ''}`;
-                } else {
-                    conteudoHTML = `
-                        <div class="d-flex align-items-center gap-2 p-2 border-bottom">
-                            <i class="bi bi-bell-fill text-warning fs-4"></i>
-                            <div>
-                                <h6 class="mb-0 small fw-bold">Nova notificação</h6>
-                                <small class="text-muted">Você tem uma nova interação.</small>
+                    if (data.type === 'new_message_notification') {
+                        conteudoHTML = buildRealtimeNotificationContent(data);
+                        popupTexto = `${data.remetente || 'Contato'}: ${data.mensagem || 'Nova mensagem recebida.'}`;
+                    } else if (data.type === 'notification') {
+                        conteudoHTML = buildRealtimeNotificationContent(data);
+                        // Notificações de sistema não precisam dos dois pontos (":") para não parecer chat
+                        popupTexto = `${data.remetente || 'Aviso'} ${data.mensagem || ''}`;
+                    } else {
+                        conteudoHTML = `
+                            <div class="d-flex align-items-center gap-2 p-2 border-bottom">
+                                <i class="bi bi-bell-fill text-warning fs-4"></i>
+                                <div>
+                                    <h6 class="mb-0 small fw-bold">Nova notificação</h6>
+                                    <small class="text-muted">Você tem uma nova interação.</small>
+                                </div>
                             </div>
-                        </div>
-                    `;
-                }
+                        `;
+                    }
 
-                showToast(resolveRealtimeToastKind(data), popupTexto, 6000);
-                playNotificationSound();
+                    showToast(resolveRealtimeToastKind(data), popupTexto, 6000);
+                    playNotificationSound();
 
-                const notificationId = `rt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-                appendNotificationHistoryItem(uid, {
-                    notificationId,
-                    remetente: data.remetente || 'Contato',
-                    mensagem: data.mensagem || 'Nova notificação recebida.',
-                    foto_url: data.foto_url || '',
-                    conversa_url: data.conversa_url || '/feed/',
-                    timestamp: data.timestamp || 'agora',
-                    timestamp_iso: data.timestamp_iso || new Date().toISOString(),
-                });
-                prependRealtimeNotificationToLists(notificationId, conteudoHTML);
-
-                const badge = document.getElementById('badge-notificacoes');
-                if (badge) {
-                    badge.classList.add('badge-animada');
-                    setTimeout(() => badge.classList.remove('badge-animada'), 500);
-                }
-            };
-
-        } catch (err) {
-            showToast('warning', 'Não foi possível iniciar as notificações em tempo real.');
+                    const notificationId = `rt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+                    appendNotificationHistoryItem(uid, {
+                        notificationId,
+                        remetente: data.remetente || 'Contato',
+                        mensagem: data.mensagem || 'Nova notificação recebida.',
+                        foto_url: data.foto_url || '',
+                        conversa_url: data.conversa_url || '/feed/',
+                        timestamp: data.timestamp || 'agora',
+                        timestamp_iso: data.timestamp_iso || new Date().toISOString(),
+                    });
+                    prependRealtimeNotificationToLists(notificationId, conteudoHTML);
+                    pulseNotificationBadges();
+                };
+            } catch (_) {
+                scheduleReconnect();
+            }
         }
+
+        document.addEventListener('visibilitychange', () => {
+            if (forcedLogout) return;
+            if (document.hidden) {
+                if (reconnectTimer) {
+                    clearTimeout(reconnectTimer);
+                    reconnectTimer = null;
+                    pendingReconnectOnVisible = true;
+                }
+                return;
+            }
+            const sock = window.notificationSocket;
+            const isDead = !sock || sock.readyState === WebSocket.CLOSED || sock.readyState === WebSocket.CLOSING;
+            if (pendingReconnectOnVisible || isDead) {
+                pendingReconnectOnVisible = false;
+                if (reconnectTimer) {
+                    clearTimeout(reconnectTimer);
+                    reconnectTimer = null;
+                }
+                connect();
+            }
+        });
+
+        connect();
     }
 
-    // Ativa navegação inferior no mobile e gerência de selecionado
     const mobileNav = document.getElementById('mobileBottomNav');
     const topNotificationsBtn = document.getElementById('navTopNotificacoesBtn');
 
@@ -1180,72 +1265,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (mobileNav) {
-        const currentPath = window.location.pathname.replace(/\/$/, '');
-        const currentHash = window.location.hash;
-        const navItems = mobileNav.querySelectorAll('.nav-item');
-
-        navItems.forEach((item) => {
-            const target = item.dataset.nav;
-
-            if (currentPath === '/feed') {
-                if (target === 'feed' && (!currentHash || currentHash === '#feed-atividades')) {
-                    item.classList.add('active');
-                }
-                if (target === 'partidas' && currentHash === '#feed-partidas') {
-                    item.classList.add('active');
-                }
-                if (target === 'noticias' && currentHash === '#feed-noticias') {
-                    item.classList.add('active');
-                }
-            } else {
-                if (target === 'feed' && currentPath === '/feed') {
-                    item.classList.add('active');
-                } else if (target === 'perfil' && currentPath.startsWith('/perfis/meu')) {
-                    item.classList.add('active');
-                } else if (target === 'jogadores' && currentPath.startsWith('/perfis/usuarios')) {
-                    item.classList.add('active');
-                }
-            }
-
-            item.addEventListener('click', (event) => {
-                const targetTab = event.currentTarget.dataset.nav;
-                const feedUrl = '/feed';
-
-                // Sempre fecha modal de notificações ao navegar para outra aba
-                if (targetTab !== 'notificacoes') {
-                    closeMobileNotifications();
-                }
-
-                if (['feed','partidas','noticias'].includes(targetTab)) {
-                    event.preventDefault();
-
-                    // Se não estiver na página de feed, redireciona para feed com hash.
-                    if (currentPath !== feedUrl) {
-                        window.location.href = `${feedUrl}#${targetTab === 'feed' ? 'feed-atividades' : 'feed-' + targetTab}`;
-                        return;
-                    }
-
-                    // Dentro do feed: apenas mostra a seção escolhida
-                    setFeedSection(targetTab);
-                    history.replaceState(null, '', `#${targetTab === 'feed' ? 'feed-atividades' : 'feed-' + targetTab}`);
-
-                    // Força reposicionamento levemente no topo para UI consistente
-                    window.scrollTo({ top: 0, behavior: 'auto' });
-                }
-
-                if (targetTab === 'notificacoes') {
-                    event.preventDefault();
-                    openNotifications();
-                }
-
-                navItems.forEach((nav) => nav.classList.remove('active'));
-                event.currentTarget.classList.add('active');
-            });
+        mobileNav.addEventListener('click', () => {
+            closeMobileNotifications();
         });
-
-        if (currentPath === '/feed') {
-            updateFeedSectionFromHash();
-            window.addEventListener('hashchange', updateFeedSectionFromHash);
-        }
     }
 });

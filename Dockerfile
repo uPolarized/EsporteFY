@@ -25,20 +25,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt /app/requirements.txt
 
 # 6. Instalar dependências Python COMO ROOT
-
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --upgrade pip && \
     pip install -r requirements.txt
 
-
 # 7. Copiar o código do projeto
 COPY --chown=appuser:appgroup . .
 
-# 9. Trocar para o usuário seguro (depois de instalar tudo)
+# 8. Trocar para o usuário seguro (depois de instalar tudo)
 USER appuser
 
-# 10. Expor a porta
+# 9. Expor a porta
 EXPOSE 8000
 
-# 11. Comando padrão
+# 10. Comando padrão
 CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"]

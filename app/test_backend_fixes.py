@@ -5,12 +5,16 @@ Os testes nao tocam no Redis real: a publicacao em tempo real e desligada em set
 para nao enviar eventos de teste para quem estiver com o app aberto.
 """
 import io
+import re
 import shutil
 import tempfile
 from datetime import timedelta
 from unittest import mock
 
+import requests
 from allauth.account.models import EmailAddress
+from allauth.socialaccount.models import SocialAccount
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
@@ -19,15 +23,26 @@ from django.core.management import call_command
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.module_loading import import_string
 from PIL import Image
 
 from app.feed_utils import parse_feed_filters, serialize_match_card_payload
-from app.models import DataAccessRequest, UserConsentLog
+from app.models import DataAccessRequest, DataDeletionRequest, Feedback, UserConsentLog
 from app.utils import get_client_ip, redirect_back, table_exists
+from app.views import (
+    CustomSocialConnectionsView,
+    _anonymize_user_account,
+    _build_user_data_export_payload,
+)
+from conteudo import api_client
 from partidas.models import AvaliacaoJogador, AvaliacaoQuadra, Esporte, Partida, PartidaRSVP
-from perfis.models import Perfil, UserPrivacySettings
+from perfis.forms import SetPasswordCaptchaForm
+from perfis.models import Perfil, SolicitacaoAmizade, UserPrivacySettings
+from perfis.signals import verificar_foto_google_login
+from perfis.templatetags.custom_filters import asset_version
+from perfis.views import _amigos_com_info
 from quadras.models import FotoQuadra, Quadra
-from social.models import Atividade
+from social.models import Atividade, Comment, Post
 from social.security import throttle_request
 
 
@@ -251,6 +266,30 @@ class PartidaTests(BackendTestCase):
         self.client.post(reverse('partidas:cancelar_partida', args=[partida.id]))
         self.assertFalse(Partida.objects.filter(pk=partida.pk).exists())
 
+    def test_sair_da_partida_remove_rsvp_e_permite_reentrar(self):
+        org = self.criar_usuario('org')
+        jogador = self.criar_usuario('jogador')
+        partida = self.criar_partida(org, vagas=5)
+
+        self.entrar(jogador)
+        self.client.post(reverse('partidas:registrar_interesse_partida', args=[partida.id]))
+        self.assertTrue(partida.jogadores_confirmados.filter(pk=jogador.pk).exists())
+        self.assertTrue(PartidaRSVP.objects.filter(partida=partida, jogador=jogador).exists())
+
+        self.client.post(reverse('partidas:sair_da_partida', args=[partida.id]))
+        self.assertFalse(partida.jogadores_confirmados.filter(pk=jogador.pk).exists())
+        self.assertFalse(PartidaRSVP.objects.filter(partida=partida, jogador=jogador).exists())
+
+        self.client.post(reverse('partidas:registrar_interesse_partida', args=[partida.id]))
+        self.assertTrue(partida.jogadores_confirmados.filter(pk=jogador.pk).exists())
+        self.assertTrue(
+            PartidaRSVP.objects.filter(
+                partida=partida,
+                jogador=jogador,
+                status=PartidaRSVP.STATUS_CONFIRMADO,
+            ).exists()
+        )
+
 
 class AvaliacaoTests(BackendTestCase):
     def setUp(self):
@@ -311,6 +350,16 @@ class AvaliacaoTests(BackendTestCase):
         self._post()
         self._post()
         self.assertEqual(AvaliacaoQuadra.objects.filter(avaliador=self.a).count(), 1)
+
+    def test_avaliar_partida_get_renderiza_nomes_do_formset(self):
+        self.entrar(self.a)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode('utf-8')
+        self.assertIn('name="form-TOTAL_FORMS"', html)
+        self.assertIn('name="form-0-nota_fair_play"', html)
+        self.assertIn('name="form-1-nota_fair_play"', html)
+        self.assertNotIn(f'name="jogador_{self.org.id}"', html)
 
 
 # ----------------------------------------------------------------------
@@ -392,6 +441,51 @@ class PerfilTests(BackendTestCase):
         response = self.client.get(reverse('perfis:lista_usuarios'))
         self.assertEqual([u.username for u in response.context['usuarios']], ['ana', 'bia', 'zeca'])
 
+    def test_lista_de_usuarios_oculta_inativos_e_perfis_privados_para_nao_amigos(self):
+        eu = self.criar_usuario('eu')
+        publico = self.criar_usuario('publico')
+        inativo = self.criar_usuario('deleted_999')
+        inativo.is_active = False
+        inativo.save(update_fields=['is_active'])
+
+        privado_estranho = self.criar_usuario('privado_estranho')
+        UserPrivacySettings.objects.update_or_create(
+            user=privado_estranho,
+            defaults={'show_profile_public': False},
+        )
+
+        privado_amigo = self.criar_usuario('privado_amigo')
+        UserPrivacySettings.objects.update_or_create(
+            user=privado_amigo,
+            defaults={'show_profile_public': False},
+        )
+        eu.perfil.amigos.add(privado_amigo)
+        privado_amigo.perfil.amigos.add(eu)
+
+        self.entrar(eu)
+        response = self.client.get(reverse('perfis:lista_usuarios'))
+        self.assertEqual(response.status_code, 200)
+        nomes = [u.username for u in response.context['usuarios']]
+        self.assertIn(publico.username, nomes)
+        self.assertIn(privado_amigo.username, nomes)
+        self.assertNotIn(inativo.username, nomes)
+        self.assertNotIn(privado_estranho.username, nomes)
+
+    def test_set_password_captcha_form_usa_campos_reais_do_allauth(self):
+        user = self.criar_usuario('social_only')
+        user.set_unusable_password()
+        user.save(update_fields=['password'])
+
+        form = SetPasswordCaptchaForm(user=user)
+        nomes_layout = [p.name for p in form.helper.layout.get_field_names()]
+        self.assertIn('password1', nomes_layout)
+        self.assertIn('password2', nomes_layout)
+        self.assertNotIn('new_password1', nomes_layout)
+        self.assertNotIn('new_password2', nomes_layout)
+        self.assertNotIn('oldpassword', nomes_layout)
+        for campo in nomes_layout:
+            self.assertIn(campo, form.fields)
+
     def test_login_com_x_forwarded_for_invalido_nao_quebra(self):
         user = self.criar_usuario('ana')
         response = self.client.post(
@@ -457,7 +551,6 @@ class ModeracaoTests(BackendTestCase):
 # ----------------------------------------------------------------------
 class DoisFatoresTests(BackendTestCase):
     def _view(self, user):
-        from app.views import CustomSocialConnectionsView
         request = RequestFactory().get('/')
         request.user = user
         request.session = self.client.session
@@ -467,7 +560,7 @@ class DoisFatoresTests(BackendTestCase):
 
     def test_codigo_e_bloqueado_depois_de_cinco_erros(self):
         user = self.criar_usuario('ana')
-        view, request = self._view(user)
+        view, _request = self._view(user)
         with mock.patch('app.views.send_mail'):
             view._issue_two_factor_code(target_enabled=True)
         for _ in range(5):
@@ -481,7 +574,7 @@ class DoisFatoresTests(BackendTestCase):
 
     def test_codigo_correto_funciona(self):
         user = self.criar_usuario('ana')
-        view, request = self._view(user)
+        view, _request = self._view(user)
         enviados = []
         with mock.patch('app.views.send_mail', side_effect=lambda **kw: enviados.append(kw['message'])):
             view._issue_two_factor_code(target_enabled=True)
@@ -498,7 +591,6 @@ class SuporteTests(BackendTestCase):
             self.client.post(reverse('feedback'), dados)
         resposta = self.client.post(reverse('feedback'), dados)
         self.assertRedirects(resposta, reverse('feedback'), fetch_redirect_response=False)
-        from app.models import Feedback
         self.assertEqual(Feedback.objects.count(), 5)
 
 
@@ -543,7 +635,6 @@ class LgpdTests(BackendTestCase):
         self.assertGreaterEqual(len(nome.split('/')[-1]), 32)
 
     def test_exportacao_inclui_posts_comentarios_e_partidas_jogadas(self):
-        from social.models import Comment, Post
         dono = self.criar_usuario('dono')
         outro = self.criar_usuario('outro')
         post = Post(autor=dono, visibilidade=Post.VIS_PUBLICO)
@@ -555,16 +646,12 @@ class LgpdTests(BackendTestCase):
         partida = self.criar_partida(outro, vagas=5)
         partida.jogadores_confirmados.add(dono)
 
-        from app.views import _build_user_data_export_payload
         payload = _build_user_data_export_payload(dono)
         self.assertEqual([p['content'] for p in payload['posts']], ['meu post'])
         self.assertEqual([c['content'] for c in payload['comments']], ['meu comentario'])
         self.assertEqual([(m['id'], m['role']) for m in payload['matches']], [(partida.id, 'player')])
 
     def test_anonimizacao_remove_dados_pessoais(self):
-        from allauth.socialaccount.models import SocialAccount
-        from app.views import _anonymize_user_account
-        from perfis.models import SolicitacaoAmizade
         user = self.criar_usuario('ana')
         amigo = self.criar_usuario('bia')
         user.perfil.mini_bio = 'minha bio'
@@ -586,6 +673,32 @@ class LgpdTests(BackendTestCase):
         self.assertEqual(user.perfil.mini_bio, '')
         self.assertIsNone(user.perfil.cidade)
         self.assertFalse(amigo.perfil.amigos.filter(pk=user.pk).exists())
+
+    def test_confirmacao_de_exclusao_exige_post_e_nao_exclui_no_get(self):
+        user = self.criar_usuario('ana')
+        pedido = DataDeletionRequest.objects.create(
+            user=user,
+            motivo='encerrar conta',
+            confirm_token='token-confirmacao-exclusao-123',
+            data_expiracao=timezone.now() + timedelta(hours=24),
+        )
+        url = reverse('lgpd_confirm_account_deletion', kwargs={'token': pedido.confirm_token})
+
+        resposta_get = self.client.get(url)
+        self.assertEqual(resposta_get.status_code, 200)
+        user.refresh_from_db()
+        pedido.refresh_from_db()
+        self.assertTrue(user.is_active)
+        self.assertEqual(user.username, 'ana')
+        self.assertEqual(pedido.status, DataDeletionRequest.STATUS_PENDING)
+
+        resposta_post = self.client.post(url)
+        self.assertIn(resposta_post.status_code, (200, 302))
+        user.refresh_from_db()
+        pedido.refresh_from_db()
+        self.assertFalse(user.is_active)
+        self.assertTrue(user.username.startswith('deleted_'))
+        self.assertEqual(pedido.status, DataDeletionRequest.STATUS_COMPLETED)
 
 
 # ----------------------------------------------------------------------
@@ -612,8 +725,6 @@ class ComandosTests(BackendTestCase):
 # ----------------------------------------------------------------------
 class ApiClientTests(BackendTestCase):
     def test_erro_nao_vaza_a_chave_da_api_no_log(self):
-        import requests
-        from conteudo import api_client
         chave = 'CHAVE-SECRETA-DE-TESTE-123'
         erro = requests.exceptions.ConnectionError(f'falha em https://api.exemplo.com/?apiKey={chave}')
         with override_settings(NEWS_API_KEY=chave, OPENWEATHER_API_KEY=chave), \
@@ -624,8 +735,6 @@ class ApiClientTests(BackendTestCase):
         self.assertNotIn(chave, '\n'.join(logs.output))
 
     def test_falha_e_guardada_e_nao_repete_a_chamada(self):
-        import requests
-        from conteudo import api_client
         with override_settings(NEWS_API_KEY='x'), \
                 mock.patch('conteudo.api_client.requests.get', side_effect=requests.exceptions.Timeout()) as chamada:
             api_client.buscar_noticias_esportivas()
@@ -633,7 +742,6 @@ class ApiClientTests(BackendTestCase):
         self.assertEqual(chamada.call_count, 1)
 
     def test_chave_vai_no_cabecalho_e_nao_na_url(self):
-        from conteudo import api_client
         resposta = mock.Mock()
         resposta.json.return_value = {'articles': [{'title': 'Gol'}]}
         with override_settings(NEWS_API_KEY='abc123'), \
@@ -646,8 +754,6 @@ class ApiClientTests(BackendTestCase):
 
 class ConfiguracaoTests(BackendTestCase):
     def test_account_forms_apontam_para_classes_que_existem(self):
-        from django.conf import settings
-        from django.utils.module_loading import import_string
         for chave, caminho in settings.ACCOUNT_FORMS.items():
             with self.subTest(form=chave):
                 self.assertTrue(callable(import_string(caminho)))
@@ -655,7 +761,6 @@ class ConfiguracaoTests(BackendTestCase):
 
 class DesempenhoTests(BackendTestCase):
     def test_versao_dos_estaticos_e_estavel_entre_chamadas(self):
-        from perfis.templatetags.custom_filters import asset_version
         primeira, segunda = asset_version(), asset_version()
         self.assertEqual(primeira, segunda)
         self.assertTrue(primeira.isdigit())
@@ -663,12 +768,10 @@ class DesempenhoTests(BackendTestCase):
     def test_paginas_nao_usam_mais_timestamp_a_cada_segundo(self):
         user = self.criar_usuario('ana')
         self.entrar(user)
-        from perfis.templatetags.custom_filters import asset_version
         html = self.client.get(reverse('feed')).content.decode()
         self.assertIn(f'?v={asset_version()}', html)
 
     def test_lista_de_amigos_calcula_comuns_e_usa_poucas_consultas(self):
-        from perfis.views import _amigos_com_info
         eu = self.criar_usuario('eu')
         outros = [self.criar_usuario(f'amigo{i}') for i in range(6)]
         for amigo in outros:
@@ -703,7 +806,6 @@ class AbasDoFeedTests(BackendTestCase):
         return resposta.content.decode()
 
     def _ativas(self, html):
-        import re
         ativas = []
         for aba in ('partidas', 'atividades', 'noticias'):
             tag = re.search(r'<div[^>]*id="tab-%s"[^>]*>' % aba, html)
@@ -735,8 +837,6 @@ class AbasDoFeedTests(BackendTestCase):
 
 class FotoGoogleTests(BackendTestCase):
     def test_login_rebaixa_foto_google_quando_arquivo_sumiu(self):
-        from allauth.socialaccount.models import SocialAccount
-        from perfis.signals import verificar_foto_google_login
         user = self.criar_usuario('gia')
         SocialAccount.objects.create(user=user, provider='google', uid='9',
                                      extra_data={'picture': 'https://lh3.googleusercontent.com/x'})

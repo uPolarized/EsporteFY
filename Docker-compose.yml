@@ -21,7 +21,7 @@ services:
     expose:
       - 6379
     ports:
-      - "6379:6379" # Opcional: útil para debug local
+      - "127.0.0.1:6379:6379" # Exposto apenas em loopback para debug local
 
   # === SERVIÇO FASTAPI (WebSocket Realtime) ===
   chat:
@@ -37,7 +37,10 @@ services:
     env_file:
       - ./.env
     depends_on:
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
     environment:
       - REDIS_URL=redis://redis:6379/0
       - CORS_ALLOWED_ORIGINS=http://localhost:8000
@@ -59,7 +62,7 @@ services:
       - ./.env
     environment:
       - REDIS_URL=redis://redis:6379/0
-      - GOOGLE_APPLICATION_CREDENTIALS=/app/keys/confident-coda-471816-i9-0d5d3ad6c45e.json
+      - GOOGLE_APPLICATION_CREDENTIALS=${GOOGLE_APPLICATION_CREDENTIALS:-/app/keys/confident-coda-471816-i9-0d5d3ad6c45e.json}
     depends_on:
       db:
         condition: service_healthy

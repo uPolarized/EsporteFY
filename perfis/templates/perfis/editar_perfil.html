@@ -127,12 +127,12 @@
 <!-- ═══════════════════════════════════════════════════
      MODAL DE CROP — AVATAR
 ═══════════════════════════════════════════════════ -->
-<div class="modal fade" id="cropModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="cropModal" tabindex="-1" aria-labelledby="cropModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content crop-modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">✂️ Ajustar Foto de Perfil</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <h5 class="modal-title" id="cropModalTitle"><i class="bi bi-scissors me-2" aria-hidden="true"></i>Ajustar Foto de Perfil</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
                 <div class="row g-3 align-items-start">
@@ -147,11 +147,11 @@
                             <div class="crop-preview-circle" id="crop-preview-circle"></div>
                             <p class="small text-muted mt-3 mb-2">Ferramentas</p>
                             <div class="d-grid gap-2">
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-zoom-in">+ Zoom In</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-zoom-out">- Zoom Out</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-rotate-cw">↻ Girar 90°</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-flip-h">↔ Espelhar</button>
-                                <button type="button" class="btn btn-sm btn-outline-danger" id="btn-reset">↺ Resetar</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-zoom-in"><i class="bi bi-zoom-in me-1" aria-hidden="true"></i>Zoom In</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-zoom-out"><i class="bi bi-zoom-out me-1" aria-hidden="true"></i>Zoom Out</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-rotate-cw"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Girar 90°</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-flip-h"><i class="bi bi-symmetry-vertical me-1" aria-hidden="true"></i>Espelhar</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Resetar</button>
                             </div>
                         </div>
                     </div>
@@ -159,7 +159,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="btn-cancelar-crop">Cancelar</button>
-                <button type="button" class="btn btn-primary" id="btn-confirmar-crop">✅ Usar esta foto</button>
+                <button type="button" class="btn btn-primary" id="btn-confirmar-crop"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Usar esta foto</button>
             </div>
         </div>
     </div>
@@ -168,12 +168,12 @@
 <!-- ═══════════════════════════════════════════════════
      MODAL DE CROP — BANNER (apenas para imagens estáticas)
 ═══════════════════════════════════════════════════ -->
-<div class="modal fade" id="cropBannerModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="cropBannerModal" tabindex="-1" aria-labelledby="cropBannerModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered">
         <div class="modal-content crop-modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">✂️ Ajustar Banner</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <h5 class="modal-title" id="cropBannerModalTitle"><i class="bi bi-scissors me-2" aria-hidden="true"></i>Ajustar Banner</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
                 <div class="row g-3 align-items-start">
@@ -188,14 +188,14 @@
                             <div class="crop-preview-banner" id="crop-preview-banner"></div>
                             <p class="small text-muted mt-3 mb-2">Ferramentas</p>
                             <div class="d-grid gap-2">
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-banner-zoom-in">+ Zoom In</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-banner-zoom-out">- Zoom Out</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-banner-rotate">↻ Girar 90°</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-banner-flip">↔ Espelhar</button>
-                                <button type="button" class="btn btn-sm btn-outline-danger" id="btn-banner-reset">↺ Resetar</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-banner-zoom-in"><i class="bi bi-zoom-in me-1" aria-hidden="true"></i>Zoom In</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-banner-zoom-out"><i class="bi bi-zoom-out me-1" aria-hidden="true"></i>Zoom Out</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-banner-rotate"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Girar 90°</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-banner-flip"><i class="bi bi-symmetry-vertical me-1" aria-hidden="true"></i>Espelhar</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" id="btn-banner-reset"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Resetar</button>
                             </div>
                             <p class="small text-muted mt-3" style="font-size:0.72rem; line-height:1.4;">
-                                💡 Após salvar, você poderá <strong>arrastar o banner</strong> para ajustar a posição.
+                                <i class="bi bi-lightbulb me-1" aria-hidden="true"></i>Após salvar, você poderá <strong>arrastar o banner</strong> para ajustar a posição.
                             </p>
                         </div>
                     </div>
@@ -203,7 +203,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="btn-cancelar-banner-crop">Cancelar</button>
-                <button type="button" class="btn btn-primary" id="btn-confirmar-banner-crop">✅ Usar este banner</button>
+                <button type="button" class="btn btn-primary" id="btn-confirmar-banner-crop"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Usar este banner</button>
             </div>
         </div>
     </div>
@@ -215,4 +215,3 @@
 <script src="{% static 'js/pages/profile-live-preview.js' %}"></script>
 
 {% endblock %}
-

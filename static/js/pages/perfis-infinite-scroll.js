@@ -8,7 +8,7 @@
     });
 
     if (!response.ok) {
-      throw new Error('Falha ao carregar proxima pagina');
+      throw new Error('Falha ao carregar próxima página');
     }
 
     const html = await response.text();

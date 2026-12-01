@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Confirmacao de exclusao de conta</title>
+  <title>Confirmação de exclusão de conta</title>
   <style>
     body { margin: 0; padding: 0; background: #0f1115; color: #e5ebf2; font-family: Arial, sans-serif; }
     .wrap { max-width: 620px; margin: 24px auto; background: #161b22; border: 1px solid #2a3340; border-radius: 12px; overflow: hidden; }
@@ -19,25 +19,25 @@
     a { color: #93c5fd; }
   </style>
 </head>
-<body>
-  <div class="wrap">
-    <div class="head">
-      <h1>Exclusao de conta no EsporteFY</h1>
+<body style="margin: 0; padding: 0; background: #0f1115; color: #e5ebf2; font-family: Arial, sans-serif;">
+  <div class="wrap" style="max-width: 620px; margin: 24px auto; background: #161b22; border: 1px solid #2a3340; border-radius: 12px; overflow: hidden;">
+    <div class="head" style="padding: 24px; background: #ef4444; background-image: linear-gradient(120deg, #ef4444, #be123c);">
+      <h1 style="margin: 0; font-size: 24px; color: #ffffff;">Exclusão de conta no EsporteFY</h1>
     </div>
-    <div class="body">
-      <p>Ola, {{ username }}.</p>
-      <p>Recebemos uma solicitacao para excluir sua conta. Para confirmar, use o botao abaixo.</p>
-      <div class="meta">
+    <div class="body" style="padding: 24px; line-height: 1.6; color: #e5ebf2;">
+      <p>Olá, {{ username }}.</p>
+      <p>Recebemos uma solicitação para excluir sua conta. Para confirmar, use o botão abaixo.</p>
+      <div class="meta" style="margin: 14px 0; padding: 12px; border: 1px solid #334155; border-radius: 8px; background: #0f172a; color: #cbd5e1;">
         <strong>Prazo:</strong> este link expira em {{ expires_at }} (48 horas).<br>
-        Se voce nao solicitou, ignore este e-mail.
+        Se você não solicitou, ignore este e-mail.
       </div>
-      <div class="actions">
-        <a class="btn btn-danger" href="{{ confirm_url }}">Confirmar exclusao</a>
-        <a class="btn btn-muted" href="{{ cancel_url }}">Abrir central LGPD</a>
+      <div class="actions" style="margin-top: 18px;">
+        <a class="btn btn-danger" href="{{ confirm_url }}" style="display: inline-block; padding: 12px 18px; margin-right: 8px; border-radius: 8px; text-decoration: none; color: #ffffff; background: #ef4444; font-weight: 700;">Confirmar exclusão</a>
+        <a class="btn btn-muted" href="{{ cancel_url }}" style="display: inline-block; padding: 12px 18px; border-radius: 8px; text-decoration: none; color: #ffffff; background: #334155; font-weight: 700;">Abrir central LGPD</a>
       </div>
     </div>
-    <div class="foot">
-      Dúvidas? Fale com a equipe: <a href="mailto:{{ support_email }}">{{ support_email }}</a>
+    <div class="foot" style="padding: 18px 24px; border-top: 1px solid #2a3340; color: #94a3b8; font-size: 13px;">
+      Dúvidas? Fale com a equipe: <a href="mailto:{{ support_email }}" style="color: #93c5fd;">{{ support_email }}</a>
     </div>
   </div>
 </body>

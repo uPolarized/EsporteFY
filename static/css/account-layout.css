@@ -1,11 +1,18 @@
-/* Perfil e segurança: navegação curta, formulário à altura da janela. */
-body.arena.arena-edit { height:100dvh; min-height:0; overflow:hidden; display:flex; flex-direction:column; color-scheme:dark; }
+/* Perfil e segurança: navegação curta, formulário à altura da janela no desktop (>= 992px) e rolagem fluida no mobile. */
+body.arena.arena-edit { min-height:100dvh; display:flex; flex-direction:column; color-scheme:dark; }
 body.arena.arena-edit>.navbar { flex:0 0 auto; }
-body.arena.arena-edit .profile-layout-wrapper { flex:1 1 auto; min-height:0; min-width:0; padding:1rem var(--page-gutter); background:transparent; overflow:hidden; }
-body.arena.arena-edit .profile-layout { display:grid; grid-template-columns:210px minmax(0,1fr); gap:1.5rem; height:100%; min-height:0; max-width:none; width:100%; padding:0 !important; margin:0; }
-body.arena.arena-edit .profile-left,body.arena.arena-edit .profile-center { min-height:0; min-width:0; }
+body.arena.arena-edit .profile-layout-wrapper { flex:1 1 auto; min-width:0; padding:1rem var(--page-gutter); background:transparent; }
+body.arena.arena-edit .profile-layout { display:grid; grid-template-columns:210px minmax(0,1fr); gap:1.5rem; max-width:none; width:100%; padding:0 !important; margin:0; }
+body.arena.arena-edit .profile-left,body.arena.arena-edit .profile-center { min-width:0; }
 body.arena.arena-edit .profile-center { display:flex; }
-body.arena.arena-edit .card-glass { flex:1; min-height:0; display:flex; flex-direction:column; padding:0; border:1px solid var(--line); border-radius:12px; background:var(--panel); overflow:hidden; box-shadow:none; }
+body.arena.arena-edit .card-glass { flex:1; display:flex; flex-direction:column; padding:0; border:1px solid var(--line); border-radius:12px; background:var(--panel); box-shadow:none; }
+@media(min-width:992px){
+ body.arena.arena-edit { height:100dvh; min-height:0; overflow:hidden; }
+ body.arena.arena-edit .profile-layout-wrapper { min-height:0; overflow:hidden; }
+ body.arena.arena-edit .profile-layout { height:100%; min-height:0; }
+ body.arena.arena-edit .profile-left,body.arena.arena-edit .profile-center { min-height:0; }
+ body.arena.arena-edit .card-glass { min-height:0; overflow:hidden; }
+}
 body.arena .account-side-nav { display:flex; flex-direction:column; gap:.2rem; padding:.5rem 0; }
 body.arena .account-side-nav__user { padding:.5rem .8rem .85rem; font-size:.82rem; color:var(--mute); overflow-wrap:anywhere; }
 body.arena .account-side-nav a { color:var(--mute); font-size:.87rem; min-height:44px; display:flex; align-items:center; padding:.65rem .8rem; border-left:2px solid transparent; text-decoration:none; }
@@ -57,20 +64,22 @@ body.arena.arena-settings .table { --bs-table-bg:transparent; --bs-table-color:v
  body.arena .edit-profile-body { grid-template-columns:minmax(220px,.9fr) minmax(0,1.1fr); gap:1rem; }
 }
 @media(max-width:991.98px){
- body.arena.arena-edit { padding-bottom:calc(68px + env(safe-area-inset-bottom,0px)) !important; }
- body.arena.arena-edit .profile-layout { display:flex; flex-direction:column; gap:.65rem; }
- body.arena.arena-edit .profile-layout-wrapper { padding:.65rem var(--page-gutter); }
+ body.arena.arena-edit { height:auto; min-height:100dvh; overflow-x:hidden; overflow-y:auto; padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)) !important; }
+ body.arena.arena-edit .profile-layout { display:flex; flex-direction:column; height:auto; gap:.65rem; }
+ body.arena.arena-edit .profile-layout-wrapper { overflow:visible; padding:.65rem var(--page-gutter); }
  body.arena.arena-edit .profile-left { flex:0 0 auto; }
  body.arena.arena-edit .profile-center { flex:1; }
+ body.arena.arena-edit .card-glass { overflow:visible; }
  body.arena .account-side-nav { flex-direction:row; flex-wrap:wrap; padding:0; gap:.15rem; }
  body.arena .account-side-nav__user { display:none; }
  body.arena .account-side-nav a { padding:.5rem; font-size:.78rem; border:0; }
  body.arena .account-side-nav a[aria-current] { text-decoration:underline; text-underline-offset:5px; }
- body.arena .edit-profile-body { grid-template-columns:1fr; }
+ body.arena .edit-profile-body { grid-template-columns:1fr; overflow:visible; overscroll-behavior:auto; }
+ body.arena.arena-edit .account-settings-body { overflow:visible; overscroll-behavior:auto; }
  body.arena .account-page-heading { padding:.8rem 1rem; }
  body.arena .account-page-heading h1 { font-size:1.25rem; }
  body.arena .account-page-heading p { font-size:.78rem; }
- body.arena .account-form-actions { padding:.7rem 1rem; }
+ body.arena .account-form-actions { padding:.7rem 1rem; border-radius:0 0 12px 12px; }
 }
 @media(max-width:575.98px){
  body.arena .edit-profile-body { padding:1rem; }

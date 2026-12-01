@@ -17,5 +17,4 @@ if __name__ == '__main__':
         print(f"✓ Superusuario '{result['username']}' atualizado!")
 
     print(f"  Username: {result['username']}")
-    print(f"  Senha: {result['password']}")
     print(f"  Email: {result['email']}")

@@ -16,364 +16,398 @@
 {% endblock %}
 
 {% block content %}
-	<div class="container-fluid privacidade-container">
-	<div class="privacidade-header mb-3">
-		<p class="privacidade-kicker mb-2">LGPD</p>
-		<h1>Privacidade e dados pessoais</h1>
-		<p>Painel central de transparência para documentos legais, consentimentos e portabilidade de dados.</p>
-	</div>
+<div class="container-fluid privacidade-container">
+    <div class="privacidade-header mb-3">
+        <p class="privacidade-kicker mb-2">LGPD</p>
+        <h1>Privacidade e dados pessoais</h1>
+        <p>Painel central de transparência para documentos legais, consentimentos e portabilidade de dados.</p>
+    </div>
 
-	<div class="privacidade-layout">
-		<main class="privacidade-main">
-			<ul class="nav nav-tabs privacidade-tabs" role="tablist">
-				<li class="nav-item" role="presentation">
-					<button
-						class="nav-link {% if tab_ativa == 'politica' %}active{% endif %}"
-						id="aba-politica"
-						data-bs-toggle="tab"
-						data-bs-target="#conteudo-politica"
-						type="button"
-						role="tab"
-						data-lgpd-tab="politica">
-						Política de Privacidade
-					</button>
-				</li>
-				<li class="nav-item" role="presentation">
-					<button
-						class="nav-link {% if tab_ativa == 'termos' %}active{% endif %}"
-						id="aba-termos"
-						data-bs-toggle="tab"
-						data-bs-target="#conteudo-termos"
-						type="button"
-						role="tab"
-						data-lgpd-tab="termos">
-						Termos de Serviço
-					</button>
-				</li>
-				{% if user.is_authenticated %}
-				<li class="nav-item" role="presentation">
-					<button
-						class="nav-link {% if tab_ativa == 'meus-dados' %}active{% endif %}"
-						id="aba-meus-dados"
-						data-bs-toggle="tab"
-						data-bs-target="#conteudo-meus-dados"
-						type="button"
-						role="tab"
-						data-lgpd-tab="meus-dados">
-						Meus dados
-					</button>
-				</li>
-				{% endif %}
-			</ul>
+    <div class="privacidade-layout">
+        <main class="privacidade-main">
+            <ul class="nav nav-tabs privacidade-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button
+                        class="nav-link {% if tab_ativa == 'politica' %}active{% endif %}"
+                        id="aba-politica"
+                        data-bs-toggle="tab"
+                        data-bs-target="#conteudo-politica"
+                        type="button"
+                        role="tab"
+                        data-lgpd-tab="politica">
+                        Política de Privacidade
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button
+                        class="nav-link {% if tab_ativa == 'termos' %}active{% endif %}"
+                        id="aba-termos"
+                        data-bs-toggle="tab"
+                        data-bs-target="#conteudo-termos"
+                        type="button"
+                        role="tab"
+                        data-lgpd-tab="termos">
+                        Termos de Serviço
+                    </button>
+                </li>
+                {% if user.is_authenticated %}
+                <li class="nav-item" role="presentation">
+                    <button
+                        class="nav-link {% if tab_ativa == 'meus-dados' %}active{% endif %}"
+                        id="aba-meus-dados"
+                        data-bs-toggle="tab"
+                        data-bs-target="#conteudo-meus-dados"
+                        type="button"
+                        role="tab"
+                        data-lgpd-tab="meus-dados">
+                        Meus dados
+                    </button>
+                </li>
+                {% endif %}
+            </ul>
 
-			<div class="tab-content privacidade-conteudo" tabindex="0" role="region" aria-label="Documentos e dados pessoais">
-				<section class="tab-pane fade {% if tab_ativa == 'politica' %}show active{% endif %}" id="conteudo-politica" role="tabpanel" aria-labelledby="aba-politica" tabindex="0">
-					{% if politica %}
-					<article class="doc-card doc-card--full">
-						<h2>{{ politica.titulo }}</h2>
-						<p class="doc-meta">
-							{% if politica.versao %}Versao {{ politica.versao }}{% else %}Versao nao informada{% endif %}
-							{% if politica.data_vigencia %} · Vigencia em {{ politica.data_vigencia|date:"d/m/Y" }}{% endif %}
-						</p>
-						<div class="doc-content doc-content--columns">{{ politica.conteudo|linebreaks }}</div>
-					</article>
-					{% else %}
-					<article class="doc-card doc-card--full">
-						<h2>Política de Privacidade</h2>
-						<p class="doc-meta">Nenhum documento publicado no banco.</p>
-						<p>Publique uma versao ativa no painel administrativo para exibir o conteudo desta aba.</p>
-					</article>
-					{% endif %}
-				</section>
+            <div class="tab-content privacidade-conteudo" tabindex="0" role="region" aria-label="Documentos e dados pessoais">
+                <section class="tab-pane fade {% if tab_ativa == 'politica' %}show active{% endif %}" id="conteudo-politica" role="tabpanel" aria-labelledby="aba-politica" tabindex="0">
+                    {% if politica %}
+                    <article class="doc-card doc-card--full">
+                        <h2>{{ politica.titulo }}</h2>
+                        <p class="doc-meta">
+                            {% if politica.versao %}Versão {{ politica.versao }}{% else %}Versão não informada{% endif %}
+                            {% if politica.data_vigencia %} · Vigência em {{ politica.data_vigencia|date:"d/m/Y" }}{% endif %}
+                        </p>
+                        <div class="doc-content doc-content--columns">{{ politica.conteudo|linebreaks }}</div>
+                    </article>
+                    {% else %}
+                    <article class="doc-card doc-card--full">
+                        <h2>Política de Privacidade</h2>
+                        <p class="doc-meta">Nenhum documento publicado no banco.</p>
+                        <p>Publique uma versão ativa no painel administrativo para exibir o conteúdo desta aba.</p>
+                    </article>
+                    {% endif %}
+                </section>
 
-				<section class="tab-pane fade {% if tab_ativa == 'termos' %}show active{% endif %}" id="conteudo-termos" role="tabpanel" aria-labelledby="aba-termos" tabindex="0">
-					{% if termos %}
-					<article class="doc-card doc-card--full">
-						<h2>{{ termos.titulo }}</h2>
-						<p class="doc-meta">
-							{% if termos.versao %}Versao {{ termos.versao }}{% else %}Versao nao informada{% endif %}
-							{% if termos.data_vigencia %} · Vigencia em {{ termos.data_vigencia|date:"d/m/Y" }}{% endif %}
-						</p>
-						<div class="doc-content doc-content--columns">{{ termos.conteudo|linebreaks }}</div>
-					</article>
-					{% else %}
-					<article class="doc-card doc-card--full">
-						<h2>Termos de Serviço</h2>
-						<p class="doc-meta">Nenhum documento publicado no banco.</p>
-						<p>Publique uma versao ativa no painel administrativo para exibir o conteudo desta aba.</p>
-					</article>
-					{% endif %}
-				</section>
+                <section class="tab-pane fade {% if tab_ativa == 'termos' %}show active{% endif %}" id="conteudo-termos" role="tabpanel" aria-labelledby="aba-termos" tabindex="0">
+                    {% if termos %}
+                    <article class="doc-card doc-card--full">
+                        <h2>{{ termos.titulo }}</h2>
+                        <p class="doc-meta">
+                            {% if termos.versao %}Versão {{ termos.versao }}{% else %}Versão não informada{% endif %}
+                            {% if termos.data_vigencia %} · Vigência em {{ termos.data_vigencia|date:"d/m/Y" }}{% endif %}
+                        </p>
+                        <div class="doc-content doc-content--columns">{{ termos.conteudo|linebreaks }}</div>
+                    </article>
+                    {% else %}
+                    <article class="doc-card doc-card--full">
+                        <h2>Termos de Serviço</h2>
+                        <p class="doc-meta">Nenhum documento publicado no banco.</p>
+                        <p>Publique uma versão ativa no painel administrativo para exibir o conteúdo desta aba.</p>
+                    </article>
+                    {% endif %}
+                </section>
 
-				{% if user.is_authenticated %}
-				<section class="tab-pane fade {% if tab_ativa == 'meus-dados' %}show active{% endif %}" id="conteudo-meus-dados" role="tabpanel" aria-labelledby="aba-meus-dados" tabindex="0">
-					<div class="data-grid">
-						<article class="doc-card request-card request-card--half">
-							<h2>Solicitacao de Acesso aos Dados</h2>
-							<p class="doc-meta">Direito de acesso e portabilidade (art. 18, LGPD). Prazo de retorno: ate 15 dias uteis.</p>
+                {% if user.is_authenticated %}
+                <section class="tab-pane fade {% if tab_ativa == 'meus-dados' %}show active{% endif %}" id="conteudo-meus-dados" role="tabpanel" aria-labelledby="aba-meus-dados" tabindex="0">
+                    <div class="data-grid">
+                        <article class="doc-card request-card request-card--half">
+                            <h2>Solicitação de Acesso aos Dados</h2>
+                            <p class="doc-meta">Direito de acesso e portabilidade (art. 18, LGPD). Prazo de retorno: até 15 dias úteis.</p>
 
-							{% if has_data_access_table %}
-							<form method="post" action="{% url 'lgpd_request_data_access' %}" class="request-form js-data-access-form">
-								{% csrf_token %}
-								<label class="request-label" for="id_motivo">Motivo da solicitacao (opcional)</label>
-								{{ data_access_form.motivo }}
+                            {% if has_data_access_table %}
+                            <form method="post" action="{% url 'lgpd_request_data_access' %}" class="request-form js-data-access-form">
+                                {% csrf_token %}
+                                <label class="request-label" for="id_motivo">Motivo da solicitação (opcional)</label>
+                                {{ data_access_form.motivo }}
 
-								<div class="request-actions mt-3">
-									<button class="lgpd-btn lgpd-btn--sm" type="submit" {% if not can_request_data_access %}disabled{% endif %}>
-										Registrar Solicitacao
-									</button>
-									<span id="request-open-note" class="request-note {% if can_request_data_access %}d-none{% endif %}">Voce ja possui uma solicitacao em andamento.</span>
-								</div>
-								<p class="request-live-feedback d-none" id="request-live-feedback"></p>
-							</form>
-							{% else %}
-							<p class="mb-0">Modulo de solicitacao ainda nao foi ativado no banco de dados. Rode as migracoes para habilitar.</p>
-							{% endif %}
-						</article>
+                                <div class="request-actions mt-3">
+                                    <button class="lgpd-btn lgpd-btn--sm" type="submit" {% if not can_request_data_access %}disabled{% endif %}>
+                                        Registrar Solicitação
+                                    </button>
+                                    <span id="request-open-note" class="request-note {% if can_request_data_access %}d-none{% endif %}">Você já possui uma solicitação em andamento.</span>
+                                </div>
+                                <p class="request-live-feedback d-none" id="request-live-feedback"></p>
+                            </form>
+                            {% else %}
+                            <p class="mb-0">Módulo de solicitação ainda não foi ativado no banco de dados. Rode as migrações para habilitar.</p>
+                            {% endif %}
+                        </article>
 
-						<article class="doc-card request-card request-card--half">
-							<h2>Consentimentos</h2>
-							<p class="doc-meta">Gerencie seus aceites e registre novas confirmacoes.</p>
+                        <article class="doc-card request-card request-card--half">
+                            <h2>Consentimentos</h2>
+                            <p class="doc-meta">Gerencie seus aceites e registre novas confirmações.</p>
 
-							{% if has_consent_log_table %}
-							<ul class="consent-list mb-0">
-								{% with consent=consentimentos_atuais.terms_of_service %}
-								<li class="consent-item" data-consent-item="terms_of_service">
-									<div class="consent-item__meta">
-										<span>Termos de Serviço</span>
-										<small data-consent-meta>
-											{% if consent %}
-												Versao {{ consent.document_version|default:"1.0" }} · {{ consent.timestamp|date:"d/m/Y H:i" }}
-											{% else %}
-												Sem registro
-											{% endif %}
-										</small>
-									</div>
-									<div class="consent-item__actions consent-item__actions--stack">
-										{% if consent and consent.accepted %}
-											<span class="status-pill status-pill--completed" data-consent-status>Aceito</span>
-										{% else %}
-											<span class="status-pill status-pill--denied" data-consent-status>Nao aceito</span>
-										{% endif %}
-										<div class="consent-buttons consent-buttons--single">
-											{% if consent and consent.accepted %}
-												<span class="lgpd-btn lgpd-btn--sm lgpd-btn--done" data-consent-accepted-badge>Aceito</span>
-											{% else %}
-											<form method="post" action="{% url 'lgpd_update_consent' %}" class="js-consent-form">
-												{% csrf_token %}
-												<input type="hidden" name="consent_type" value="terms_of_service">
-												<input type="hidden" name="accepted" value="1">
-												<button type="submit" class="lgpd-btn lgpd-btn--sm lgpd-btn--confirm">Aceitar consentimento</button>
-											</form>
-											{% endif %}
-										</div>
-									</div>
-								</li>
-								{% endwith %}
+                            {% if has_consent_log_table %}
+                            <ul class="consent-list mb-0">
+                                {% with consent=consentimentos_atuais.terms_of_service %}
+                                <li class="consent-item" data-consent-item="terms_of_service">
+                                    <div class="consent-item__meta">
+                                        <span>Termos de Serviço</span>
+                                        <small data-consent-meta>
+                                            {% if consent %}
+                                                Versão {{ consent.document_version|default:"1.0" }} · {{ consent.timestamp|date:"d/m/Y H:i" }}
+                                            {% else %}
+                                                Sem registro
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    <div class="consent-item__actions consent-item__actions--stack">
+                                        {% if consent and consent.accepted %}
+                                            <span class="status-pill status-pill--completed" data-consent-status>Aceito</span>
+                                        {% else %}
+                                            <span class="status-pill status-pill--denied" data-consent-status>Não aceito</span>
+                                        {% endif %}
+                                        <div class="consent-buttons consent-buttons--single">
+                                            {% if consent and consent.accepted %}
+                                                <span class="lgpd-btn lgpd-btn--sm lgpd-btn--done" data-consent-accepted-badge>Aceito</span>
+                                            {% else %}
+                                            <form method="post" action="{% url 'lgpd_update_consent' %}" class="js-consent-form">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="consent_type" value="terms_of_service">
+                                                <input type="hidden" name="accepted" value="1">
+                                                <button type="submit" class="lgpd-btn lgpd-btn--sm lgpd-btn--confirm">Aceitar consentimento</button>
+                                            </form>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </li>
+                                {% endwith %}
 
-								{% with consent=consentimentos_atuais.privacy_policy %}
-								<li class="consent-item" data-consent-item="privacy_policy">
-									<div class="consent-item__meta">
-										<span>Política de Privacidade</span>
-										<small data-consent-meta>
-											{% if consent %}
-												Versao {{ consent.document_version|default:"1.0" }} · {{ consent.timestamp|date:"d/m/Y H:i" }}
-											{% else %}
-												Sem registro
-											{% endif %}
-										</small>
-									</div>
-									<div class="consent-item__actions consent-item__actions--stack">
-										{% if consent and consent.accepted %}
-											<span class="status-pill status-pill--completed" data-consent-status>Aceito</span>
-										{% else %}
-											<span class="status-pill status-pill--denied" data-consent-status>Nao aceito</span>
-										{% endif %}
-										<div class="consent-buttons consent-buttons--single">
-											{% if consent and consent.accepted %}
-												<span class="lgpd-btn lgpd-btn--sm lgpd-btn--done" data-consent-accepted-badge>Aceito</span>
-											{% else %}
-											<form method="post" action="{% url 'lgpd_update_consent' %}" class="js-consent-form">
-												{% csrf_token %}
-												<input type="hidden" name="consent_type" value="privacy_policy">
-												<input type="hidden" name="accepted" value="1">
-												<button type="submit" class="lgpd-btn lgpd-btn--sm lgpd-btn--confirm">Aceitar consentimento</button>
-											</form>
-											{% endif %}
-										</div>
-									</div>
-								</li>
-								{% endwith %}
+                                {% with consent=consentimentos_atuais.privacy_policy %}
+                                <li class="consent-item" data-consent-item="privacy_policy">
+                                    <div class="consent-item__meta">
+                                        <span>Política de Privacidade</span>
+                                        <small data-consent-meta>
+                                            {% if consent %}
+                                                Versão {{ consent.document_version|default:"1.0" }} · {{ consent.timestamp|date:"d/m/Y H:i" }}
+                                            {% else %}
+                                                Sem registro
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    <div class="consent-item__actions consent-item__actions--stack">
+                                        {% if consent and consent.accepted %}
+                                            <span class="status-pill status-pill--completed" data-consent-status>Aceito</span>
+                                        {% else %}
+                                            <span class="status-pill status-pill--denied" data-consent-status>Não aceito</span>
+                                        {% endif %}
+                                        <div class="consent-buttons consent-buttons--single">
+                                            {% if consent and consent.accepted %}
+                                                <span class="lgpd-btn lgpd-btn--sm lgpd-btn--done" data-consent-accepted-badge>Aceito</span>
+                                            {% else %}
+                                            <form method="post" action="{% url 'lgpd_update_consent' %}" class="js-consent-form">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="consent_type" value="privacy_policy">
+                                                <input type="hidden" name="accepted" value="1">
+                                                <button type="submit" class="lgpd-btn lgpd-btn--sm lgpd-btn--confirm">Aceitar consentimento</button>
+                                            </form>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </li>
+                                {% endwith %}
 
-								{% with consent=consentimentos_atuais.cookies %}
-								<li class="consent-item consent-item--cookies" data-consent-item="cookies">
-									<div class="consent-item__meta">
-										<span>Cookies opcionais</span>
-										<small data-consent-meta>
-											{% if consent %}
-												Ultima escolha em {{ consent.timestamp|date:"d/m/Y H:i" }}
-											{% else %}
-												Sem registro
-											{% endif %}
-										</small>
-									</div>
-									<div class="consent-item__actions consent-item__actions--stack consent-item__actions--dual">
-										{% if consent and consent.accepted %}
-											<span class="status-pill status-pill--processing" data-consent-status>Aceito</span>
-										{% else %}
-											<span class="status-pill status-pill--pending" data-consent-status>Nao aceito</span>
-										{% endif %}
-											<div class="consent-buttons">
-											<form method="post" action="{% url 'lgpd_update_consent' %}" class="js-consent-form">
-												{% csrf_token %}
-												<input type="hidden" name="consent_type" value="cookies">
-												<input type="hidden" name="accepted" value="1">
-												<button type="submit" class="lgpd-btn lgpd-btn--sm lgpd-btn--accept" data-consent-accept-btn {% if consent and consent.accepted %}disabled{% endif %}>{% if consent and consent.accepted %}Aceito{% else %}Aceitar{% endif %}</button>
-											</form>
-											<form method="post" action="{% url 'lgpd_update_consent' %}" class="js-consent-form">
-												{% csrf_token %}
-												<input type="hidden" name="consent_type" value="cookies">
-												<input type="hidden" name="accepted" value="0">
-												<button type="submit" class="lgpd-btn lgpd-btn--sm lgpd-btn--decline">Recusar</button>
-											</form>
-											</div>
-									</div>
-								</li>
-								{% endwith %}
-							</ul>
-							{% else %}
-							<p class="mb-0">Historico de consentimentos indisponivel ate a aplicacao das migracoes.</p>
-							{% endif %}
-						</article>
-					</div>
+                                {% with consent=consentimentos_atuais.cookies %}
+                                <li class="consent-item consent-item--cookies" data-consent-item="cookies">
+                                    <div class="consent-item__meta">
+                                        <span>Cookies opcionais</span>
+                                        <small data-consent-meta>
+                                            {% if consent %}
+                                                Última escolha em {{ consent.timestamp|date:"d/m/Y H:i" }}
+                                            {% else %}
+                                                Sem registro
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    <div class="consent-item__actions consent-item__actions--stack consent-item__actions--dual">
+                                        {% if consent and consent.accepted %}
+                                            <span class="status-pill status-pill--processing" data-consent-status>Aceito</span>
+                                        {% else %}
+                                            <span class="status-pill status-pill--pending" data-consent-status>Não aceito</span>
+                                        {% endif %}
+                                        <div class="consent-buttons">
+                                            <form method="post" action="{% url 'lgpd_update_consent' %}" class="js-consent-form">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="consent_type" value="cookies">
+                                                <input type="hidden" name="accepted" value="1">
+                                                <button type="submit" class="lgpd-btn lgpd-btn--sm lgpd-btn--accept" data-consent-accept-btn {% if consent and consent.accepted %}disabled{% endif %}>{% if consent and consent.accepted %}Aceito{% else %}Aceitar{% endif %}</button>
+                                            </form>
+                                            <form method="post" action="{% url 'lgpd_update_consent' %}" class="js-consent-form">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="consent_type" value="cookies">
+                                                <input type="hidden" name="accepted" value="0">
+                                                <button type="submit" class="lgpd-btn lgpd-btn--sm lgpd-btn--decline">Recusar</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </li>
+                                {% endwith %}
+                            </ul>
+                            {% else %}
+                            <p class="mb-0">Histórico de consentimentos indisponível até a aplicação das migrações.</p>
+                            {% endif %}
+                        </article>
+                    </div>
 
-					{% if has_data_deletion_table or has_data_access_table %}
-					<article class="doc-card request-card request-card--history mt-3 request-history-unified">
-						<div class="request-history-unified__header">
-							<div>
-								<h3 class="mb-1">Historico das solicitacoes</h3>
-								<p class="doc-meta mb-0">Cada item mostra o tipo da solicitacao, para voce diferenciar acesso aos dados de exclusao da conta.</p>
-							</div>
-						</div>
+                    <article class="doc-card request-card request-card--danger mt-3">
+                        <h2>Solicitação de Exclusão da Conta</h2>
+                        <p class="doc-meta">Direito de eliminação e anonimização (art. 18, VI, LGPD). A confirmação é enviada por e-mail e possui janela de 48 horas para cancelamento.</p>
 
-						<div class="request-history-unified__sections">
-							{% if has_data_deletion_table %}
-							<section class="request-history-block request-history-block--deletion">
-								<div class="request-history-block__head">
-									<span class="request-history-badge request-history-badge--deletion">Exclusao da conta</span>
-									<span class="request-history-block__meta">48 horas para cancelamento</span>
-								</div>
-								<div id="deletion-history-table-wrap" class="table-responsive request-table-wrap {% if not data_deletion_requests %}d-none{% endif %}">
-									<table class="table request-table">
-										<thead>
-											<tr>
-												<th>Data</th>
-												<th>Status</th>
-												<th>Expira em</th>
-												<th>Acao</th>
-											</tr>
-										</thead>
-										<tbody id="deletion-history-body">
-											{% for item in data_deletion_requests %}
-											<tr id="deletion-row-{{ item.id }}">
-												<td>
-													<div class="request-table-type">Exclusao da conta</div>
-													{{ item.data_solicitacao|date:"d/m/Y H:i" }}
-												</td>
-												<td>
-													<span class="status-pill status-pill--{{ item.status }}">{{ item.get_status_display }}</span>
-												</td>
-												<td>{{ item.data_expiracao|date:"d/m/Y H:i" }}</td>
-												<td>
-													{% if item.status == 'pending' %}
-													<form method="post" action="{% url 'lgpd_cancel_account_deletion' item.id %}" class="d-inline js-deletion-cancel-form" data-request-id="{{ item.id }}">
-														{% csrf_token %}
-														<button type="submit" class="btn btn-sm btn-outline-light">Cancelar</button>
-													</form>
-													{% else %}
-													-
-													{% endif %}
-												</td>
-											</tr>
-											{% endfor %}
-										</tbody>
-									</table>
-								</div>
-								<p id="deletion-empty-state" class="mb-0 {% if data_deletion_requests %}d-none{% endif %}">Voce ainda nao realizou solicitacoes de exclusao.</p>
-							</section>
-							{% endif %}
+                        {% if has_data_deletion_table %}
+                        <form method="post" action="{% url 'lgpd_request_account_deletion' %}" class="js-account-deletion-form request-form">
+                            {% csrf_token %}
+                            <label class="request-label" for="id_motivo_exclusao">Motivo da solicitação (opcional)</label>
+                            <textarea
+                                id="id_motivo_exclusao"
+                                name="motivo"
+                                rows="3"
+                                class="lgpd-textarea"
+                                placeholder="Conte-nos brevemente o motivo (opcional)..."></textarea>
 
-							{% if has_data_access_table %}
-							<section class="request-history-block request-history-block--access">
-								<div class="request-history-block__head">
-									<span class="request-history-badge request-history-badge--access">Acesso aos dados</span>
-									<span class="request-history-block__meta">Exportacao do seu arquivo pessoal</span>
-								</div>
-								<div id="request-history-table-wrap" class="table-responsive request-table-wrap {% if not data_access_requests %}d-none{% endif %}">
-									<table class="table request-table">
-										<thead>
-											<tr>
-												<th>Data</th>
-												<th>Status</th>
-												<th>Processada em</th>
-												<th>Arquivo</th>
-											</tr>
-										</thead>
-										<tbody id="request-history-body">
-											{% for item in data_access_requests %}
-											<tr>
-												<td>
-													<div class="request-table-type">Acesso aos dados</div>
-													{{ item.data_solicitacao|date:"d/m/Y H:i" }}
-												</td>
-												<td>
-													<span class="status-pill status-pill--{{ item.status }}">{{ item.get_status_display }}</span>
-												</td>
-												<td>
-													{% if item.data_processamento %}
-														{{ item.data_processamento|date:"d/m/Y H:i" }}
-													{% else %}
-														-
-													{% endif %}
-												</td>
-												<td>
-													{% if item.arquivo_exportacao %}
-														<a href="{% url 'lgpd_download_data_export' item.id %}" class="btn btn-sm btn-outline-light" target="_blank" rel="noopener noreferrer">Baixar</a>
-													{% else %}
-														-
-													{% endif %}
-												</td>
-											</tr>
-											{% endfor %}
-										</tbody>
-									</table>
-								</div>
-								<p id="request-empty-state" class="mb-0 {% if data_access_requests %}d-none{% endif %}">Voce ainda nao realizou solicitacoes de acesso aos dados.</p>
-							</section>
-							{% endif %}
-						</div>
-					</article>
-					{% endif %}
-				</section>
-				{% endif %}
-			</div>
-		</main>
+                            <div class="request-actions mt-3">
+                                <button class="lgpd-btn lgpd-btn--sm lgpd-btn--danger" type="submit" {% if not can_request_data_deletion %}disabled{% endif %}>
+                                    Solicitar Exclusão
+                                </button>
+                                <span id="deletion-open-note" class="request-note {% if can_request_data_deletion %}d-none{% endif %}">Você já possui uma solicitação de exclusão pendente de confirmação.</span>
+                            </div>
+                            <div id="deletion-live-feedback" class="request-live-feedback d-none" role="status" aria-live="polite"></div>
+                        </form>
+                        {% else %}
+                        <p class="mb-0">Módulo de exclusão ainda não foi ativado no banco de dados. Rode as migrações para habilitar.</p>
+                        {% endif %}
+                    </article>
 
-		<aside class="privacidade-sidecard"><details class="workspace-disclosure" data-workspace-disclosure open><summary>Contato de privacidade <i class="bi bi-chevron-down" aria-hidden="true"></i></summary><div class="workspace-disclosure__body">
-			<h4>Contato de privacidade</h4>
-			<p>Para exercicio de direitos LGPD e duvidas sobre tratamento de dados:</p>
-			<a href="mailto:{{ support_email }}" class="support-mail">{{ support_email }}</a>
-			<div class="mt-3 d-flex flex-wrap gap-2">
-				<a href="{% url 'lgpd_hub' %}?tab=politica" class="lgpd-btn lgpd-btn--sm lgpd-btn--ghost">Politica</a>
-				<a href="{% url 'lgpd_hub' %}?tab=termos" class="lgpd-btn lgpd-btn--sm lgpd-btn--ghost">Termos</a>
-				{% if user.is_authenticated %}
-				<a href="{% url 'lgpd_hub' %}?tab=meus-dados" class="lgpd-btn lgpd-btn--sm lgpd-btn--ghost">Meus dados</a>
-				{% endif %}
-			</div>
-		</div></details></aside>
-	</div>
+                    {% if has_data_deletion_table or has_data_access_table %}
+                    <article class="doc-card request-card request-card--history mt-3 request-history-unified">
+                        <div class="request-history-unified__header">
+                            <div>
+                                <h3 class="mb-1">Histórico das solicitações</h3>
+                                <p class="doc-meta mb-0">Cada item mostra o tipo da solicitação, para você diferenciar acesso aos dados de exclusão da conta.</p>
+                            </div>
+                        </div>
+
+                        <div class="request-history-unified__sections">
+                            {% if has_data_deletion_table %}
+                            <section class="request-history-block request-history-block--deletion">
+                                <div class="request-history-block__head">
+                                    <span class="request-history-badge request-history-badge--deletion">Exclusão da conta</span>
+                                    <span class="request-history-block__meta">48 horas para cancelamento</span>
+                                </div>
+                                <div id="deletion-history-table-wrap" class="table-responsive request-table-wrap {% if not data_deletion_requests %}d-none{% endif %}">
+                                    <table class="table request-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Data</th>
+                                                <th>Status</th>
+                                                <th>Expira em</th>
+                                                <th>Ação</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="deletion-history-body">
+                                            {% for item in data_deletion_requests %}
+                                            <tr id="deletion-row-{{ item.id }}">
+                                                <td>
+                                                    <div class="request-table-type">Exclusão da conta</div>
+                                                    {{ item.data_solicitacao|date:"d/m/Y H:i" }}
+                                                </td>
+                                                <td>
+                                                    <span class="status-pill status-pill--{{ item.status }}">{{ item.get_status_display }}</span>
+                                                </td>
+                                                <td>{{ item.data_expiracao|date:"d/m/Y H:i" }}</td>
+                                                <td>
+                                                    {% if item.status == 'pending' %}
+                                                    <form method="post" action="{% url 'lgpd_cancel_account_deletion' item.id %}" class="d-inline js-deletion-cancel-form" data-request-id="{{ item.id }}">
+                                                        {% csrf_token %}
+                                                        <button type="submit" class="btn btn-sm btn-outline-light">Cancelar</button>
+                                                    </form>
+                                                    {% else %}
+                                                    -
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <p id="deletion-empty-state" class="mb-0 {% if data_deletion_requests %}d-none{% endif %}">Você ainda não realizou solicitações de exclusão.</p>
+                            </section>
+                            {% endif %}
+
+                            {% if has_data_access_table %}
+                            <section class="request-history-block request-history-block--access">
+                                <div class="request-history-block__head">
+                                    <span class="request-history-badge request-history-badge--access">Acesso aos dados</span>
+                                    <span class="request-history-block__meta">Exportação do seu arquivo pessoal</span>
+                                </div>
+                                <div id="request-history-table-wrap" class="table-responsive request-table-wrap {% if not data_access_requests %}d-none{% endif %}">
+                                    <table class="table request-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Data</th>
+                                                <th>Status</th>
+                                                <th>Processada em</th>
+                                                <th>Arquivo</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="request-history-body">
+                                            {% for item in data_access_requests %}
+                                            <tr>
+                                                <td>
+                                                    <div class="request-table-type">Acesso aos dados</div>
+                                                    {{ item.data_solicitacao|date:"d/m/Y H:i" }}
+                                                </td>
+                                                <td>
+                                                    <span class="status-pill status-pill--{{ item.status }}">{{ item.get_status_display }}</span>
+                                                </td>
+                                                <td>
+                                                    {% if item.data_processamento %}
+                                                        {{ item.data_processamento|date:"d/m/Y H:i" }}
+                                                    {% else %}
+                                                        -
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if item.arquivo_exportacao %}
+                                                        <a href="{% url 'lgpd_download_data_export' item.id %}" class="btn btn-sm btn-outline-light" target="_blank" rel="noopener noreferrer">Baixar</a>
+                                                    {% else %}
+                                                        -
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <p id="request-empty-state" class="mb-0 {% if data_access_requests %}d-none{% endif %}">Você ainda não realizou solicitações de acesso aos dados.</p>
+                            </section>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% endif %}
+                </section>
+                {% endif %}
+            </div>
+        </main>
+
+        <aside class="privacidade-sidecard">
+            <details class="workspace-disclosure" data-workspace-disclosure open>
+                <summary>Contato de privacidade <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                <div class="workspace-disclosure__body">
+                    <h4>Contato de privacidade</h4>
+                    <p>Para exercício de direitos LGPD e dúvidas sobre tratamento de dados:</p>
+                    <a href="mailto:{{ support_email }}" class="support-mail">{{ support_email }}</a>
+                    <div class="mt-3 d-flex flex-wrap gap-2">
+                        <a href="{% url 'lgpd_hub' %}?tab=politica" class="lgpd-btn lgpd-btn--sm lgpd-btn--ghost">Política</a>
+                        <a href="{% url 'lgpd_hub' %}?tab=termos" class="lgpd-btn lgpd-btn--sm lgpd-btn--ghost">Termos</a>
+                        {% if user.is_authenticated %}
+                        <a href="{% url 'lgpd_hub' %}?tab=meus-dados" class="lgpd-btn lgpd-btn--sm lgpd-btn--ghost">Meus dados</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </details>
+        </aside>
+    </div>
 </div>
-
-<script src="{% static 'js/pages/lgpd-centro-privacidade.js' %}"></script>
 {% endblock %}
 
+{% block extra_js %}
+<script src="{% static 'js/pages/lgpd-centro-privacidade.js' %}"></script>
+{% endblock %}

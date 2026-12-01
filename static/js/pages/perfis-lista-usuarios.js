@@ -1,73 +1,100 @@
 document.addEventListener("DOMContentLoaded", () => {
+  function resolveCsrfToken() {
+    if (typeof window.getCookie === "function") {
+      const fromCookie = window.getCookie("csrftoken");
+      if (fromCookie) return fromCookie;
+    }
+    const input = document.querySelector('[name="csrfmiddlewaretoken"]');
+    return input ? input.value : "";
+  }
+
   function swapToFriendsBadge(container) {
-    const actions = container.querySelector('.d-flex.gap-2');
+    const actions = container.querySelector(".d-flex.gap-2");
     if (!actions) return;
     actions.innerHTML = '<span class="badge bg-success p-2">Amigos</span>';
   }
 
-  function swapToPendingButton(container, userId) {
-    const actions = container.querySelector('.d-flex.gap-2');
-    if (!actions) return;
-    actions.innerHTML = `<button class="btn btn-sm btn-secondary" disabled data-userid="${userId}">Pedido Enviado</button>`;
+  function swapToAddFriendButton(container, userId) {
+    const actions = container.querySelector(".d-flex.gap-2");
+    const safeId = Number.parseInt(userId || container.dataset.userId, 10);
+    if (!actions || !Number.isFinite(safeId) || safeId <= 0) return;
+
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = `/perfis/solicitacao/enviar/${safeId}/`;
+
+    const csrfInput = document.createElement("input");
+    csrfInput.type = "hidden";
+    csrfInput.name = "csrfmiddlewaretoken";
+    csrfInput.value = resolveCsrfToken();
+
+    const submitBtn = document.createElement("button");
+    submitBtn.type = "submit";
+    submitBtn.className = "btn btn-sm btn-outline-primary btn-pedido";
+    submitBtn.textContent = "Adicionar amigo";
+
+    form.appendChild(csrfInput);
+    form.appendChild(submitBtn);
+    actions.replaceChildren(form);
   }
 
-  // Verifica se o WebSocket global existe
-  if (!window.notificationSocket) {
-    console.warn("🔌 WebSocket ainda não iniciado, aguardando...");
-    return;
-  }
+  function handleNotificationPayload(data) {
+    if (!data || typeof data !== "object") return;
 
-  console.log("🎯 Monitorando notificações em tempo real na lista de usuários...");
+    const titulo = String(data.titulo || "").toLowerCase();
+    const msg = String(data.mensagem || "").toLowerCase();
 
-  // Intercepta mensagens recebidas do socket
-  const originalHandler = window.notificationSocket.onmessage;
-  window.notificationSocket.onmessage = function(e) {
-    if (originalHandler) originalHandler.call(this, e); // mantém notificações visuais
+    const isAccepted =
+      titulo.includes("amizade aceita") ||
+      msg.includes("aceitou sua solicitação de amizade") ||
+      msg.includes("aceitou sua solicitacao de amizade");
 
-    let data;
-    try {
-      data = JSON.parse(e.data);
-    } catch {
-      console.error("❌ JSON inválido:", e.data);
-      return;
-    }
-
-    const titulo = (data.titulo || "").toLowerCase();
-    const msg = (data.mensagem || "").toLowerCase();
-
-    // --- 🟢 CASO 1: amizade aceita → atualizar botão
-    if (titulo.includes("amizade aceita") && data.solicitante_username) {
-      const username = data.solicitante_username;
-      const userCards = document.querySelectorAll('.list-group-item.card-usuario');
-      userCards.forEach((container) => {
-        const profileTrigger = container.querySelector('h5 [data-profile-modal]');
-        if (!profileTrigger) return;
-        const cardUsername = (profileTrigger.textContent || '').trim();
-        if (cardUsername === username) {
-          swapToFriendsBadge(container);
-          console.log(`✅ Atualizado para 'Amigos' com ${username}`);
-        }
-      });
-    }
-
-
-    // --- 🔴 CASO 2: pedido recusado → voltar botão para "Adicionar Amigo"
-    if (titulo.includes("pedido de amizade recusado")) {
-      const usernameMatch = msg.match(/([a-zA-Z0-9_]+)/);
-      if (usernameMatch) {
-        const username = usernameMatch[1];
-        const botoes = document.querySelectorAll(".list-group-item .btn.btn-secondary[disabled]");
-        botoes.forEach(btn => {
-          const container = btn.closest(".list-group-item");
-          if (!container) return;
-          const profileTrigger = container.querySelector('h5 [data-profile-modal]');
-          const cardUsername = (profileTrigger?.textContent || '').trim();
+    if (isAccepted) {
+      const username = String(data.solicitante_username || data.remetente || "").trim();
+      if (username) {
+        const userCards = document.querySelectorAll(".list-group-item.card-usuario");
+        userCards.forEach((container) => {
+          const profileTrigger = container.querySelector("h5 [data-profile-modal]");
+          if (!profileTrigger) return;
+          const cardUsername = (profileTrigger.textContent || "").trim();
           if (cardUsername === username) {
-            swapToPendingButton(container, btn.dataset.userid || '');
-            console.log(`↩️ Pedido recusado — botão restaurado para ${username}`);
+            swapToFriendsBadge(container);
           }
         });
       }
+      return;
     }
-  };
+
+    const isRejected =
+      titulo.includes("pedido de amizade recusado") ||
+      msg.includes("recusou sua solicitação de amizade") ||
+      msg.includes("recusou sua solicitacao de amizade") ||
+      msg.includes("recusou seu pedido de amizade") ||
+      (msg.includes("pedido de") && msg.includes("recusado"));
+
+    if (isRejected) {
+      let username = String(data.receptor_username || data.remetente || "").trim();
+      if (!username || username.toLowerCase() === "sistema") {
+        const usernameMatch = String(data.mensagem || "").match(/([a-zA-Z0-9_]+)/);
+        username = usernameMatch ? usernameMatch[1] : "";
+      }
+      if (!username) return;
+
+      const botoes = document.querySelectorAll(".list-group-item .btn.btn-secondary[disabled]");
+      botoes.forEach((btn) => {
+        const container = btn.closest(".list-group-item");
+        if (!container) return;
+        const profileTrigger = container.querySelector("h5 [data-profile-modal]");
+        const cardUsername = (profileTrigger ? profileTrigger.textContent : "").trim();
+        if (cardUsername === username) {
+          swapToAddFriendButton(container, btn.dataset.userid || container.dataset.userId || "");
+        }
+      });
+    }
+  }
+
+  document.addEventListener("esportefy:notification", (e) => {
+    const payload = e && e.detail ? e.detail : null;
+    handleNotificationPayload(payload);
+  });
 });

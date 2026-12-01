@@ -540,7 +540,7 @@
             margin-bottom: 2px;
         }
 
-        @media (max-width: 992px) {
+        @media (max-width: 991.98px) {
             body:has(#mobileBottomNav) .navbar-toggler {
                 display: none !important;
             }
@@ -599,7 +599,7 @@
             }
 
             body:has(#mobileBottomNav) {
-                padding-bottom: 72px;
+                padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
             }
         }
 

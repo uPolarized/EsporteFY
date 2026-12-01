@@ -1,22 +1,24 @@
-from django.db.models.signals import m2m_changed, post_save
-from django.dispatch import receiver
+import logging
+
+import requests
+from allauth.socialaccount.models import SocialAccount
+from allauth.socialaccount.signals import social_account_added
 from django.contrib.auth.models import User
 from django.contrib.auth.signals import user_logged_in
 from django.contrib.sessions.models import Session
-from django.utils import timezone
-from .models import AccountLoginEvent, Perfil, UserPrivacySettings
-from social.models import Atividade
-from app.redis_utils import publish_to_redis
-import logging
-import requests
 from django.core.files.base import ContentFile
-from allauth.socialaccount.signals import social_account_added
-from allauth.socialaccount.models import SocialAccount
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+from django.utils import timezone
+
+from app.redis_utils import publish_to_redis
 from app.utils import get_client_ip
+from esportefy.context_processors import build_ws_session_fingerprint
+
+from .models import AccountLoginEvent, Perfil, UserPrivacySettings
 
 logger = logging.getLogger(__name__)
 
-# Foto do Google: limite de tamanho (a resposta nao era limitada).
 MAX_FOTO_REMOTA_BYTES = 5 * 1024 * 1024
 
 
@@ -56,13 +58,11 @@ def _build_login_greeting_popup(username):
 
 @receiver(user_logged_in)
 def registrar_evento_login(sender, request, user, **kwargs):
-    # IP validado: um X-Forwarded-For invalido quebrava o login com erro de banco.
     ip = get_client_ip(request)
-    user_agent = (request.META.get('HTTP_USER_AGENT') or '')[:255]
+    user_agent = (request.META.get('HTTP_USER_AGENT') or '')[:255] if request else ''
 
     login_method = AccountLoginEvent.LOGIN_METHOD_PASSWORD
     if user.socialaccount_set.exists():
-        # Heurística: para ambiente allauth/social, registra como social se usuário possui conta social vinculada.
         login_method = AccountLoginEvent.LOGIN_METHOD_SOCIAL
 
     AccountLoginEvent.objects.create(
@@ -72,7 +72,8 @@ def registrar_evento_login(sender, request, user, **kwargs):
         login_method=login_method,
     )
 
-    request.session['login_greeting_popup'] = _build_login_greeting_popup(user.username)
+    if request is not None and hasattr(request, 'session'):
+        request.session['login_greeting_popup'] = _build_login_greeting_popup(user.username)
 
 
 @receiver(user_logged_in)
@@ -80,9 +81,32 @@ def garantir_privacidade_ao_logar(sender, request, user, **kwargs):
     UserPrivacySettings.objects.get_or_create(user=user)
 
 
+@receiver(user_logged_in)
+def iniciar_two_factor_login(sender, request, user, **kwargs):
+    """Ativa desafio 2FA no login real quando two_factor_email_enabled=True."""
+    if request is None or not hasattr(request, 'session'):
+        return
+
+    # client.force_login() nos testes utiliza HttpRequest() sintético sem path.
+    if not getattr(request, 'path', ''):
+        return
+
+    privacy = getattr(user, 'privacy_settings', None)
+    if not getattr(privacy, 'two_factor_email_enabled', False):
+        return
+
+    from app.views import issue_login_two_factor_code
+
+    request.session['2fa_login_pending'] = True
+    try:
+        issue_login_two_factor_code(request, user)
+    except Exception:
+        logger.exception('Falha ao enviar código 2FA no login do usuário %s', user.pk)
+
+
 @receiver(post_save, sender=User)
 def garantir_privacidade_ao_criar_usuario(sender, instance, created, **kwargs):
-    if created:
+    if created and not kwargs.get('raw'):
         UserPrivacySettings.objects.get_or_create(user=instance)
 
 
@@ -106,12 +130,10 @@ def _baixar_imagem_remota(url, max_bytes=MAX_FOTO_REMOTA_BYTES):
 
 @receiver(social_account_added)
 def puxar_foto_google(request, sociallogin, **kwargs):
-    # Verifica se o login foi feito pelo Google (verifica se "google" está no nome)
     if 'google' not in sociallogin.account.provider:
         return
 
     user = sociallogin.user
-    # A URL da foto de perfil fica na chave 'picture' do json do Google
     picture_url = sociallogin.account.extra_data.get('picture')
     if not picture_url:
         return
@@ -119,45 +141,34 @@ def puxar_foto_google(request, sociallogin, **kwargs):
     try:
         conteudo = _baixar_imagem_remota(picture_url)
         if conteudo:
-            # Busca o perfil do usuário (ou cria se por acaso não existir ainda)
             perfil, _ = Perfil.objects.get_or_create(user=user)
             perfil.foto.save(f"google_avatar_{user.username}.jpg", ContentFile(conteudo), save=True)
     except Exception:
-        # Se der erro no download, mantém a foto padrão
         logger.warning('Não foi possível baixar a foto do Google', exc_info=True)
 
 
 @receiver(user_logged_in)
 def verificar_foto_google_login(sender, request, user, **kwargs):
-    """
-    Para usuários JÁ CADASTRADOS (legado): verifica no login se a foto ainda é a padrão.
-    Se for, e o usuário tiver Google vinculado, tenta puxar a foto.
-    """
-    # Garante que tem perfil
     if not hasattr(user, 'perfil'):
         return
 
-    # Verifica o nome atual da foto no banco
     foto_nome = user.perfil.foto.name if user.perfil.foto else ""
 
-    # Se a foto já foi personalizada (não tem "default" no nome) E o arquivo ainda existe, não faz nada.
-    # Em hospedagem com disco efêmero (Render) o arquivo some a cada deploy, mas o nome fica no banco.
     if foto_nome and "default" not in foto_nome:
         try:
             if user.perfil.foto.storage.exists(foto_nome):
                 return
         except Exception:
+            logger.debug('Falha ao checar existência da foto de perfil %s', foto_nome, exc_info=True)
             return
 
     try:
-        # Busca se existe alguma conta social vinculada que contenha "google" no nome (case insensitive)
         contas_sociais = SocialAccount.objects.filter(user=user)
         google_account = next((acc for acc in contas_sociais if 'google' in acc.provider.lower()), None)
 
         if not google_account:
             return
 
-        # Tenta pegar a URL da foto (prioriza 'picture', fallback para 'avatar_url')
         picture_url = google_account.extra_data.get('picture') or google_account.extra_data.get('avatar_url')
 
         conteudo = _baixar_imagem_remota(picture_url)
@@ -169,29 +180,38 @@ def verificar_foto_google_login(sender, request, user, **kwargs):
 
 @receiver(user_logged_in)
 def clear_other_sessions(sender, request, user, **kwargs):
-    """
-    Prevents multiple concurrent sessions for the same user.
-    When a user logs in, any other active sessions for that user will be deleted.
-    """
-    current_key = request.session.session_key
-    
-    # Iterate all active sessions
+    """Encerra outras sessões ativas do mesmo usuário usando fingerprint HMAC (sem expor session_key)."""
+    current_key = None
+    if request is not None and hasattr(request, 'session'):
+        current_key = request.session.session_key
+        if not current_key:
+            try:
+                request.session.save()
+                current_key = request.session.session_key
+            except Exception:
+                logger.debug('Não foi possível persistir chave da sessão atual', exc_info=True)
+
+    exclude_fingerprint = build_ws_session_fingerprint(current_key)
+
     for db_session in Session.objects.filter(expire_date__gte=timezone.now()):
         if current_key and db_session.session_key == current_key:
             continue
-        
+
         try:
             data = db_session.get_decoded()
         except Exception:
+            logger.debug('Sessão corrompida ignorada ao limpar sessões concorrentes', exc_info=True)
             continue
-            
+
         if str(data.get('_auth_user_id')) == str(user.id):
-            # Force immediate logout on old browser tabs/sessions via websocket channel.
-            publish_to_redis(
-                f"notifications_session_{db_session.session_key}",
-                {
-                    "type": "force_logout",
-                    "mensagem": "Sua conta foi acessada em outro dispositivo.",
-                },
-            )
+            old_fingerprint = build_ws_session_fingerprint(db_session.session_key)
+            if old_fingerprint:
+                publish_to_redis(
+                    f"notifications_session_{old_fingerprint}",
+                    {
+                        "type": "force_logout",
+                        "mensagem": "Sua conta foi acessada em outro dispositivo.",
+                        "exclude_session": exclude_fingerprint,
+                    },
+                )
             db_session.delete()

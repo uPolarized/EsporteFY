@@ -24,7 +24,7 @@
                     {% csrf_token %}
                     
                     <!-- Textarea -->
-                    <textarea id="postConteudo" class="form-control composer-textarea" placeholder="O que está acontecendo?" rows="2" maxlength="500"></textarea>
+                    <textarea id="postConteudo" class="form-control composer-textarea" placeholder="O que está acontecendo?" aria-label="O que está acontecendo?" rows="2" maxlength="500"></textarea>
                     
                     <p id="composerValidationMessage" class="composer-validation" role="alert" hidden></p>
                     <!-- Character Counter -->
@@ -48,8 +48,8 @@
                     <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
                         <!-- Action Buttons -->
                         <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-dark border-secondary" onclick="document.getElementById('postImagem').click()" title="Adicionar imagem">
-                                <i class="bi bi-image text-white"></i>
+                            <button type="button" class="btn btn-dark border-secondary" onclick="document.getElementById('postImagem').click()" title="Adicionar imagem" aria-label="Adicionar imagem">
+                                <i class="bi bi-image text-white" aria-hidden="true"></i>
                             </button>
                             <input 
                                 type="file" 
@@ -59,8 +59,8 @@
                                 onchange="previewImage(this)"
                                 style="display: none;">
 
-                            <button type="button" class="btn btn-dark border-secondary" onclick="PostsManager.abrirGifModal('composer')" title="Adicionar GIF">
-                                <i class="bi bi-filetype-gif text-white"></i>
+                            <button type="button" class="btn btn-dark border-secondary" onclick="PostsManager.abrirGifModal('composer')" title="Adicionar GIF" aria-label="Adicionar GIF">
+                                <i class="bi bi-filetype-gif text-white" aria-hidden="true"></i>
                             </button>
 
                             <input type="hidden" id="composerVisibilidade" name="visibilidade" value="publico">
@@ -108,5 +108,3 @@
 </div>
 
 <script src="{% static 'js/pages/social-post-composer.js' %}"></script>
-
-

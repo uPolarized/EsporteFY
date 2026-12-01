@@ -1,7 +1,8 @@
-from django import template
-from django.conf import settings
 import os
 import time
+
+from django import template
+from django.conf import settings
 
 register = template.Library()
 
@@ -10,26 +11,30 @@ _ASSET_DIRS = ('css', 'js')
 
 
 def _latest_static_mtime():
-    base = settings.STATICFILES_DIRS[0] if settings.STATICFILES_DIRS else settings.STATIC_ROOT
+    bases = list(getattr(settings, 'STATICFILES_DIRS', None) or [settings.STATIC_ROOT])
+    app_static = settings.BASE_DIR / 'app' / 'static'
+    if app_static not in bases:
+        bases.append(app_static)
+
     latest = 0
-    for sub in _ASSET_DIRS:
-        for root, _dirs, files in os.walk(os.path.join(str(base), sub)):
-            for name in files:
-                try:
-                    latest = max(latest, int(os.stat(os.path.join(root, name)).st_mtime))
-                except OSError:
-                    continue
+    for base in bases:
+        for sub in _ASSET_DIRS:
+            target_dir = os.path.join(str(base), sub)
+            if not os.path.isdir(target_dir):
+                continue
+            for root, _dirs, files in os.walk(target_dir):
+                for name in files:
+                    try:
+                        latest = max(latest, int(os.stat(os.path.join(root, name)).st_mtime))
+                    except OSError:
+                        continue
     return latest
 
 
 @register.simple_tag
 def asset_version():
     """
-    Versao dos arquivos CSS/JS = data da ultima alteracao deles.
-
-    O valor so muda quando um arquivo muda, entao o navegador (principalmente no celular)
-    reaproveita o cache entre as paginas. Em desenvolvimento a checagem se repete a cada
-    poucos segundos; em producao, a cada 5 minutos.
+    Versão dos arquivos CSS/JS = data da última alteração deles.
     """
     now = time.time()
     ttl = 3 if settings.DEBUG else 300
@@ -38,9 +43,10 @@ def asset_version():
         _ASSET_VERSION['checked_at'] = now
     return _ASSET_VERSION['value']
 
+
 @register.filter
 def filename(value):
-    """Retorna apenas o nome do arquivo de um caminho completo"""
+    """Retorna apenas o nome do arquivo de um caminho completo."""
     if value:
         return os.path.basename(str(value))
     return ''
@@ -48,11 +54,7 @@ def filename(value):
 
 @register.filter
 def media_bust(url):
-    """Adiciona query param de versão para evitar cache agressivo em mídias (ex.: GIF animado).
-
-    A versão muda a cada 5 minutos (e não a cada segundo, que obrigava o navegador a
-    baixar todas as fotos de novo em cada página).
-    """
+    """Adiciona query param de versão em blocos de 5 minutos para mídias."""
     if not url:
         return ''
     sep = '&' if '?' in str(url) else '?'

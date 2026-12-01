@@ -38,7 +38,7 @@ def enviar_notificacao_nova_mensagem(sender, instance, created, **kwargs):
                 try:
                     foto_url = remetente.perfil.foto.url
                 except ValueError:
-                    pass
+                    logger.debug("Foto de perfil indisponível para %s", remetente.username, exc_info=True)
 
             # Monta o payload da notificação
             data = {

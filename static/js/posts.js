@@ -15,6 +15,9 @@ const PostsManager = {
      * Inicializar o sistema de posts
      */
     init() {
+        if (!document.getElementById('postsList') && !document.getElementById('postComposerForm')) {
+            return;
+        }
         this.determinarFiltro();
         this.carregarPosts();
         this.setupEventListeners();
@@ -233,17 +236,17 @@ const PostsManager = {
             const visibilityLabel = post.visibilidade === 'amigos' ? 'Tornar público' : 'Somente amigos';
             menuHtml = `
                 <div class="post-menu">
-                    <button class="post-menu-btn" onclick="PostsManager.toggleMenu(${post.id})">
+                    <button type="button" class="post-menu-btn" onclick="PostsManager.toggleMenu(${post.id})">
                         <i class="bi bi-three-dots"></i>
                     </button>
                     <div class="post-menu-dropdown" id="menu-${post.id}">
-                        <button class="post-menu-item" onclick="PostsManager.toggleFixarPost(${post.id})">
+                        <button type="button" class="post-menu-item" onclick="PostsManager.toggleFixarPost(${post.id})">
                             <i class="bi ${post.fixado ? 'bi-pin-angle-fill' : 'bi-pin-angle'}"></i> ${post.fixado ? 'Desafixar post' : 'Fixar post'}
                         </button>
-                        <button class="post-menu-item" onclick="PostsManager.atualizarVisibilidade(${post.id}, '${nextVisibility}')">
+                        <button type="button" class="post-menu-item" onclick="PostsManager.atualizarVisibilidade(${post.id}, '${nextVisibility}')">
                             <i class="bi ${post.visibilidade === 'amigos' ? 'bi-globe' : 'bi-people'}"></i> ${visibilityLabel}
                         </button>
-                        <button class="post-menu-item delete" onclick="PostsManager.deletarPost(${post.id})">
+                        <button type="button" class="post-menu-item delete" onclick="PostsManager.deletarPost(${post.id})">
                             <i class="bi bi-trash"></i> Deletar
                         </button>
                     </div>
@@ -269,11 +272,11 @@ const PostsManager = {
             ${gifHtml}
             
             <div class="post-actions">
-                <button class="post-action-btn" onclick="PostsManager.toggleReplyForm(${post.id})" title="Responder">
+                <button type="button" class="post-action-btn" onclick="PostsManager.toggleReplyForm(${post.id})" title="Responder">
                     <i class="bi bi-chat"></i>
                     <span>${post.comentarios_count}</span>
                 </button>
-                <button class="post-action-btn like-btn" onclick="PostsManager.toggleLike(${post.id}, this)" title="Curtir">
+                <button type="button" class="post-action-btn like-btn" onclick="PostsManager.toggleLike(${post.id}, this)" title="Curtir">
                     <i class="bi ${post.usuario_like ? 'bi-heart-fill active' : 'bi-heart'}"></i>
                     <span>${post.likes_count}</span>
                 </button>
@@ -295,14 +298,14 @@ const PostsManager = {
                               </div>
                               <div class="comment-actions">
                                   <span>${this.formatarData(comment.criado_em)}</span>
-                                  <button class="comment-delete-btn" onclick="PostsManager.responderComentario(${post.id}, '${this.escapeJsString(comment.autor.username || 'usuario')}')">Responder</button>
-                                  <button class="comment-delete-btn" onclick="PostsManager.toggleLikeComentario(${comment.id}, this)">
+                                  <button type="button" class="comment-delete-btn" onclick="PostsManager.responderComentario(${post.id}, '${this.escapeJsString(comment.autor.username || 'usuario')}')">Responder</button>
+                                  <button type="button" class="comment-delete-btn" onclick="PostsManager.toggleLikeComentario(${comment.id}, this)">
                                       <i class="bi ${comment.usuario_like ? 'bi-heart-fill' : 'bi-heart'}" style="${comment.usuario_like ? 'color: var(--x-pink);' : ''}"></i> <span>${comment.likes_count || 0}</span>
                                   </button>
-                                  ${post.pode_deletar ? `<button class="comment-delete-btn" onclick="PostsManager.toggleFixarComentario(${comment.id})" title="${comment.fixado ? 'Desafixar' : 'Fixar'}">
+                                  ${post.pode_deletar ? `<button type="button" class="comment-delete-btn" onclick="PostsManager.toggleFixarComentario(${comment.id})" title="${comment.fixado ? 'Desafixar' : 'Fixar'}">
                                       <i class="bi ${comment.fixado ? 'bi-pin-fill' : 'bi-pin'}" style="${comment.fixado ? 'color: #ff6b6b;' : ''}"></i>
                                   </button>` : ''}
-                                  ${comment.pode_deletar ? `<button class="comment-delete-btn" onclick="PostsManager.deletarComentario(${comment.id})">Deletar</button>` : ''}
+                                  ${comment.pode_deletar ? `<button type="button" class="comment-delete-btn" onclick="PostsManager.deletarComentario(${comment.id})">Deletar</button>` : ''}
                               </div>
                           </div>
                       </div>
@@ -311,12 +314,12 @@ const PostsManager = {
 
               <div class="reply-container" id="replyForm-${post.id}" style="display: none; flex-direction: column;">
                   <div class="reply-form">
-                      <label for="replyImage-${post.id}" style="cursor: pointer; padding: 0 5px; margin: 0; display: flex; align-items: center; color: var(--text-muted); title: 'Enviar imagem';">
+                      <label for="replyImage-${post.id}" style="cursor: pointer; padding: 0 5px; margin: 0; display: flex; align-items: center; color: var(--text-muted);" title="Enviar imagem">
                           <i class="bi bi-image" style="font-size: 1.2rem;"></i>
                       </label>
                       <input type="file" id="replyImage-${post.id}" accept="image/*" style="display: none;" onchange="PostsManager.previewComentarioImagem(${post.id})">
                       
-                      <button onclick="PostsManager.abrirGifModal(${post.id})" style="cursor: pointer; padding: 0 5px; margin: 0; background: none; border: none; display: flex; align-items: center; color: var(--text-muted); font-size: 1.2rem;" title="Enviar GIF">
+                      <button type="button" onclick="PostsManager.abrirGifModal(${post.id})" style="cursor: pointer; padding: 0 5px; margin: 0; background: none; border: none; display: flex; align-items: center; color: var(--text-muted); font-size: 1.2rem;" title="Enviar GIF">
                           <i class="bi bi-filetype-gif"></i>
                       </button>
                       
@@ -328,20 +331,20 @@ const PostsManager = {
                       
                       <input type="hidden" id="replyGifUrl-${post.id}" value="">
                       
-                      <button onclick="PostsManager.enviarComentario(${post.id})" style="min-width: 40px;">
+                      <button type="button" onclick="PostsManager.enviarComentario(${post.id})" style="min-width: 40px;">
                           <i class="bi bi-send"></i>
                       </button>
                   </div>
                   <div id="replyImagePreviewBox-${post.id}" style="display:none; padding: 10px; padding-left: 50px;">
                       <div style="position: relative; display: inline-block;">
                           <img id="replyImagePreview-${post.id}" src="" style="max-width: 150px; border-radius: 8px; border: 1px solid var(--border-color);">
-                          <button style="position: absolute; top: 5px; right: 5px; background: rgba(0,0,0,0.5); color: white; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center;" onclick="PostsManager.removerImagemComentario(${post.id})"><i class="bi bi-x"></i></button>
+                          <button type="button" style="position: absolute; top: 5px; right: 5px; background: rgba(0,0,0,0.5); color: white; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center;" onclick="PostsManager.removerImagemComentario(${post.id})"><i class="bi bi-x"></i></button>
                       </div>
                   </div>
                   <div id="replyGifPreviewBox-${post.id}" style="display:none; padding: 10px; padding-left: 50px;">
                       <div style="position: relative; display: inline-block;">
                           <img id="replyGifPreview-${post.id}" src="" style="max-width: 150px; border-radius: 8px; border: 1px solid var(--border-color);">
-                          <button style="position: absolute; top: 5px; right: 5px; background: rgba(0,0,0,0.5); color: white; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center;" onclick="PostsManager.removerGifComentario(${post.id})"><i class="bi bi-x"></i></button>
+                          <button type="button" style="position: absolute; top: 5px; right: 5px; background: rgba(0,0,0,0.5); color: white; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center;" onclick="PostsManager.removerGifComentario(${post.id})"><i class="bi bi-x"></i></button>
                       </div>
                   </div>
         `;
@@ -687,14 +690,14 @@ const PostsManager = {
                     </div>
                     <div class="comment-actions">
                         <span>${this.formatarData(comment.criado_em)}</span>
-                        <button class="comment-delete-btn" onclick="PostsManager.responderComentario(${postId}, '${this.escapeJsString(comment.autor?.username || 'usuario')}')">Responder</button>
-                        <button class="comment-delete-btn" onclick="PostsManager.toggleLikeComentario(${comment.id}, this)">
+                        <button type="button" class="comment-delete-btn" onclick="PostsManager.responderComentario(${postId}, '${this.escapeJsString(comment.autor?.username || 'usuario')}')">Responder</button>
+                        <button type="button" class="comment-delete-btn" onclick="PostsManager.toggleLikeComentario(${comment.id}, this)">
                             <i class="bi ${comment.usuario_like ? 'bi-heart-fill' : 'bi-heart'}" style="${comment.usuario_like ? 'color: var(--x-pink);' : ''}"></i> <span>${comment.likes_count || 0}</span>
                         </button>
-                        ${isPostOwner ? `<button class="comment-delete-btn" onclick="PostsManager.toggleFixarComentario(${comment.id})" title="${comment.fixado ? 'Desafixar' : 'Fixar'}">
+                        ${isPostOwner ? `<button type="button" class="comment-delete-btn" onclick="PostsManager.toggleFixarComentario(${comment.id})" title="${comment.fixado ? 'Desafixar' : 'Fixar'}">
                             <i class="bi ${comment.fixado ? 'bi-pin-fill' : 'bi-pin'}" style="${comment.fixado ? 'color: #ff6b6b;' : ''}"></i>
                         </button>` : ''}
-                        ${comment.pode_deletar ? `<button class="comment-delete-btn" onclick="PostsManager.deletarComentario(${comment.id})">Deletar</button>` : ''}
+                        ${comment.pode_deletar ? `<button type="button" class="comment-delete-btn" onclick="PostsManager.deletarComentario(${comment.id})">Deletar</button>` : ''}
                     </div>
                 </div>
             </div>

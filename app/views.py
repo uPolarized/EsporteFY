@@ -1,43 +1,35 @@
-from django.shortcuts import get_object_or_404, redirect, render
+import hashlib
+import hmac
+import json
+import logging
+import secrets
+import uuid
+from datetime import timedelta
+
+from allauth.account.models import EmailAddress
+from allauth.account.views import ConfirmEmailView
+from allauth.socialaccount.models import SocialAccount
+from allauth.socialaccount.views import ConnectionsView
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import logout
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.contenttypes.models import ContentType
+from django.contrib.sessions.models import Session
+from django.core.files.base import ContentFile
+from django.core.mail import EmailMultiAlternatives, send_mail
+from django.db import transaction
+from django.db.models import Q
 from django.http import FileResponse, Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.auth import logout
-from django.contrib.sessions.models import Session
-from django.utils import timezone
-from django.utils.dateparse import parse_datetime
-from django.utils.dateparse import parse_date, parse_time
-from django.db.models import Prefetch, Q
-from django.db import connection
-from django.urls import reverse
-from datetime import timedelta
-from django.conf import settings
-from django.core.files.base import ContentFile
-from django.core.mail import EmailMultiAlternatives
-from django.core.mail import send_mail
-from django.template.loader import render_to_string
-from django.core.cache import cache # ✅ OTIMIZAÇÃO: Importa o cache do Django
-from django.contrib.contenttypes.models import ContentType # ✅ OTIMIZAÇÃO: Para pré-buscar GFKs
-from django.contrib import messages
-from django.contrib.auth.models import User
-from allauth.account.views import ConfirmEmailView
-from allauth.account.models import EmailAddress
-from allauth.socialaccount.views import ConnectionsView
-import json
-import uuid
-import logging
-import hashlib
-import hmac
-import secrets
 
-# Importações dos modelos e API
-import requests
-from partidas.models import AvaliacaoJogador, AvaliacaoQuadra, Esporte, Partida, PartidaRSVP
-from partidas.finalizacao import processar_partidas_finalizadas
-from quadras.models import Quadra
-from social.models import Atividade
 from app.feed_utils import (
     anotar_partidas_para_usuario,
     build_activity_sections,
@@ -50,16 +42,159 @@ from app.feed_utils import (
     serialize_match_card_payload,
 )
 from app.utils import get_client_ip as _resolve_client_ip, table_exists as _table_exists
+from conteudo.api_client import (  # noqa: F401 - buscar_previsao_chuva mantido para compatibilidade com testes
+    buscar_clima_marica,
+    buscar_noticias_esportivas,
+    buscar_previsao_chuva,
+)
+from esportefy.context_processors import build_ws_session_fingerprint
+from partidas.models import AvaliacaoJogador, AvaliacaoQuadra, Esporte, Partida
+from perfis.consent import LGPD_SESSION_VERIFIED_KEY, has_required_consents
+from perfis.models import AccountLoginEvent, SolicitacaoAmizade, UserPrivacySettings
+from quadras.models import Quadra
+from social.models import Atividade, Comment, Post
 from social.security import throttle_request
+
 from .forms import DataAccessRequestForm, FeedbackForm
 from .models import DataAccessRequest, DataDeletionRequest, DocumentoLGPD, Feedback, UserConsentLog
-from perfis.models import AccountLoginEvent, UserPrivacySettings
-# ✅ OTIMIZAÇÃO: As funções da API são importadas do cliente,
-# não definidas localmente.
-from conteudo.api_client import buscar_noticias_esportivas, buscar_clima_marica, buscar_previsao_chuva
-
 
 logger = logging.getLogger(__name__)
+
+_LOGIN_2FA_KEY_PENDING = '2fa_login_pending'
+_LOGIN_2FA_KEY_HASH = '2fa_login_code_hash'
+_LOGIN_2FA_KEY_EXP = '2fa_login_expires_at'
+_LOGIN_2FA_KEY_ATTEMPTS = '2fa_login_attempts'
+_LOGIN_2FA_MAX_ATTEMPTS = 5
+
+
+def _clear_login_two_factor_code(session, clear_pending=False):
+    for key in (_LOGIN_2FA_KEY_HASH, _LOGIN_2FA_KEY_EXP, _LOGIN_2FA_KEY_ATTEMPTS):
+        session.pop(key, None)
+    if clear_pending:
+        session.pop(_LOGIN_2FA_KEY_PENDING, None)
+
+
+def issue_login_two_factor_code(request, user):
+    """Gera e envia por e-mail o código de 6 dígitos para concluir o login com 2FA."""
+    code = f'{secrets.randbelow(1_000_000):06d}'
+    digest = hashlib.sha256(f"{settings.SECRET_KEY}:login2fa:{user.id}:{code}".encode('utf-8')).hexdigest()
+    request.session[_LOGIN_2FA_KEY_PENDING] = True
+    request.session[_LOGIN_2FA_KEY_HASH] = digest
+    request.session[_LOGIN_2FA_KEY_EXP] = (timezone.now() + timedelta(minutes=10)).isoformat()
+    request.session[_LOGIN_2FA_KEY_ATTEMPTS] = 0
+
+    if user.email:
+        send_mail(
+            subject='Código de verificação de login - EsporteFY',
+            message=(
+                f'Olá, {user.username}.\n\n'
+                f'Seu código de verificação para entrar no EsporteFY é: {code}\n'
+                'Ele expira em 10 minutos.\n\n'
+                'Se você não tentou acessar sua conta, altere sua senha imediatamente.'
+            ),
+            from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', None),
+            recipient_list=[user.email],
+            fail_silently=False,
+        )
+
+
+def verify_login_two_factor_code(request, user, provided_code):
+    """Valida o código 2FA de login com limite de 5 tentativas."""
+    expires_at = request.session.get(_LOGIN_2FA_KEY_EXP)
+    expected_hash = request.session.get(_LOGIN_2FA_KEY_HASH)
+    if not expires_at or not expected_hash:
+        return False, 'Nenhum código pendente. Solicite um novo código.'
+
+    parsed_exp = parse_datetime(expires_at)
+    if not parsed_exp or parsed_exp <= timezone.now():
+        _clear_login_two_factor_code(request.session, clear_pending=False)
+        return False, 'Código expirado. Solicite um novo código.'
+
+    attempts = int(request.session.get(_LOGIN_2FA_KEY_ATTEMPTS, 0) or 0)
+    if attempts >= _LOGIN_2FA_MAX_ATTEMPTS:
+        _clear_login_two_factor_code(request.session, clear_pending=False)
+        return False, 'Muitas tentativas incorretas. Solicite um novo código.'
+
+    code = (provided_code or '').strip()
+    if not code.isdigit() or len(code) != 6:
+        request.session[_LOGIN_2FA_KEY_ATTEMPTS] = attempts + 1
+        return False, 'Código inválido. Digite os 6 números recebidos por e-mail.'
+
+    digest = hashlib.sha256(f"{settings.SECRET_KEY}:login2fa:{user.id}:{code}".encode('utf-8')).hexdigest()
+    if not hmac.compare_digest(digest, expected_hash):
+        request.session[_LOGIN_2FA_KEY_ATTEMPTS] = attempts + 1
+        if attempts + 1 >= _LOGIN_2FA_MAX_ATTEMPTS:
+            _clear_login_two_factor_code(request.session, clear_pending=False)
+            return False, 'Muitas tentativas incorretas. Solicite um novo código.'
+        return False, 'Código incorreto. Verifique e tente novamente.'
+
+    _clear_login_two_factor_code(request.session, clear_pending=True)
+    return True, None
+
+
+class TwoFactorLoginVerifyView(LoginRequiredMixin, View):
+    template_name = 'account/two_factor_verify.html'
+
+    @staticmethod
+    def _mask_email(email):
+        if not email or '@' not in email:
+            return 'seu e-mail cadastrado'
+        local, domain = email.split('@', 1)
+        visible = local[:2] if len(local) > 2 else local[:1]
+        return f'{visible}***@{domain}'
+
+    def _context(self, request, error=None):
+        attempts = int(request.session.get(_LOGIN_2FA_KEY_ATTEMPTS, 0) or 0)
+        return {
+            'masked_email': self._mask_email(request.user.email),
+            'remaining_attempts': max(0, _LOGIN_2FA_MAX_ATTEMPTS - attempts),
+            'has_pending_code': bool(request.session.get(_LOGIN_2FA_KEY_HASH)),
+            'error_message': error,
+        }
+
+    def get(self, request, *args, **kwargs):
+        privacy = getattr(request.user, 'privacy_settings', None)
+        if not request.session.get(_LOGIN_2FA_KEY_PENDING) or not getattr(privacy, 'two_factor_email_enabled', False):
+            _clear_login_two_factor_code(request.session, clear_pending=True)
+            return redirect('feed')
+
+        if not request.session.get(_LOGIN_2FA_KEY_HASH):
+            try:
+                issue_login_two_factor_code(request, request.user)
+            except Exception:
+                logger.exception('Falha ao emitir código inicial 2FA para usuário %s', request.user.pk)
+
+        return render(request, self.template_name, self._context(request))
+
+    def post(self, request, *args, **kwargs):
+        privacy = getattr(request.user, 'privacy_settings', None)
+        if not request.session.get(_LOGIN_2FA_KEY_PENDING) or not getattr(privacy, 'two_factor_email_enabled', False):
+            _clear_login_two_factor_code(request.session, clear_pending=True)
+            return redirect('feed')
+
+        if 'action_resend_code' in request.POST:
+            allowed, _ = throttle_request(request, scope='2fa_login_resend', limit=5, window_seconds=600)
+            if not allowed:
+                msg = 'Muitos códigos solicitados em pouco tempo. Aguarde alguns minutos.'
+                messages.error(request, msg)
+                return render(request, self.template_name, self._context(request, error=msg))
+
+            try:
+                issue_login_two_factor_code(request, request.user)
+                messages.success(request, 'Novo código de verificação enviado para seu e-mail.')
+            except Exception:
+                logger.exception('Falha ao reenviar código 2FA de login')
+                messages.error(request, 'Não foi possível enviar o código agora. Tente novamente em instantes.')
+            return redirect('account_2fa_verify')
+
+        provided_code = request.POST.get('code') or request.POST.get('two_factor_code')
+        ok, error_msg = verify_login_two_factor_code(request, request.user, provided_code)
+        if ok:
+            messages.success(request, 'Verificação em duas etapas concluída com sucesso.')
+            return redirect('feed')
+
+        messages.error(request, error_msg)
+        return render(request, self.template_name, self._context(request, error=error_msg))
 
 
 class CustomSocialConnectionsView(ConnectionsView):
@@ -83,6 +218,7 @@ class CustomSocialConnectionsView(ConnectionsView):
             try:
                 data = db_session.get_decoded()
             except Exception:
+                logger.debug('Sessão inválida ignorada na listagem de sessões ativas', exc_info=True)
                 continue
 
             if str(data.get('_auth_user_id')) != str(self.request.user.id):
@@ -92,7 +228,7 @@ class CustomSocialConnectionsView(ConnectionsView):
             last_seen = parse_datetime(last_seen_raw) if last_seen_raw else None
 
             sessions.append({
-                'session_key': db_session.session_key,
+                'session_fingerprint': build_ws_session_fingerprint(db_session.session_key),
                 'is_current': db_session.session_key == current_key,
                 'ip': data.get('_device_ip') or 'Não disponível',
                 'user_agent': data.get('_device_ua') or 'Dispositivo não identificado',
@@ -124,7 +260,6 @@ class CustomSocialConnectionsView(ConnectionsView):
                 del self.request.session[key]
 
     def _issue_two_factor_code(self, target_enabled):
-        # secrets (e nao random): o codigo de seguranca precisa ser imprevisivel.
         code = f'{secrets.randbelow(1_000_000):06d}'
         digest = hashlib.sha256(f"{settings.SECRET_KEY}:{self.request.user.id}:{code}".encode('utf-8')).hexdigest()
         self.request.session[self._TWO_FACTOR_KEY_HASH] = digest
@@ -156,8 +291,6 @@ class CustomSocialConnectionsView(ConnectionsView):
             self._clear_two_factor_pending()
             return False, 'Código expirado. Solicite um novo código.'
 
-        # Limite de tentativas: sem ele, os 1.000.000 de codigos possiveis podiam ser testados
-        # um a um durante os 10 minutos de validade.
         attempts = int(self.request.session.get(self._TWO_FACTOR_KEY_ATTEMPTS, 0) or 0)
         if attempts >= self._TWO_FACTOR_MAX_ATTEMPTS:
             self._clear_two_factor_pending()
@@ -181,6 +314,7 @@ class CustomSocialConnectionsView(ConnectionsView):
         context["privacy_settings"] = self._privacy_settings()
         context["active_sessions"] = self._get_active_sessions()
         context["two_factor_pending"] = self._is_two_factor_pending()
+        context["login_events"] = self.request.user.login_events.order_by("-created_at")[:15]
         return context
 
     def post(self, request, *args, **kwargs):
@@ -204,6 +338,7 @@ class CustomSocialConnectionsView(ConnectionsView):
                 try:
                     data = db_session.get_decoded()
                 except Exception:
+                    logger.debug('Sessão inválida ignorada ao encerrar outras sessões', exc_info=True)
                     continue
                 if str(data.get('_auth_user_id')) != str(request.user.id):
                     continue
@@ -256,25 +391,28 @@ class CustomSocialConnectionsView(ConnectionsView):
 @csrf_exempt
 @require_POST
 def csp_report_view(request):
-    raw_body = request.body or b''
-    if len(raw_body) > 32_000:
-        raw_body = raw_body[:32_000]
+    allowed, _ = throttle_request(request, scope='csp_report', limit=30, window_seconds=60)
+    if not allowed:
+        return JsonResponse({'ok': False, 'error': 'Muitas requisições.'}, status=429)
 
+    raw_body = (request.body or b'')[:32_000]
     try:
         payload = json.loads(raw_body.decode('utf-8') or '{}')
     except Exception:
         payload = {'invalid_json': True}
 
     report = payload.get('csp-report') if isinstance(payload, dict) else None
-    logger.warning('CSP report received: %s', report or payload)
+    raw_log = json.dumps(report or payload, ensure_ascii=False)[:1000]
+    safe_log = raw_log.replace('\r', ' ').replace('\n', ' ')
+    logger.warning('CSP report received: %s', safe_log)
     return JsonResponse({'ok': True})
 
 
 class EsporteFYConfirmEmailView(ConfirmEmailView):
     """Sobrescreve o allauth para redirecionar ao feed com mensagem de sucesso."""
+
     def get(self, *args, **kwargs):
         response = super().get(*args, **kwargs)
-        # Só adiciona a mensagem quando a confirmação foi bem-sucedida (redirect 3xx)
         if response.status_code in (301, 302):
             messages.success(
                 self.request,
@@ -288,7 +426,13 @@ class EsporteFYConfirmEmailView(ConfirmEmailView):
 
 class ResendVerificationView(LoginRequiredMixin, View):
     """Reenvia o e-mail de confirmação para o usuário autenticado."""
+
     def post(self, request, *args, **kwargs):
+        allowed, _ = throttle_request(request, scope='resend_verification', limit=3, window_seconds=300)
+        if not allowed:
+            messages.error(request, "Muitas solicitações de reenvio. Aguarde alguns minutos e tente novamente.")
+            return redirect('account_email_verification_sent')
+
         email_address = EmailAddress.objects.filter(user=request.user, primary=True, verified=False).first()
         if email_address:
             email_address.send_confirmation(request)
@@ -300,6 +444,7 @@ class ResendVerificationView(LoginRequiredMixin, View):
 
 class HomeView(View):
     template_name = "home.html"
+
     def get(self, request, *args, **kwargs):
         if request.user.is_authenticated:
             return redirect('feed')
@@ -335,13 +480,12 @@ class FeedbackView(View):
 
         return render(request, self.template_name, {"form": form})
 
+
 class FeedView(LoginRequiredMixin, View):
     FEED_MAX_PARTIDAS = 40
-
     template_name = 'feed.html'
-    
+
     def get(self, request, *args, **kwargs):
-        # Bloqueia acesso ao feed enquanto o e-mail não for confirmado
         if settings.FEED_REQUIRE_VERIFIED_EMAIL and not EmailAddress.objects.filter(user=request.user, verified=True).exists():
             return redirect('account_email_verification_sent')
         context = self.get_context_data(request=request)
@@ -354,110 +498,100 @@ class FeedView(LoginRequiredMixin, View):
         user_agent = (request.META.get('HTTP_USER_AGENT') or '').lower()
         is_mobile_client = any(token in user_agent for token in ['mobi', 'android', 'iphone', 'ipad'])
 
-        # As tres abas (Partidas, Atividades, Noticias) vao no mesmo HTML, no celular e no desktop.
-        # No celular so a inicial aparece e a troca e feita no navegador, sem pedir a pagina de
-        # novo ao servidor (antes cada toque na barra inferior recarregava tudo).
         aba_inicial = request.GET.get('aba', 'partidas')
         if aba_inicial not in ['partidas', 'atividades', 'noticias']:
             aba_inicial = 'partidas'
-        aba_atual = 'feed'
 
         context['is_mobile_client'] = is_mobile_client
-        context['aba_atual'] = aba_atual
+        context['aba_atual'] = 'feed'
         context['aba_inicial'] = aba_inicial
 
-        if aba_atual in ['feed', 'noticias']:
-            context['clima_atual'] = buscar_clima_marica()
-            context['noticias'] = buscar_noticias_esportivas()
-            context['previsao_chuva'] = buscar_previsao_chuva()
-        elif aba_atual == 'partidas':
-            # Resumo compacto do clima na aba Partidas (mobile); usa o mesmo cache.
-            context['clima_atual'] = buscar_clima_marica()
+        context['clima_atual'] = buscar_clima_marica()
+        context['noticias'] = buscar_noticias_esportivas()
 
-        if aba_atual in ['feed', 'partidas']:
-            filtros = parse_feed_filters(request.GET)
+        filtros = parse_feed_filters(request.GET)
 
-            partidas_queryset = filtrar_partidas_do_feed(
-                Partida.objects.filter(
-                    data_hora__gte=timezone.now()
-                ).select_related(
-                    'quadra', 'esporte', 'organizador'
-                ).prefetch_related(
-                    'jogadores_confirmados',
-                    'quadra__fotos',
-                ).order_by('data_hora'),
-                filtros,
-            )
+        partidas_queryset = filtrar_partidas_do_feed(
+            Partida.objects.filter(
+                data_hora__gte=timezone.now()
+            ).select_related(
+                'quadra', 'esporte', 'organizador'
+            ).prefetch_related(
+                'jogadores_confirmados__perfil',
+                'quadra__fotos',
+            ).order_by('data_hora'),
+            filtros,
+        )
 
-            partidas_list = list(partidas_queryset[:self.FEED_MAX_PARTIDAS])
-            anotar_partidas_para_usuario(partidas_list, request.user)
+        partidas_list = list(partidas_queryset[:self.FEED_MAX_PARTIDAS])
+        anotar_partidas_para_usuario(partidas_list, request.user)
 
-            context['partidas'] = partidas_list
-            context['esportes_disponiveis'] = Esporte.objects.all()
-            context['bairros_disponiveis'] = Quadra.BAIRRO_CHOICES
-            context['bairro_atual'] = filtros['bairro']
-            context['bairro_atual_nome'] = nome_do_bairro(filtros['bairro'])
-            context['esporte_atual'] = filtros['esporte']
-            context['esporte_atual_nome'] = nome_do_esporte(filtros['esporte'])
-            context['data_filtro'] = filtros['data_filtro']
-            context['custom_date'] = filtros['custom_date']
-            context['custom_time'] = filtros['custom_time']
-            context['data_filtro_nome'] = nome_filtro_data(filtros)
+        context['partidas'] = partidas_list
+        context['esportes_disponiveis'] = Esporte.objects.all()
+        context['bairros_disponiveis'] = Quadra.BAIRRO_CHOICES
+        context['bairro_atual'] = filtros['bairro']
+        context['bairro_atual_nome'] = nome_do_bairro(filtros['bairro'])
+        context['esporte_atual'] = filtros['esporte']
+        context['esporte_atual_nome'] = nome_do_esporte(filtros['esporte'])
+        context['data_filtro'] = filtros['data_filtro']
+        context['custom_date'] = filtros['custom_date']
+        context['custom_time'] = filtros['custom_time']
+        context['data_filtro_nome'] = nome_filtro_data(filtros)
 
-            context['partidas_hoje_count'] = partidas_queryset.filter(data_hora__date=timezone.localdate()).count()
+        context['partidas_hoje_count'] = partidas_queryset.filter(data_hora__date=timezone.localdate()).count()
+        context['quadras_proximas_count'] = contar_quadras(filtros)
 
-            online_threshold = timezone.now() - timedelta(minutes=30)
-            context['jogadores_online_count'] = User.objects.filter(last_login__gte=online_threshold).count()
-
-            context['quadras_proximas_count'] = contar_quadras(filtros)
-
-        if aba_atual in ['feed', 'atividades']:
-            uma_semana_atras = timezone.now() - timedelta(days=7)
-
-            atividades_list = Atividade.objects.filter(
+        uma_semana_atras = timezone.now() - timedelta(days=7)
+        atividades_list = list(
+            Atividade.objects.filter(
                 timestamp__gte=uma_semana_atras
             ).select_related(
                 'ator__perfil'
             ).order_by('-timestamp')[:20]
+        )
 
-            gfk_map = {}
-            for atividade in atividades_list:
-                if atividade.content_type_id not in gfk_map:
-                    gfk_map[atividade.content_type_id] = []
-                gfk_map[atividade.content_type_id].append(atividade.object_id)
+        gfk_map = {}
+        for atividade in atividades_list:
+            if atividade.content_type_id and atividade.object_id:
+                gfk_map.setdefault(atividade.content_type_id, set()).add(atividade.object_id)
 
-            content_cache = {}
-            for ct_id, object_ids in gfk_map.items():
-                try:
-                    ct = ContentType.objects.get_for_id(ct_id)
-                    model_class = ct.model_class()
-                    
-                    if model_class == Partida:
-                        queryset = model_class.objects.filter(id__in=object_ids).select_related('quadra')
-                    else:
-                        queryset = model_class.objects.filter(id__in=object_ids)
-                    
-                    for obj in queryset:
-                        content_cache[(ct_id, obj.id)] = obj
-                        
-                except Exception as e:
-                    pass
+        content_cache = {}
+        for ct_id, object_ids in gfk_map.items():
+            try:
+                ct = ContentType.objects.get_for_id(ct_id)
+                model_class = ct.model_class()
+                if model_class is None:
+                    continue
 
-            for atividade in atividades_list:
-                cache_key = (atividade.content_type_id, atividade.object_id)
-                atividade.alvo = content_cache.get(cache_key)
+                if model_class == Partida:
+                    queryset = (
+                        model_class.objects.filter(id__in=object_ids)
+                        .select_related('quadra', 'esporte')
+                        .prefetch_related('jogadores_confirmados')
+                    )
+                else:
+                    queryset = model_class.objects.filter(id__in=object_ids)
 
-            context['atividades'] = atividades_list
+                for obj in queryset:
+                    content_cache[(ct_id, obj.id)] = obj
+            except Exception:
+                logger.debug('Falha ao pré-carregar objeto GFK no feed (ct_id=%s)', ct_id, exc_info=True)
 
-            partidas_rel_ids = {p.id for p in context.get('partidas', [])} if context.get('partidas') else set()
-            activity_sections, activity_counts, featured_activities = build_activity_sections(
-                atividades_list,
-                viewer=request.user,
-                available_partida_ids=partidas_rel_ids,
-            )
-            context['activity_sections'] = activity_sections
-            context['activity_counts'] = activity_counts
-            context['featured_activities'] = featured_activities
+        for atividade in atividades_list:
+            cache_key = (atividade.content_type_id, atividade.object_id)
+            atividade.alvo = content_cache.get(cache_key)
+
+        context['atividades'] = atividades_list
+
+        partidas_rel_ids = {p.id for p in partidas_list}
+        activity_sections, activity_counts, featured_activities = build_activity_sections(
+            atividades_list,
+            viewer=request.user,
+            available_partida_ids=partidas_rel_ids,
+        )
+        context['activity_sections'] = activity_sections
+        context['activity_counts'] = activity_counts
+        context['featured_activities'] = featured_activities
 
         return context
 
@@ -488,7 +622,7 @@ class FeedMatchesRegionView(LoginRequiredMixin, View):
             ).select_related(
                 'quadra', 'esporte', 'organizador'
             ).prefetch_related(
-                'jogadores_confirmados',
+                'jogadores_confirmados__perfil',
                 'quadra__fotos',
             ).order_by('data_hora'),
             filtros,
@@ -529,9 +663,6 @@ class FeedMatchesRegionView(LoginRequiredMixin, View):
                 ],
             }
         )
-
-# 🐛 CORREÇÃO: Removemos a definição local de buscar_clima_marica().
-# Ela deve viver em 'conteudo/api_client.py' e ser importada (como feito acima).
 
 
 def _get_active_document(doc_type):
@@ -589,8 +720,6 @@ def _build_user_data_export_payload(user):
     }
 
     try:
-        from social.models import Comment, Post
-
         for post in Post.objects.filter(autor=user).order_by("-criado_em"):
             payload["posts"].append({
                 "id": post.id,
@@ -611,10 +740,9 @@ def _build_user_data_export_payload(user):
                 "created_at": _serialize_datetime(comment.criado_em),
             })
     except Exception:
-        logger.exception("Falha ao exportar posts/comentarios do usuario %s", user.pk)
+        logger.exception("Falha ao exportar posts/comentários do usuário %s", user.pk)
 
     try:
-        # Antes so saiam as partidas organizadas; as em que a pessoa jogou ficavam de fora.
         partidas_do_usuario = (
             Partida.objects.filter(Q(organizador=user) | Q(jogadores_confirmados=user))
             .select_related("esporte", "quadra")
@@ -633,7 +761,7 @@ def _build_user_data_export_payload(user):
                 "confirmed_players": partida.vagas_preenchidas,
             })
     except Exception:
-        logger.exception("Falha ao montar parte da exportacao de dados do usuario %s", user.pk)
+        logger.exception("Falha ao montar parte da exportação de dados do usuário %s", user.pk)
 
     try:
         avaliacoes_quadra = AvaliacaoQuadra.objects.filter(avaliador=user).select_related("partida")
@@ -657,7 +785,7 @@ def _build_user_data_export_payload(user):
                 "created_at": _serialize_datetime(av.data_avaliacao),
             })
     except Exception:
-        logger.exception("Falha ao montar parte da exportacao de dados do usuario %s", user.pk)
+        logger.exception("Falha ao montar parte da exportação de dados do usuário %s", user.pk)
 
     try:
         for item in Feedback.objects.filter(usuario=user).order_by("-data_criacao"):
@@ -669,7 +797,7 @@ def _build_user_data_export_payload(user):
                 "created_at": _serialize_datetime(item.data_criacao),
             })
     except Exception:
-        logger.exception("Falha ao montar parte da exportacao de dados do usuario %s", user.pk)
+        logger.exception("Falha ao montar parte da exportação de dados do usuário %s", user.pk)
 
     try:
         logs = UserConsentLog.objects.filter(user=user).order_by("-timestamp")
@@ -681,13 +809,12 @@ def _build_user_data_export_payload(user):
                 "version": item.document_version or "1.0",
             })
     except Exception:
-        logger.exception("Falha ao montar parte da exportacao de dados do usuario %s", user.pk)
+        logger.exception("Falha ao montar parte da exportação de dados do usuário %s", user.pk)
 
     return payload
 
 
 def _process_data_access_request(data_request):
-    now = timezone.now()
     data_request.status = DataAccessRequest.STATUS_PROCESSING
     data_request.save(update_fields=["status"])
 
@@ -704,7 +831,7 @@ def _process_data_access_request(data_request):
         data_request.data_processamento = timezone.now()
         data_request.save(update_fields=["arquivo_exportacao", "status", "data_processamento"])
     except Exception as exc:
-        logger.exception("Falha ao gerar a exportacao de dados da solicitacao %s", data_request.pk)
+        logger.exception("Falha ao gerar a exportação de dados da solicitação %s", data_request.pk)
         data_request.status = DataAccessRequest.STATUS_DENIED
         data_request.data_processamento = timezone.now()
         data_request.observacoes_admin = f"Falha ao gerar arquivo: {exc}"
@@ -726,7 +853,7 @@ def _send_account_deletion_email(request, deletion_request):
         "expires_at": timezone.localtime(deletion_request.data_expiracao).strftime("%d/%m/%Y %H:%M"),
         "support_email": getattr(settings, "DEFAULT_FROM_EMAIL", "contato.esportefy@gmail.com"),
     }
-    subject = "EsporteFY | Confirmacao de exclusao da conta"
+    subject = "EsporteFY | Confirmação de exclusão da conta"
     text_body = render_to_string("emails/account_deletion_confirmation.txt", context)
     html_body = render_to_string("emails/account_deletion_confirmation.html", context)
 
@@ -740,7 +867,7 @@ def _send_account_deletion_email(request, deletion_request):
     message.send(fail_silently=False)
 
 
-def _anonymize_user_account(user):
+def _anonymize_user_account(user, request=None):
     unique_suffix = f"{user.id}_{int(timezone.now().timestamp())}"
     user.username = f"deleted_{unique_suffix}"
     user.email = f"deleted_{unique_suffix}@deleted.local"
@@ -750,16 +877,17 @@ def _anonymize_user_account(user):
     user.set_unusable_password()
     user.save(update_fields=["username", "email", "first_name", "last_name", "is_active", "password"])
 
-    # Dados pessoais que continuavam guardados mesmo depois da "exclusao":
-    # e-mails do allauth, contas Google/GitHub (com tokens e dados do perfil), foto, banner,
-    # bio, cidade e a lista de amigos.
-    from allauth.account.models import EmailAddress
-    from allauth.socialaccount.models import SocialAccount
-    from perfis.models import SolicitacaoAmizade
-
     EmailAddress.objects.filter(user=user).delete()
     SocialAccount.objects.filter(user=user).delete()
     SolicitacaoAmizade.objects.filter(Q(solicitante=user) | Q(receptor=user)).delete()
+    AccountLoginEvent.objects.filter(user=user).delete()
+    Feedback.objects.filter(usuario=user).update(email_contato="")
+
+    if _table_exists(DataAccessRequest._meta.db_table):
+        for access_req in DataAccessRequest.objects.filter(user=user):
+            if access_req.arquivo_exportacao:
+                access_req.arquivo_exportacao.delete(save=False)
+        DataAccessRequest.objects.filter(user=user).update(arquivo_exportacao="")
 
     perfil = getattr(user, "perfil", None)
     if perfil:
@@ -777,8 +905,11 @@ def _anonymize_user_account(user):
         perfil.nivel_habilidade = None
         perfil.save()
         perfil.amigos.clear()
-    # Tira esta conta da lista de amigos das outras pessoas.
+
     user.amigos.clear()
+
+    if request is not None and hasattr(request, "session"):
+        request.session.pop(LGPD_SESSION_VERIFIED_KEY, None)
 
 
 class LgpdHubView(View):
@@ -867,7 +998,7 @@ class LgpdRequestDataAccessView(LoginRequiredMixin, View):
         is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
         if not _table_exists(DataAccessRequest._meta.db_table):
-            error_msg = "Funcao de solicitacao indisponivel. Rode as migracoes e tente novamente."
+            error_msg = "Função de solicitação indisponível. Rode as migrações e tente novamente."
             if is_ajax:
                 return JsonResponse({"ok": False, "error": error_msg}, status=400)
             messages.error(request, error_msg)
@@ -878,7 +1009,7 @@ class LgpdRequestDataAccessView(LoginRequiredMixin, View):
             status__in=[DataAccessRequest.STATUS_PENDING, DataAccessRequest.STATUS_PROCESSING],
         ).exists()
         if has_open_request:
-            warning_msg = "Voce ja possui uma solicitacao de dados em andamento."
+            warning_msg = "Você já possui uma solicitação de dados em andamento."
             if is_ajax:
                 return JsonResponse({"ok": False, "error": warning_msg}, status=400)
             messages.warning(request, warning_msg)
@@ -890,7 +1021,7 @@ class LgpdRequestDataAccessView(LoginRequiredMixin, View):
             instance.user = request.user
             instance.save()
             _process_data_access_request(instance)
-            success_msg = "Solicitacao registrada e arquivo gerado com sucesso."
+            success_msg = "Solicitação registrada e arquivo gerado com sucesso."
             if is_ajax:
                 return JsonResponse({
                     "ok": True,
@@ -912,7 +1043,7 @@ class LgpdRequestDataAccessView(LoginRequiredMixin, View):
                 })
             messages.success(request, success_msg)
         else:
-            error_msg = "Nao foi possivel registrar a solicitacao. Revise os dados."
+            error_msg = "Não foi possível registrar a solicitação. Revise os dados."
             if is_ajax:
                 return JsonResponse({"ok": False, "error": error_msg}, status=400)
             messages.error(request, error_msg)
@@ -921,12 +1052,7 @@ class LgpdRequestDataAccessView(LoginRequiredMixin, View):
 
 
 class LgpdDownloadDataExportView(LoginRequiredMixin, View):
-    """
-    Entrega o arquivo de exportacao so para o dono da solicitacao.
-
-    Antes o arquivo ficava em /media/data_exports/, aberto para qualquer pessoa que
-    soubesse (ou adivinhasse) o endereco, com e-mail e dados pessoais dentro.
-    """
+    """Entrega o arquivo de exportação exclusivamente para o dono da solicitação."""
 
     def get(self, request, request_id, *args, **kwargs):
         data_request = get_object_or_404(
@@ -954,7 +1080,7 @@ class LgpdUpdateConsentView(LoginRequiredMixin, View):
         is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
         if not _table_exists(UserConsentLog._meta.db_table):
-            error_msg = "Modulo de consentimento indisponivel. Rode as migracoes e tente novamente."
+            error_msg = "Módulo de consentimento indisponível. Rode as migrações e tente novamente."
             if is_ajax:
                 return JsonResponse({"ok": False, "error": error_msg}, status=400)
             messages.error(request, error_msg)
@@ -969,7 +1095,7 @@ class LgpdUpdateConsentView(LoginRequiredMixin, View):
             UserConsentLog.TYPE_COOKIES,
         }
         if consent_type not in valid_types:
-            error_msg = "Tipo de consentimento invalido."
+            error_msg = "Tipo de consentimento inválido."
             if is_ajax:
                 return JsonResponse({"ok": False, "error": error_msg}, status=400)
             messages.error(request, error_msg)
@@ -982,7 +1108,9 @@ class LgpdUpdateConsentView(LoginRequiredMixin, View):
             .first()
         )
         if latest_log and latest_log.accepted and accepted:
-            already_msg = "Consentimento ja registrado como aceito."
+            if has_required_consents(request.user):
+                request.session[LGPD_SESSION_VERIFIED_KEY] = request.user.id
+            already_msg = "Consentimento já registrado como aceito."
             if is_ajax:
                 return JsonResponse({
                     "ok": True,
@@ -1013,16 +1141,18 @@ class LgpdUpdateConsentView(LoginRequiredMixin, View):
             user_agent=(request.META.get("HTTP_USER_AGENT") or ""),
         )
 
-        response_message = "Consentimento atualizado com sucesso."
         if consent_type in {UserConsentLog.TYPE_TERMS, UserConsentLog.TYPE_PRIVACY}:
             if accepted:
+                if has_required_consents(request.user):
+                    request.session[LGPD_SESSION_VERIFIED_KEY] = request.user.id
                 response_message = "Consentimento atualizado com sucesso."
                 messages.success(request, response_message)
             else:
-                response_message = "Termos e politica sao obrigatorios para uso da plataforma."
+                request.session.pop(LGPD_SESSION_VERIFIED_KEY, None)
+                response_message = "Termos e política são obrigatórios para uso da plataforma."
                 messages.warning(request, response_message)
         else:
-            response_message = "Preferencia de cookies atualizada."
+            response_message = "Preferência de cookies atualizada."
             messages.success(request, response_message)
 
         if is_ajax:
@@ -1044,7 +1174,7 @@ class LgpdRequestAccountDeletionView(LoginRequiredMixin, View):
         is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
         if not _table_exists(DataDeletionRequest._meta.db_table):
-            error_msg = "Funcao de exclusao indisponivel. Rode as migracoes e tente novamente."
+            error_msg = "Função de exclusão indisponível. Rode as migrações e tente novamente."
             if is_ajax:
                 return JsonResponse({"ok": False, "error": error_msg}, status=400)
             messages.error(request, error_msg)
@@ -1058,14 +1188,14 @@ class LgpdRequestAccountDeletionView(LoginRequiredMixin, View):
             data_expiracao__gte=timezone.now(),
         ).exists()
         if has_open_request:
-            warning_msg = "Voce ja possui uma solicitacao de exclusao pendente."
+            warning_msg = "Você já possui uma solicitação de exclusão pendente."
             if is_ajax:
                 return JsonResponse({"ok": False, "error": warning_msg}, status=400)
             messages.warning(request, warning_msg)
             return redirect(f"{reverse('lgpd_hub')}?tab=meus-dados")
 
         if not request.user.email:
-            error_msg = "Sua conta nao possui e-mail valido para confirmar a exclusao."
+            error_msg = "Sua conta não possui e-mail válido para confirmar a exclusão."
             if is_ajax:
                 return JsonResponse({"ok": False, "error": error_msg}, status=400)
             messages.error(request, error_msg)
@@ -1083,17 +1213,17 @@ class LgpdRequestAccountDeletionView(LoginRequiredMixin, View):
         try:
             _send_account_deletion_email(request, deletion_request)
         except Exception:
-            logger.exception("Falha ao enviar o e-mail de confirmacao de exclusao de conta")
+            logger.exception("Falha ao enviar o e-mail de confirmação de exclusão de conta")
             deletion_request.status = DataDeletionRequest.STATUS_CANCELED
             deletion_request.data_cancelamento = timezone.now()
             deletion_request.save(update_fields=["status", "data_cancelamento"])
-            error_msg = "Nao foi possivel enviar o e-mail de confirmacao agora. Tente novamente em instantes."
+            error_msg = "Não foi possível enviar o e-mail de confirmação agora. Tente novamente em instantes."
             if is_ajax:
                 return JsonResponse({"ok": False, "error": error_msg}, status=500)
             messages.error(request, error_msg)
             return redirect(f"{reverse('lgpd_hub')}?tab=meus-dados")
 
-        success_msg = "Solicitacao registrada. Enviamos um e-mail para confirmar a exclusao em ate 48 horas."
+        success_msg = "Solicitação registrada. Enviamos um e-mail para confirmar a exclusão em até 48 horas."
         if is_ajax:
             return JsonResponse({
                 "ok": True,
@@ -1116,7 +1246,7 @@ class LgpdCancelAccountDeletionView(LoginRequiredMixin, View):
         is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
         if not _table_exists(DataDeletionRequest._meta.db_table):
-            error_msg = "Funcao de cancelamento indisponivel."
+            error_msg = "Função de cancelamento indisponível."
             if is_ajax:
                 return JsonResponse({"ok": False, "error": error_msg}, status=400)
             messages.error(request, error_msg)
@@ -1125,14 +1255,14 @@ class LgpdCancelAccountDeletionView(LoginRequiredMixin, View):
         _expire_pending_deletion_requests()
         deletion_request = DataDeletionRequest.objects.filter(id=request_id, user=request.user).first()
         if not deletion_request:
-            error_msg = "Solicitacao nao encontrada."
+            error_msg = "Solicitação não encontrada."
             if is_ajax:
                 return JsonResponse({"ok": False, "error": error_msg}, status=404)
             messages.error(request, error_msg)
             return redirect(f"{reverse('lgpd_hub')}?tab=meus-dados")
 
         if deletion_request.status != DataDeletionRequest.STATUS_PENDING:
-            error_msg = "Apenas solicitacoes pendentes podem ser canceladas."
+            error_msg = "Apenas solicitações pendentes podem ser canceladas."
             if is_ajax:
                 return JsonResponse({"ok": False, "error": error_msg}, status=400)
             messages.warning(request, error_msg)
@@ -1151,7 +1281,7 @@ class LgpdCancelAccountDeletionView(LoginRequiredMixin, View):
         deletion_request.data_cancelamento = timezone.now()
         deletion_request.save(update_fields=["status", "data_cancelamento"])
 
-        success_msg = "Solicitacao de exclusao cancelada com sucesso."
+        success_msg = "Solicitação de exclusão cancelada com sucesso."
         if is_ajax:
             return JsonResponse({"ok": True, "message": success_msg, "request_id": deletion_request.id})
 
@@ -1160,38 +1290,65 @@ class LgpdCancelAccountDeletionView(LoginRequiredMixin, View):
 
 
 class LgpdConfirmAccountDeletionView(View):
-    def get(self, request, token, *args, **kwargs):
+    template_name = "lgpd/confirmar_exclusao.html"
+
+    def _validate_request(self, request, token, lock_row=False):
         if not _table_exists(DataDeletionRequest._meta.db_table):
-            messages.error(request, "Funcao de exclusao indisponivel.")
-            return redirect("home")
+            messages.error(request, "Função de exclusão indisponível.")
+            return None, redirect("home")
 
         _expire_pending_deletion_requests()
-        deletion_request = DataDeletionRequest.objects.filter(confirm_token=token).select_related("user").first()
+        qs = DataDeletionRequest.objects.filter(confirm_token=token).select_related("user")
+        if lock_row:
+            qs = qs.select_for_update(of=("self",))
+        deletion_request = qs.first()
 
         if not deletion_request:
-            messages.error(request, "Link de confirmacao invalido ou inexistente.")
-            return redirect("home")
+            messages.error(request, "Link de confirmação inválido ou inexistente.")
+            return None, redirect("home")
 
         if deletion_request.status != DataDeletionRequest.STATUS_PENDING:
-            messages.warning(request, "Esta solicitacao ja foi processada ou cancelada.")
-            return redirect("home")
+            messages.warning(request, "Esta solicitação já foi processada ou cancelada.")
+            return None, redirect("home")
 
         if deletion_request.data_expiracao < timezone.now():
             deletion_request.status = DataDeletionRequest.STATUS_EXPIRED
             deletion_request.save(update_fields=["status"])
-            messages.warning(request, "O link de confirmacao expirou apos 48 horas.")
-            return redirect("home")
+            messages.warning(request, "O link de confirmação expirou após 48 horas.")
+            return None, redirect("home")
 
-        user = deletion_request.user
-        deletion_request.status = DataDeletionRequest.STATUS_COMPLETED
-        deletion_request.data_confirmacao = timezone.now()
-        deletion_request.data_processamento = timezone.now()
-        deletion_request.save(update_fields=["status", "data_confirmacao", "data_processamento"])
+        return deletion_request, None
 
-        _anonymize_user_account(user)
+    def get(self, request, token, *args, **kwargs):
+        deletion_request, error_response = self._validate_request(request, token, lock_row=False)
+        if error_response is not None:
+            return error_response
+
+        context = {
+            "deletion_request": deletion_request,
+            "token": token,
+            "target_username": deletion_request.user.username,
+            "expires_at": deletion_request.data_expiracao,
+        }
+        return render(request, self.template_name, context)
+
+    def post(self, request, token, *args, **kwargs):
+        with transaction.atomic():
+            deletion_request, error_response = self._validate_request(request, token, lock_row=True)
+            if error_response is not None:
+                return error_response
+
+            user = deletion_request.user
+            now = timezone.now()
+            deletion_request.status = DataDeletionRequest.STATUS_COMPLETED
+            deletion_request.data_confirmacao = now
+            deletion_request.data_processamento = now
+            deletion_request.save(update_fields=["status", "data_confirmacao", "data_processamento"])
+
+            _anonymize_user_account(user, request=request)
 
         if request.user.is_authenticated and request.user.id == user.id:
             logout(request)
 
-        messages.success(request, "Conta excluida com sucesso.")
+        messages.success(request, "Conta excluída com sucesso.")
         return redirect("home")

@@ -15,11 +15,21 @@ venv/
 
 # Local runtime/state
 .env
+.env.*
 *.log
 build.log
 db.sqlite3
 media/
 staticfiles/
+testes/
+
+# Local docs, backups, and helper scripts
+CONTEXTO_RETORNO_*.md
+*.pptx
+*.docx
+*.rtf
+*.bak
+fill_plano.py
 
 # IDE/editor
 .vscode/

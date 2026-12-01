@@ -1,0 +1,207 @@
+{% extends "account/base.html" %}
+{% load static %}
+
+{% block title %}Confirmar Exclusão de Conta - EsporteFY{% endblock %}
+{% block body_class %}arena-privacy{% endblock %}
+
+{% block extra_head %}
+<style>
+    .lgpd-confirm-shell {
+        min-height: calc(100dvh - 56px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(1.5rem, 4vw, 3rem) 1rem;
+        background:
+            radial-gradient(circle at 80% 15%, rgba(239, 68, 68, 0.1), transparent 45%),
+            linear-gradient(160deg, #131518 0%, #1c1f24 100%);
+    }
+
+    .lgpd-confirm-card {
+        width: 100%;
+        max-width: 540px;
+        background-color: #1e2228;
+        border: 1px solid rgba(248, 113, 113, 0.25);
+        border-radius: 1rem;
+        padding: clamp(1.5rem, 4vw, 2.25rem);
+        color: #f3f4f6;
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .lgpd-confirm-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(239, 68, 68, 0.14);
+        border: 1px solid rgba(248, 113, 113, 0.35);
+        color: #f87171;
+        font-size: 1.5rem;
+        margin-block-end: 1.25rem;
+    }
+
+    .lgpd-confirm-kicker {
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #f87171;
+        margin-block-end: 0.35rem;
+    }
+
+    .lgpd-confirm-title {
+        font-size: clamp(1.35rem, 2.6vw, 1.65rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+        margin-block-end: 0.75rem;
+    }
+
+    .lgpd-confirm-desc {
+        color: #d1d5db;
+        font-size: 0.96rem;
+        line-height: 1.6;
+        margin-block-end: 1.25rem;
+    }
+
+    .lgpd-impact-list {
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 0.75rem;
+        padding: 1rem 1.15rem 1rem 2.15rem;
+        margin-block-end: 1.5rem;
+        color: #9ca3af;
+        font-size: 0.9rem;
+        line-height: 1.55;
+    }
+
+    .lgpd-impact-list li + li {
+        margin-block-start: 0.4rem;
+    }
+
+    .lgpd-meta-note {
+        font-size: 0.84rem;
+        color: #9ca3af;
+        margin-block-end: 1.5rem;
+    }
+
+    .lgpd-confirm-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .lgpd-btn-danger {
+        width: 100%;
+        min-height: 48px;
+        padding: 0.75rem 1.25rem;
+        border-radius: 0.75rem;
+        border: none;
+        background-color: #dc2626;
+        color: #ffffff;
+        font-size: 1rem;
+        font-weight: 700;
+        transition: background-color 0.2s ease;
+    }
+
+    .lgpd-btn-danger:hover {
+        background-color: #b91c1c;
+    }
+
+    .lgpd-btn-cancel {
+        width: 100%;
+        min-height: 48px;
+        padding: 0.75rem 1.25rem;
+        border-radius: 0.75rem;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: transparent;
+        color: #f3f4f6;
+        font-size: 0.96rem;
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .lgpd-btn-cancel:hover {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.35);
+        color: #ffffff;
+    }
+
+    .lgpd-btn-danger:focus-visible,
+    .lgpd-btn-cancel:focus-visible {
+        outline: 3px solid #f87171;
+        outline-offset: 2px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="lgpd-confirm-shell">
+    <section class="lgpd-confirm-card" aria-labelledby="lgpd-confirm-heading">
+        <div class="lgpd-confirm-icon" aria-hidden="true">
+            <i class="bi bi-person-x-fill"></i>
+        </div>
+
+        <p class="lgpd-confirm-kicker">Privacidade e LGPD</p>
+        <h1 id="lgpd-confirm-heading" class="lgpd-confirm-title">Confirmar exclusão definitiva da conta</h1>
+
+        <p class="lgpd-confirm-desc">
+            Você está prestes a concluir a exclusão e anonimização permanente da conta
+            <strong>{{ target_username }}</strong> no EsporteFY. Esta operação é irreversível.
+        </p>
+
+        <ul class="lgpd-impact-list">
+            <li>Seus dados pessoais de perfil, foto, banner, vínculos sociais e lista de amigos serão removidos.</li>
+            <li>Arquivos de exportação de dados pessoais e histórico de eventos de acesso serão apagados.</li>
+            <li>Sua conta será desativada definitivamente e não poderá ser recuperada depois da confirmação.</li>
+        </ul>
+
+        {% if expires_at %}
+        <p class="lgpd-meta-note">
+            <i class="bi bi-clock me-1" aria-hidden="true"></i>
+            Solicitação válida até {{ expires_at|date:"d/m/Y H:i" }}.
+        </p>
+        {% endif %}
+
+        <div class="lgpd-confirm-actions">
+            <form id="lgpd-delete-confirm-form" action="{% url 'lgpd_confirm_account_deletion' token=token %}" method="post" aria-labelledby="lgpd-confirm-heading">
+                {% csrf_token %}
+                <button type="submit" id="lgpd-delete-submit-btn" class="lgpd-btn-danger">
+                    <i class="bi bi-trash3-fill me-1" aria-hidden="true"></i>Confirmar exclusão permanente da conta
+                </button>
+            </form>
+
+            {% if user.is_authenticated %}
+                <a href="{% url 'lgpd_hub' %}?tab=meus-dados" class="lgpd-btn-cancel">
+                    Manter minha conta e voltar ao Centro de Privacidade
+                </a>
+            {% else %}
+                <a href="{% url 'home' %}" class="lgpd-btn-cancel">
+                    Cancelar e voltar à página inicial
+                </a>
+            {% endif %}
+        </div>
+    </section>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const form = document.getElementById('lgpd-delete-confirm-form');
+        const btn = document.getElementById('lgpd-delete-submit-btn');
+        if (form && btn) {
+            form.addEventListener('submit', function () {
+                btn.disabled = true;
+            });
+        }
+    })();
+</script>
+{% endblock %}

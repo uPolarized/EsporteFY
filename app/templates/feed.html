@@ -1,13 +1,14 @@
-﻿{% extends "account/base.html" %}
+{% extends "account/base.html" %}
 {% load static cache l10n custom_filters %}
 {% block title %}Seu Feed - EsporteFY{% endblock %}
-{% block body_class %}feed-scroll-locked feed-v2{% endblock %}
+{% block body_class %}feed-v2{% endblock %}
 
 {% block extra_head %}
-{% asset_version as feed_css_version %}
-<link rel="stylesheet" href="{% static 'css/feed.css' %}?v={{ feed_css_version }}">
-<link rel="stylesheet" href="{% static 'css/profile-modal.css' %}">
-<link rel="stylesheet" href="{% static 'css/feed-v2.css' %}?v={{ feed_css_version }}">
+{% asset_version as auth_js_version %}
+<link rel="stylesheet" href="{% static 'css/feed.css' %}?v={{ auth_js_version }}">
+<link rel="stylesheet" href="{% static 'css/profile-modal.css' %}?v={{ auth_js_version }}">
+<link rel="stylesheet" href="{% static 'css/partida-wizard.css' %}?v={{ auth_js_version }}">
+<link rel="stylesheet" href="{% static 'css/feed-v2.css' %}?v={{ auth_js_version }}">
 <style>
   @media (max-width: 991.98px) {
     .feed-col-mobile {
@@ -23,7 +24,12 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
-    .fab-create {
+  .match-card:focus-visible {
+    outline: 2px solid var(--red, #e5484d);
+    outline-offset: 2px;
+  }
+
+  .fab-create {
     position: fixed;
     bottom: 80px;
     right: 20px;
@@ -56,11 +62,15 @@
 {% if not is_mobile_client or aba_atual == 'feed' or aba_atual == 'partidas' %}
 <div class="arena-backdrop" aria-hidden="true">
   <div class="arena-backdrop__slides">
-      <img class="arena-backdrop__slide" src="/media/fotos_quadras/arena_flamengo.jpg" alt="" decoding="async">
-      <img class="arena-backdrop__slide" data-src="/media/fotos_quadras/campo_do_bananal.jpg" alt="" decoding="async">
-      <img class="arena-backdrop__slide" data-src="/media/fotos_quadras/quadra_da_70.jpg" alt="" decoding="async">
-      <img class="arena-backdrop__slide" data-src="/media/fotos_quadras/arena_caxito__.jpg" alt="" decoding="async">
-      <img class="arena-backdrop__slide" data-src="/media/fotos_quadras/arena_itapeba.jpeg" alt="" decoding="async">
+    {% if is_mobile_client and aba_inicial != 'partidas' %}
+      <img class="arena-backdrop__slide" data-src="/media/fotos_quadras/arena_flamengo.jpg" alt="" decoding="async" fetchpriority="low">
+    {% else %}
+      <img class="arena-backdrop__slide" src="/media/fotos_quadras/arena_flamengo.jpg" alt="" decoding="async" fetchpriority="high">
+    {% endif %}
+      <img class="arena-backdrop__slide" data-src="/media/fotos_quadras/campo_do_bananal.jpg" alt="" decoding="async" fetchpriority="low">
+      <img class="arena-backdrop__slide" data-src="/media/fotos_quadras/quadra_da_70.jpg" alt="" decoding="async" fetchpriority="low">
+      <img class="arena-backdrop__slide" data-src="/media/fotos_quadras/arena_caxito__.jpg" alt="" decoding="async" fetchpriority="low">
+      <img class="arena-backdrop__slide" data-src="/media/fotos_quadras/arena_itapeba.jpeg" alt="" decoding="async" fetchpriority="low">
   </div>
 </div>
 {% endif %}
@@ -110,7 +120,7 @@
 
       <div class="filtro-panel">
         <div class="filtro-bar">
-        <button id="toggle-minhas-partidas" class="btn-filtro-ocultar">
+        <button id="toggle-minhas-partidas" type="button" class="btn-filtro-ocultar">
           <i class="bi bi-eye-slash me-1"></i> Ocultar minhas partidas
         </button>
           
@@ -166,9 +176,11 @@
       {% for partida in partidas %}
       {% with foto=partida.quadra.foto_principal %}
       <div class="match-card fade-card"
+        tabindex="0"
         data-bs-toggle="modal"
         data-bs-target="#detalhesPartidaModal{{ partida.id }}"
         data-partida-id="{{ partida.id }}"
+        data-partida-ts="{{ partida.data_hora|date:'c' }}"
         data-organizador="{% if partida.organizador == user %}true{% else %}false{% endif %}">
 
         <!-- Foto da quadra -->
@@ -251,7 +263,7 @@
                 </button>
               </form>
             {% elif partida.user_rsvp_status == 'aguardando' %}
-              <button class="match-btn match-btn--leave" disabled>
+              <button type="button" class="match-btn match-btn--leave" disabled>
                 <i class="bi bi-hourglass-split me-1"></i>Solicitação enviada
               </button>
             {% elif partida.user_rsvp_status == 'interesse' %}
@@ -276,7 +288,7 @@
                 </button>
               </form>
             {% else %}
-              <button class="match-btn match-btn--full" disabled>
+              <button type="button" class="match-btn match-btn--full" disabled>
                 <i class="bi bi-lock-fill me-1"></i>Lotado
               </button>
             {% endif %}
@@ -312,8 +324,8 @@
       </div>
       <div id="jogadores-modals-container">
       {% for partida in partidas %}
-      <div class="jogadores-inline-modal" id="jogadoresModal{{ partida.id }}" aria-hidden="true">
-        <div class="jogadores-inline-dialog" role="dialog" aria-modal="true" aria-labelledby="jogadoresModalLabel{{ partida.id }}">
+      <div class="jogadores-inline-modal" id="jogadoresModal{{ partida.id }}" role="dialog" aria-modal="true" aria-labelledby="jogadoresModalLabel{{ partida.id }}" aria-hidden="true">
+        <div class="jogadores-inline-dialog">
           <div class="modal-content">
             <div class="modal-header">
               <h5 class="modal-title detalhes-modal-title" id="jogadoresModalLabel{{ partida.id }}">
@@ -328,7 +340,7 @@
                 <li class="list-group-item d-flex align-items-center justify-content-between">
                   <div class="d-flex align-items-center">
                     {% if jogador.perfil.foto %}
-                      <img src="{{ jogador.perfil.foto.url|media_bust }}" class="rounded-circle me-3" width="40" height="40" style="object-fit: cover;">
+                      <img src="{{ jogador.perfil.foto.url|media_bust }}" alt="{{ jogador.username }}" loading="lazy" class="rounded-circle me-3" width="40" height="40" style="object-fit: cover;">
                     {% else %}
                       <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center text-white me-3" style="width: 40px; height: 40px;">
                         {{ jogador.username|first|upper }}
@@ -493,7 +505,7 @@
                       <button type="submit" class="btn btn-danger detalhes-btn-main">Sair da Partida</button>
                     </form>
                   {% elif partida.user_rsvp_status == 'aguardando' %}
-                    <button class="btn btn-secondary detalhes-btn-main" disabled>Solicitação enviada</button>
+                    <button type="button" class="btn btn-secondary detalhes-btn-main" disabled>Solicitação enviada</button>
                   {% elif partida.user_rsvp_status == 'interesse' %}
                     <div class="d-flex flex-wrap gap-2 justify-content-end">
                       <form method="post" action="{% url 'partidas:confirmar_presenca_partida' partida.id %}" class="d-inline">
@@ -512,7 +524,7 @@
                       <button type="submit" class="btn btn-success detalhes-btn-main">Tenho interesse</button>
                     </form>
                   {% else %}
-                    <button class="btn btn-secondary detalhes-btn-main" disabled>Partida Lotada</button>
+                    <button type="button" class="btn btn-secondary detalhes-btn-main" disabled>Partida Lotada</button>
                   {% endif %}
                 </div>
               </div>
@@ -521,6 +533,21 @@
         </div>
       </div>
       {% endfor %}
+
+      <div class="modal fade" id="detalhesPartidaDynamicModal" tabindex="-1" aria-labelledby="detalhesPartidaDynamicLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+          <div class="modal-content detalhes-modal">
+            <div class="modal-header">
+              <h5 class="modal-title detalhes-modal-title" id="detalhesPartidaDynamicLabel">
+                Detalhes da Partida
+              </h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body" id="detalhesPartidaDynamicBody">
+            </div>
+          </div>
+        </div>
+      </div>
       </div>
 
       <div class="modal fade" id="mapsRedirectModal" tabindex="-1" aria-labelledby="mapsRedirectModalLabel" aria-hidden="true">
@@ -539,12 +566,13 @@
 
       <div id="cancelar-modals-container">
       {% for partida in partidas %}
+      {% if user == partida.organizador %}
       <div class="modal fade" id="modalCancelarPartida{{ partida.id }}" tabindex="-1" aria-labelledby="modalCancelarLabel{{ partida.id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content">
             <div class="modal-header bg-danger text-white">
               <h5 class="modal-title" id="modalCancelarLabel{{ partida.id }}">
-                ⚠️ Cancelar Partida
+                <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Cancelar Partida
               </h5>
               <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
@@ -562,6 +590,7 @@
           </div>
         </div>
       </div>
+      {% endif %}
       {% endfor %}
       </div>
 
@@ -749,13 +778,10 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/partida-wizard.js' %}"></script>
-
-<script src="{% static 'js/gif-picker-v2.js' %}"></script>
-<script src="{% static 'js/posts.js' %}"></script>
-<script src="{% static 'js/profile-modal.js' %}"></script>
-{% asset_version as feed_js_version %}
-<script src="{% static 'js/pages/feed-page.js' %}?v={{ feed_js_version }}"></script>
+{% asset_version as auth_js_version %}
+<script src="{% static 'js/partida-wizard.js' %}?v={{ auth_js_version }}"></script>
+<script src="{% static 'js/profile-modal.js' %}?v={{ auth_js_version }}"></script>
+<script src="{% static 'js/pages/feed-page.js' %}?v={{ auth_js_version }}"></script>
 {% endblock %}
 
 

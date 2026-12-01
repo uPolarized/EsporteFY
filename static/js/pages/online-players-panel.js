@@ -4,7 +4,7 @@
       return window.escapeHtml(value == null ? '' : String(value));
     }
     const div = document.createElement('div');
-    div.innerText = value == null ? '' : String(value);
+    div.textContent = value == null ? '' : String(value);
     return div.innerHTML;
   }
 
@@ -24,7 +24,7 @@
         ${avatar}
         <div class="online-player-item__content">
           <p class="online-player-item__name" data-profile-modal="${player.id}" style="cursor:pointer;">${escapeHtml(player.username)} ${friendTag}</p>
-          <p class="online-player-item__meta">${escapeHtml(player.esporte || 'Nao informado')} • ${escapeHtml(player.nivel || 'Nao informado')}</p>
+          <p class="online-player-item__meta">${escapeHtml(player.esporte || 'Não informado')} • ${escapeHtml(player.nivel || 'Não informado')}</p>
           <p class="online-player-item__state">${presenceText}</p>
         </div>
       </article>
@@ -63,8 +63,8 @@
 
       listEl.innerHTML = players.map(renderPlayer).join('');
       applyPanelFilters(panel);
-    } catch (err) {
-      listEl.innerHTML = '<p class="online-players-panel__empty">Nao foi possivel atualizar agora.</p>';
+    } catch (_) {
+      listEl.innerHTML = '<p class="online-players-panel__empty">Não foi possível atualizar agora.</p>';
     }
   }
 
@@ -125,20 +125,29 @@
       refreshPanel(panel);
       const intervalMs = parseInt(panel.getAttribute('data-online-interval') || '15000', 10);
       const safeInterval = Number.isFinite(intervalMs) ? Math.max(5000, intervalMs) : 15000;
-      setInterval(() => refreshPanel(panel), safeInterval);
+      setInterval(() => {
+        if (document.visibilityState !== 'visible') return;
+        refreshPanel(panel);
+      }, safeInterval);
     });
 
-    if (window.notificationSocket && typeof window.notificationSocket.addEventListener === 'function') {
-      let refreshTimeout = null;
-      window.notificationSocket.addEventListener('message', () => {
-        if (refreshTimeout) {
-          clearTimeout(refreshTimeout);
-        }
-        refreshTimeout = setTimeout(() => {
-          panels.forEach((panel) => refreshPanel(panel));
-        }, 600);
-      });
-    }
+    let refreshTimeout = null;
+    const schedulePanelsRefresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (refreshTimeout) {
+        clearTimeout(refreshTimeout);
+      }
+      refreshTimeout = setTimeout(() => {
+        panels.forEach((panel) => refreshPanel(panel));
+      }, 600);
+    };
+
+    document.addEventListener('esportefy:notification', schedulePanelsRefresh);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        panels.forEach((panel) => refreshPanel(panel));
+      }
+    });
   }
 
   if (document.readyState === 'loading') {

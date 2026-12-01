@@ -93,22 +93,22 @@ def buscar_clima_marica():
         temperatura = round(dados["main"]["temp"])
         icone = dados["weather"][0]["icon"]
 
-        # 💬 Gera mensagem personalizada baseada na descrição
+        # Gera mensagem personalizada baseada na descrição
         desc_lower = descricao.lower()
         if "chuva forte" in desc_lower or "tempestade" in desc_lower:
-            mensagem = "⛈️ Chuva pesada chegando! Melhor optar por quadras cobertas ou descansar hoje."
+            mensagem = "Chuva pesada chegando! Melhor optar por quadras cobertas ou descansar hoje."
         elif "chuva" in desc_lower:
-            mensagem = "🌧️ Pode chover hoje. Prefira quadras cobertas!"
+            mensagem = "Pode chover hoje. Prefira quadras cobertas!"
         elif "nublado" in desc_lower:
-            mensagem = "☁️ O clima está fechado, mas ainda dá pra jogar tranquilo. Leve um agasalho leve."
+            mensagem = "O clima está fechado, mas ainda dá para jogar tranquilo. Leve um agasalho leve."
         elif "limpo" in desc_lower or "ensolarado" in desc_lower:
-            mensagem = "☀️ Ótimo dia para jogar bola! Lembre-se de beber água e usar protetor solar. 💧🧴"
+            mensagem = "Ótimo dia para jogar bola! Lembre-se de beber água e usar protetor solar."
         elif "neblina" in desc_lower:
-            mensagem = "🌫️ Atenção com a visibilidade! Evite quadras muito abertas."
+            mensagem = "Atenção com a visibilidade! Evite quadras muito abertas."
         elif "vento" in desc_lower:
-            mensagem = "💨 Dia de ventania! Pode ser difícil controlar a bola em campo aberto."
+            mensagem = "Dia de ventania! Pode ser difícil controlar a bola em campo aberto."
         else:
-            mensagem = "🌤️ Tempo agradável! Perfeito para jogar com os amigos."
+            mensagem = "Tempo agradável! Perfeito para jogar com os amigos."
 
         payload = {
             "temperatura": temperatura,

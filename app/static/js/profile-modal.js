@@ -3,6 +3,25 @@
  * Gerencia a exibição do modal de perfil ao clicar em avatares
  */
 
+const PROFILE_MODAL_DEFAULT_BANNER = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" preserveAspectRatio="none">' +
+    '<defs>' +
+    '<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0%" stop-color="#200a0f"/>' +
+    '<stop offset="54%" stop-color="#121929"/>' +
+    '<stop offset="100%" stop-color="#0c0f14"/>' +
+    '</linearGradient>' +
+    '<radialGradient id="glow" cx="0.16" cy="0.2" r="0.58">' +
+    '<stop offset="0%" stop-color="#ff4655" stop-opacity="0.38"/>' +
+    '<stop offset="100%" stop-color="#ff4655" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '</defs>' +
+    '<rect width="600" height="200" fill="url(#bg)"/>' +
+    '<rect width="600" height="200" fill="url(#glow)"/>' +
+    '<path d="M-40 168 Q 180 88 360 148 T 640 108" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2"/>' +
+    '</svg>'
+);
+
 class ProfileModal {
     constructor() {
         this.createModal();
@@ -13,8 +32,8 @@ class ProfileModal {
         // Criar HTML do modal
         const modalHTML = `
             <div id="profileModal" class="profile-modal-overlay" style="display: none;">
-                <div class="profile-modal">
-                    <button class="profile-modal-close" aria-label="Fechar">
+                <div class="profile-modal" role="dialog" aria-modal="true" aria-label="Perfil do jogador">
+                    <button type="button" class="profile-modal-close" aria-label="Fechar">
                         <i class="bi bi-x-lg"></i>
                     </button>
                     <div class="profile-modal-content">
@@ -40,6 +59,12 @@ class ProfileModal {
     }
 
     attachEventListeners() {
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this.overlay && this.overlay.style.display !== 'none') {
+                this.close();
+            }
+        });
+
         // Delegar cliques em elementos com data-profile-modal
         document.addEventListener('click', (e) => {
             const link = e.target.closest('[data-profile-modal]');
@@ -90,7 +115,9 @@ class ProfileModal {
         const isOnline = Boolean(profile.is_online);
 
         // Avatar com suporte a GIF
-        const avatarSrc = profile.foto;
+        const rawUsername = String(profile.user?.username || 'Jogador');
+        const safeUsername = this.escapeHtml(rawUsername);
+        const avatarSrc = profile.foto ? this.escapeHtml(String(profile.foto)) : '';
         const statusClass = isOnline ? 'online' : 'offline';
         const statusDot = showOnlineStatus
             ? `<div class="profile-modal-status-dot profile-modal-status-${statusClass}"></div>`
@@ -98,19 +125,17 @@ class ProfileModal {
         
         const avatarHTML = avatarSrc
             ? `<div class="profile-modal-avatar-wrapper">
-                <img src="${avatarSrc}" alt="${profile.user.username}" class="profile-modal-avatar">
+                <img src="${avatarSrc}" alt="${safeUsername}" class="profile-modal-avatar">
                 ${statusDot}
               </div>`
             : `<div class="profile-modal-avatar-wrapper">
-                <div class="profile-modal-avatar profile-modal-avatar-placeholder">${profile.user.username[0].toUpperCase()}</div>
+                <div class="profile-modal-avatar profile-modal-avatar-placeholder">${this.escapeHtml(rawUsername.charAt(0).toUpperCase() || '?')}</div>
                 ${statusDot}
               </div>`;
 
         // Header com banner como background
-        const bannerSrc = profile.banner || '/static/images/placeholder-banner.jpg';
-        const headerStyle = profile.banner
-            ? `background-image: linear-gradient(to bottom, rgba(7, 7, 10, 0.04), rgba(7, 7, 10, 0.7)), url('${bannerSrc}'); background-size: cover; background-position: center;`
-            : '';
+        const bannerSrc = profile.banner ? encodeURI(String(profile.banner)) : PROFILE_MODAL_DEFAULT_BANNER;
+        const headerStyle = `background-image: linear-gradient(to bottom, rgba(7, 7, 10, 0.04), rgba(7, 7, 10, 0.7)), url("${this.escapeHtml(bannerSrc)}"); background-size: cover; background-position: center;`;
         const headerClass = profile.banner ? 'profile-modal-header' : 'profile-modal-header profile-modal-header--default';
         const headerHTML = `<div class="${headerClass}" style="${headerStyle}"></div>`;
 
@@ -168,15 +193,17 @@ class ProfileModal {
         `;
 
         // Botões de ação
+        const safeUserId = Number.parseInt(profile.user?.id, 10) || 0;
+        const encodedUsername = encodeURIComponent(rawUsername);
         let actions = '';
         if (String(profile.user.id) !== String(currentUserId)) {
             if (isFriend) {
                 actions = `
                     <div class="profile-modal-actions">
-                        <button class="profile-modal-btn profile-modal-btn-danger" onclick="window.profileModalRemoveFriend(${profile.user.id})">
+                        <button type="button" class="profile-modal-btn profile-modal-btn-danger" onclick="window.profileModalRemoveFriend(${safeUserId})">
                             <i class="bi bi-person-dash"></i> Remover Amigo
                         </button>
-                        <a href="/perfis/usuario/${profile.user.username}/" class="profile-modal-btn profile-modal-btn-secondary">
+                        <a href="/perfis/usuario/${encodedUsername}/" class="profile-modal-btn profile-modal-btn-secondary">
                             <i class="bi bi-arrow-up-right"></i> Ver Perfil
                         </a>
                     </div>
@@ -184,10 +211,10 @@ class ProfileModal {
             } else if (hasRequest) {
                 actions = `
                     <div class="profile-modal-actions">
-                        <button class="profile-modal-btn profile-modal-btn-secondary" disabled>
+                        <button type="button" class="profile-modal-btn profile-modal-btn-secondary" disabled>
                             Solicitação enviada
                         </button>
-                        <a href="/perfis/usuario/${profile.user.username}/" class="profile-modal-btn profile-modal-btn-secondary">
+                        <a href="/perfis/usuario/${encodedUsername}/" class="profile-modal-btn profile-modal-btn-secondary">
                             Ver perfil
                         </a>
                     </div>
@@ -195,10 +222,10 @@ class ProfileModal {
             } else if (profile.allow_friend_requests === false) {
                 actions = `
                     <div class="profile-modal-actions">
-                        <button class="profile-modal-btn profile-modal-btn-secondary" disabled>
+                        <button type="button" class="profile-modal-btn profile-modal-btn-secondary" disabled>
                             Solicitações desativadas
                         </button>
-                        <a href="/perfis/usuario/${profile.user.username}/" class="profile-modal-btn profile-modal-btn-secondary">
+                        <a href="/perfis/usuario/${encodedUsername}/" class="profile-modal-btn profile-modal-btn-secondary">
                             Ver perfil
                         </a>
                     </div>
@@ -206,10 +233,10 @@ class ProfileModal {
             } else {
                 actions = `
                     <div class="profile-modal-actions">
-                        <button class="profile-modal-btn profile-modal-btn-primary" onclick="window.profileModalAddFriend(${profile.user.id})">
+                        <button type="button" class="profile-modal-btn profile-modal-btn-primary" onclick="window.profileModalAddFriend(${safeUserId})">
                             Adicionar
                         </button>
-                        <a href="/perfis/usuario/${profile.user.username}/" class="profile-modal-btn profile-modal-btn-secondary">
+                        <a href="/perfis/usuario/${encodedUsername}/" class="profile-modal-btn profile-modal-btn-secondary">
                             Ver perfil
                         </a>
                     </div>
@@ -255,6 +282,7 @@ class ProfileModal {
         }
         
         this.statusPollingInterval = setInterval(async () => {
+            if (document.visibilityState !== 'visible') return;
             if (!this.currentUserId) return;
             
             try {
@@ -287,9 +315,12 @@ class ProfileModal {
     }
 
     escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+        return String(text == null ? '' : text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 }
 

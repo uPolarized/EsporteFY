@@ -1,4 +1,4 @@
-﻿{% extends "account/base.html" %}
+{% extends "account/base.html" %}
 {% load crispy_forms_tags socialaccount static %}
 
 {% block title %}Cadastro - EsporteFY{% endblock %}
@@ -228,13 +228,13 @@
             <div id="carouselAuthSignup" class="carousel slide carousel-fade auth-carousel" data-bs-ride="carousel" data-bs-pause="false">
                 <div class="carousel-inner h-100">
                     <div class="carousel-item active h-100" data-bs-interval="5000">
-                        <img src="/media/fotos_quadras/arena_flamengo.jpg" class="d-block w-100 h-100" alt="Arena Flamengo">
+                        <img src="/media/fotos_quadras/arena_flamengo.jpg" class="d-block w-100 h-100" alt="Arena Flamengo" decoding="async">
                     </div>
                     <div class="carousel-item h-100" data-bs-interval="5000">
-                        <img src="/media/fotos_quadras/campo_do_bananal.jpg" class="d-block w-100 h-100" alt="Campo do Bananal">
+                        <img src="/media/fotos_quadras/campo_do_bananal.jpg" class="d-block w-100 h-100" alt="Campo do Bananal" loading="lazy" decoding="async">
                     </div>
                     <div class="carousel-item h-100" data-bs-interval="5000">
-                        <img src="/media/fotos_quadras/quadra_da_70.jpg" class="d-block w-100 h-100" alt="Quadra da 70">
+                        <img src="/media/fotos_quadras/quadra_da_70.jpg" class="d-block w-100 h-100" alt="Quadra da 70" loading="lazy" decoding="async">
                     </div>
                 </div>
             </div>
@@ -242,12 +242,3 @@
     </div>
 </div>
 {% endblock %}
-
-
-
-
-
-
-
-
-

@@ -32,14 +32,26 @@ document.addEventListener('DOMContentLoaded', () => {
   let activeFeedFilter = 'all';
   let regionRefreshTimer = null;
   let boundFiltroBar = null;
+  const liveMatchPayloads = new Map();
+
+  let currentViewerId = null;
+  try {
+    const uidNode = document.getElementById('json-user-id');
+    currentViewerId = uidNode ? JSON.parse(uidNode.textContent || 'null') : null;
+  } catch (_) {
+    currentViewerId = null;
+  }
 
   function escapeFeedValue(value) {
     if (typeof window.escapeHtml === 'function') {
       return window.escapeHtml(value == null ? '' : String(value));
     }
-    const div = document.createElement('div');
-    div.innerText = value == null ? '' : String(value);
-    return div.innerHTML;
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   function getCsrfToken() {
@@ -146,13 +158,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (onlineFriendsCounter) {
     refreshOnlineFriendsCounter();
-    setInterval(refreshOnlineFriendsCounter, 30000);
+    setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      refreshOnlineFriendsCounter();
+    }, 30000);
   }
 
   if (partidasHojeCounter || quadrasRegiaoCounter) {
     refreshDashboardMetrics();
-    setInterval(refreshDashboardMetrics, 30000);
+    setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      refreshDashboardMetrics();
+    }, 30000);
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (onlineFriendsCounter) refreshOnlineFriendsCounter();
+    if (partidasHojeCounter || quadrasRegiaoCounter) refreshDashboardMetrics();
+  });
 
   function getStableNodeKey(element, index) {
     if (!(element instanceof HTMLElement)) return `node-${index}`;
@@ -245,7 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (pendingCount > 0) {
         html += `
-          <span class="match-btn match-btn--leave" title="Solicitacoes pendentes">
+          <span class="match-btn match-btn--leave" title="Solicitações pendentes">
             <i class="bi bi-hourglass-split me-1"></i>${pendingCount} pendente${pendingCount === 1 ? '' : 's'}
           </span>`;
       }
@@ -265,8 +289,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (state === 'aguardando') {
       return `
-        <button class="match-btn match-btn--leave" disabled>
-          <i class="bi bi-hourglass-split me-1"></i>Solicitacao enviada
+        <button type="button" class="match-btn match-btn--leave" disabled>
+          <i class="bi bi-hourglass-split me-1"></i>Solicitação enviada
         </button>`;
     }
 
@@ -282,7 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <input type="hidden" name="csrfmiddlewaretoken" value="${csrfToken}">
           <input type="hidden" name="motivo_recusa" value="Sem disponibilidade">
           <button type="submit" class="match-btn match-btn--leave">
-            <i class="bi bi-x-circle me-1"></i>Nao vou
+            <i class="bi bi-x-circle me-1"></i>Não vou
           </button>
         </form>`;
     }
@@ -298,20 +322,272 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     return `
-      <button class="match-btn match-btn--full" disabled>
+      <button type="button" class="match-btn match-btn--full" disabled>
         <i class="bi bi-lock-fill me-1"></i>Lotado
       </button>`;
   }
 
+  function formatDynamicModalDate(match) {
+    if (match.data_hora_iso) {
+      const parsed = new Date(match.data_hora_iso);
+      if (!Number.isNaN(parsed.getTime())) {
+        const d = parsed.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        const t = parsed.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        return `${d} às ${t}`;
+      }
+    }
+    return String(match.data_hora_label || '-');
+  }
+
+  function extractMatchPayloadFromCard(card) {
+    if (!(card instanceof HTMLElement)) return null;
+    const id = getMatchCardId(card);
+    if (!id) return null;
+
+    const stored = liveMatchPayloads.get(id);
+    if (stored) return stored;
+
+    const title = card.querySelector('.match-card__title')?.textContent?.trim() || 'Partida';
+    const sport = card.querySelector('.match-card__sport-chip')?.textContent?.trim() || '-';
+    const metaItems = card.querySelectorAll('.match-card__meta-item');
+    const locRaw = metaItems[0]?.textContent?.trim() || '';
+    const [quadraNome, quadraBairro] = locRaw.includes('·')
+      ? locRaw.split('·').map((s) => s.trim())
+      : [locRaw, ''];
+    const dateLabel = metaItems[1]?.textContent?.trim() || '';
+    const progressText = card.querySelector('.match-card__progress-label')?.textContent?.trim() || '0/0';
+    const countsMatch = progressText.match(/(\d+)\s*\/\s*(\d+)/);
+    const vagasPreenchidas = countsMatch ? Number(countsMatch[1]) : 0;
+    const jogadoresNecessarios = countsMatch ? Number(countsMatch[2]) : 0;
+    const vagasRestantes = Math.max(jogadoresNecessarios - vagasPreenchidas, 0);
+    const progressPercent = jogadoresNecessarios > 0 ? Math.min(100, Math.round((vagasPreenchidas / jogadoresNecessarios) * 100)) : 0;
+    const coverImg = card.querySelector('.match-card__cover-img');
+    const isMine = card.dataset.organizador === 'true';
+
+    return {
+      id,
+      titulo: title,
+      organizador_username: isMine ? 'Você' : 'Organizador',
+      is_mine: isMine,
+      action_state: isMine ? 'organizador' : (vagasRestantes > 0 ? 'aberta' : 'lotada'),
+      pending_count: 0,
+      esporte_nome: sport,
+      quadra_nome: quadraNome,
+      quadra_bairro: quadraBairro,
+      data_hora_iso: card.dataset.partidaTs || '',
+      data_hora_label: dateLabel,
+      cover_url: coverImg ? coverImg.getAttribute('src') || '' : '',
+      vagas_preenchidas: vagasPreenchidas,
+      jogadores_necessarios: jogadoresNecessarios,
+      vagas_restantes: vagasRestantes,
+      progress_percent: progressPercent,
+      players_preview: [],
+      players_count: vagasPreenchidas,
+      urls: {
+        interesse: `/partidas/${encodeURIComponent(id)}/interesse/`,
+        confirmar: `/partidas/${encodeURIComponent(id)}/confirmar/`,
+        recusar: `/partidas/${encodeURIComponent(id)}/recusar/`,
+        sair: `/partidas/${encodeURIComponent(id)}/sair/`,
+        cancelar: `/partidas/${encodeURIComponent(id)}/cancelar/`,
+      },
+    };
+  }
+
+  function renderDynamicModalActions(match) {
+    const csrfToken = escapeFeedValue(getCsrfToken());
+    const id = encodeURIComponent(String(match.id || ''));
+    const urls = {
+      interesse: `/partidas/${id}/interesse/`,
+      confirmar: `/partidas/${id}/confirmar/`,
+      recusar: `/partidas/${id}/recusar/`,
+      sair: `/partidas/${id}/sair/`,
+      cancelar: `/partidas/${id}/cancelar/`,
+      ...(match.urls || {}),
+    };
+
+    const isMine = Boolean(match.is_mine || match.action_state === 'organizador');
+    const state = isMine ? 'organizador' : String(match.action_state || 'generic');
+    const vagasRestantes = Number(match.vagas_restantes || 0);
+    const pendingCount = Number(match.pending_count || 0);
+
+    if (state === 'organizador') {
+      const pendingInfo = pendingCount > 0
+        ? `<div class="mt-2 small text-warning"><i class="bi bi-hourglass-split me-1"></i>${pendingCount} solicitação(ões) pendente(s)</div>`
+        : '';
+      const cancelForm = urls.cancelar
+        ? `<form method="post" action="${escapeFeedValue(urls.cancelar)}" class="mt-2" onsubmit="return window.confirm('Tem certeza que deseja cancelar esta partida?');">
+             <input type="hidden" name="csrfmiddlewaretoken" value="${csrfToken}">
+             <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>Cancelar Partida</button>
+           </form>`
+        : '';
+      return `
+        <div class="detalhes-organizador-panel">
+          <span class="detalhes-organizador-pill">Você está organizando esta partida</span>
+          ${pendingInfo}
+          ${cancelForm}
+        </div>`;
+    }
+
+    if (state === 'confirmado' && urls.sair) {
+      return `
+        <form method="post" action="${escapeFeedValue(urls.sair)}" class="d-inline">
+          <input type="hidden" name="csrfmiddlewaretoken" value="${csrfToken}">
+          <button type="submit" class="btn btn-danger detalhes-btn-main">Sair da Partida</button>
+        </form>`;
+    }
+
+    if (state === 'aguardando') {
+      return `<button type="button" class="btn btn-secondary detalhes-btn-main" disabled>Solicitação enviada</button>`;
+    }
+
+    if (state === 'interesse' && urls.confirmar && urls.recusar) {
+      return `
+        <div class="d-flex flex-wrap gap-2 justify-content-end">
+          <form method="post" action="${escapeFeedValue(urls.confirmar)}" class="d-inline">
+            <input type="hidden" name="csrfmiddlewaretoken" value="${csrfToken}">
+            <button type="submit" class="btn btn-success detalhes-btn-main">Confirmar presença</button>
+          </form>
+          <form method="post" action="${escapeFeedValue(urls.recusar)}" class="d-inline">
+            <input type="hidden" name="csrfmiddlewaretoken" value="${csrfToken}">
+            <input type="hidden" name="motivo_recusa" value="Sem disponibilidade">
+            <button type="submit" class="btn btn-outline-light detalhes-btn-main">Não vou</button>
+          </form>
+        </div>`;
+    }
+
+    if ((state === 'aberta' || state === 'generic') && vagasRestantes > 0 && urls.interesse) {
+      return `
+        <form method="post" action="${escapeFeedValue(urls.interesse)}" class="d-inline">
+          <input type="hidden" name="csrfmiddlewaretoken" value="${csrfToken}">
+          <button type="submit" class="btn btn-success detalhes-btn-main">Tenho interesse</button>
+        </form>`;
+    }
+
+    return `<button type="button" class="btn btn-secondary detalhes-btn-main" disabled>Partida Lotada</button>`;
+  }
+
+  function populateDynamicMatchModal(partidaId, cardEl = null) {
+    const modalEl = document.getElementById('detalhesPartidaDynamicModal');
+    const titleEl = document.getElementById('detalhesPartidaDynamicLabel');
+    const bodyEl = document.getElementById('detalhesPartidaDynamicBody');
+    if (!modalEl || !titleEl || !bodyEl) return false;
+
+    const idKey = String(partidaId || getMatchCardId(cardEl) || '').trim();
+    const match = (idKey && liveMatchPayloads.get(idKey)) || extractMatchPayloadFromCard(cardEl);
+    if (!match) return false;
+
+    modalEl.dataset.currentPartidaId = String(match.id || '');
+    titleEl.textContent = match.titulo || 'Detalhes da Partida';
+
+    const quadraLabel = [match.quadra_nome, match.quadra_bairro].filter(Boolean).join(' - ') || 'Quadra';
+    const bannerVisual = match.cover_url
+      ? `<img src="${escapeFeedValue(match.cover_url)}" alt="Quadra ${escapeFeedValue(match.quadra_nome || '')}" class="detalhes-banner-img" loading="lazy">`
+      : `<div class="detalhes-banner-fallback" role="img" aria-label="Banner da quadra ${escapeFeedValue(match.quadra_nome || '')}"></div>`;
+
+    const vagasPreenchidas = Number(match.vagas_preenchidas || 0);
+    const jogadoresNecessarios = Number(match.jogadores_necessarios || 0);
+    const progressPercent = Math.max(0, Math.min(100, Number(match.progress_percent || 0)));
+
+    const previewPlayers = Array.isArray(match.players_preview) ? match.players_preview : [];
+    const playersHtml = previewPlayers.length
+      ? previewPlayers.map((p) => {
+          const username = escapeFeedValue(p.username || 'Jogador');
+          const avatarInner = p.avatar_url
+            ? `<img src="${escapeFeedValue(p.avatar_url)}" alt="${username}" class="detalhes-confirmado-avatar" loading="lazy">`
+            : `<span class="detalhes-confirmado-avatar detalhes-confirmado-avatar--placeholder" aria-label="${username}">${escapeFeedValue(p.initial || '?')}</span>`;
+          if (p.id) {
+            return `<button type="button" class="detalhes-confirmado-btn" data-profile-modal="${escapeFeedValue(p.id)}" title="Ver perfil de ${username}" aria-label="Abrir perfil de ${username}">${avatarInner}</button>`;
+          }
+          return `<span class="detalhes-confirmado-btn" title="${username}">${avatarInner}</span>`;
+        }).join('')
+      : (vagasPreenchidas > 0
+          ? `<span class="detalhes-confirmados-vazio">${escapeFeedValue(vagasPreenchidas)} jogador(es) confirmado(s).</span>`
+          : '<span class="detalhes-confirmados-vazio">Nenhum jogador confirmado até agora.</span>');
+
+    const extraPlayers = previewPlayers.length && vagasPreenchidas > previewPlayers.length
+      ? `<span class="detalhes-confirmado-extra">+${vagasPreenchidas - previewPlayers.length}</span>`
+      : '';
+
+    bodyEl.innerHTML = `
+      <div class="detalhes-banner-wrapper mb-4">
+        ${bannerVisual}
+        <div class="detalhes-banner-overlay" aria-hidden="true"></div>
+        <div class="detalhes-banner-content">
+          <p class="detalhes-banner-title mb-0"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>${escapeFeedValue(quadraLabel)}</p>
+        </div>
+      </div>
+
+      <div class="detalhes-info-grid" aria-label="Informações da partida">
+        <div class="detalhes-info-item">
+          <span class="detalhes-info-label"><i class="bi bi-person-fill" aria-hidden="true"></i>Organizador</span>
+          <strong class="detalhes-info-value">${escapeFeedValue(match.organizador_username || 'Organizador')}</strong>
+        </div>
+        <div class="detalhes-info-item">
+          <span class="detalhes-info-label"><i class="bi bi-dribbble" aria-hidden="true"></i>Esporte</span>
+          <strong class="detalhes-info-value">${escapeFeedValue(match.esporte_nome || '-')}</strong>
+        </div>
+        <div class="detalhes-info-item">
+          <span class="detalhes-info-label"><i class="bi bi-calendar-event" aria-hidden="true"></i>Data</span>
+          <strong class="detalhes-info-value">${escapeFeedValue(formatDynamicModalDate(match))}</strong>
+        </div>
+        <div class="detalhes-info-item">
+          <span class="detalhes-info-label"><i class="bi bi-people-fill" aria-hidden="true"></i>Participantes</span>
+          <strong class="detalhes-info-value">${escapeFeedValue(vagasPreenchidas)}/${escapeFeedValue(jogadoresNecessarios)}</strong>
+          <span class="detalhes-vagas" aria-hidden="true"><span style="width: ${escapeFeedValue(progressPercent)}%"></span></span>
+        </div>
+      </div>
+
+      <div class="detalhes-confirmados mt-3" aria-label="Jogadores confirmados">
+        <div class="detalhes-confirmados-header">
+          <i class="bi bi-people-fill" aria-hidden="true"></i>
+          <strong>Jogadores confirmados</strong>
+          <span class="detalhes-confirmados-total">${escapeFeedValue(vagasPreenchidas)}</span>
+        </div>
+        <div class="detalhes-confirmados-lista">
+          ${playersHtml}
+          ${extraPlayers}
+        </div>
+      </div>
+
+      <div class="detalhes-actions mt-3">
+        <div class="detalhes-actions-left"></div>
+        <div class="detalhes-actions-right">
+          ${renderDynamicModalActions(match)}
+        </div>
+      </div>
+    `;
+
+    return true;
+  }
+
+  function openMatchModalForCard(card) {
+    if (!(card instanceof HTMLElement) || !window.bootstrap) return;
+    const partidaId = getMatchCardId(card);
+    const ssrModal = partidaId ? document.getElementById(`detalhesPartidaModal${partidaId}`) : null;
+    if (ssrModal) {
+      window.bootstrap.Modal.getOrCreateInstance(ssrModal).show(card);
+      return;
+    }
+
+    const dynamicModalEl = document.getElementById('detalhesPartidaDynamicModal');
+    if (dynamicModalEl && populateDynamicMatchModal(partidaId, card)) {
+      window.bootstrap.Modal.getOrCreateInstance(dynamicModalEl).show(card);
+    }
+  }
+
   function renderMatchCard(match) {
+    if (match && match.id != null) {
+      liveMatchPayloads.set(String(match.id), match);
+    }
+
     const vagasRestantes = Number(match.vagas_restantes || 0);
     const vagasPreenchidas = Number(match.vagas_preenchidas || 0);
     const jogadoresNecessarios = Number(match.jogadores_necessarios || 0);
     const progressPercent = Number(match.progress_percent || 0);
-    const hasModal = Boolean(match.detail_modal_id && document.getElementById(match.detail_modal_id));
-    const modalAttrs = hasModal
-      ? `data-bs-toggle="modal" data-bs-target="#${escapeFeedValue(match.detail_modal_id)}"`
-      : '';
+    const targetModalId = (match.detail_modal_id && document.getElementById(match.detail_modal_id))
+      ? match.detail_modal_id
+      : 'detalhesPartidaDynamicModal';
+    const modalAttrs = `data-bs-toggle="modal" data-bs-target="#${escapeFeedValue(targetModalId)}"`;
 
     let vagasChipHtml = '';
     if (vagasRestantes === 0) {
@@ -332,6 +608,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     return `
       <div class="match-card fade-card"
+        tabindex="0"
         ${modalAttrs}
         data-partida-id="${escapeFeedValue(match.id)}"
         data-partida-ts="${escapeFeedValue(match.data_hora_iso || '')}"
@@ -436,6 +713,10 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const params = new URLSearchParams();
+    const currentAba = new URLSearchParams(window.location.search).get('aba');
+    if (currentAba && window.matchMedia('(max-width: 991.98px)').matches) {
+      params.set('aba', currentAba);
+    }
     params.set('bairro', merged.bairro || 'todos');
     params.set('esporte', merged.esporte || 'todos');
     params.set('date_filter', merged.date_filter || 'all');
@@ -469,7 +750,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return `
       <div class="filtro-panel">
         <div class="filtro-bar">
-          <button id="toggle-minhas-partidas" class="btn-filtro-ocultar">
+          <button id="toggle-minhas-partidas" type="button" class="btn-filtro-ocultar">
             <i class="bi ${ocultando ? 'bi-eye' : 'bi-eye-slash'} me-1"></i> ${ocultando ? 'Mostrar minhas partidas' : 'Ocultar minhas partidas'}
           </button>
 
@@ -500,15 +781,15 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="dropdown-menu dropdown-menu-end filtro-data-menu p-3">
               <a class="dropdown-item" href="${escapeFeedValue(buildFilterQueryString(filters, { date_filter: 'all', custom_date: '', custom_time: '' }))}">Qualquer data</a>
               <a class="dropdown-item" href="${escapeFeedValue(buildFilterQueryString(filters, { date_filter: 'today', custom_date: '', custom_time: '' }))}">Hoje</a>
-              <a class="dropdown-item" href="${escapeFeedValue(buildFilterQueryString(filters, { date_filter: 'tomorrow', custom_date: '', custom_time: '' }))}">Amanha</a>
+              <a class="dropdown-item" href="${escapeFeedValue(buildFilterQueryString(filters, { date_filter: 'tomorrow', custom_date: '', custom_time: '' }))}">Amanhã</a>
               <div class="dropdown-divider"></div>
               <form method="get" class="filtro-data-form">
                 <input type="hidden" name="bairro" value="${escapeFeedValue(filters?.bairro_atual || 'todos')}">
                 <input type="hidden" name="esporte" value="${escapeFeedValue(filters?.esporte_atual || 'todos')}">
                 <input type="hidden" name="date_filter" value="custom">
-                <label class="filtro-data-form__label" for="custom-date-input">Data especifica</label>
+                <label class="filtro-data-form__label" for="custom-date-input">Data específica</label>
                 <input id="custom-date-input" type="date" name="custom_date" class="form-control form-control-sm filtro-data-form__input" value="${escapeFeedValue(filters?.custom_date || '')}">
-                <label class="filtro-data-form__label mt-2" for="custom-time-input">Horario minimo</label>
+                <label class="filtro-data-form__label mt-2" for="custom-time-input">Horário mínimo</label>
                 <input id="custom-time-input" type="time" name="custom_time" class="form-control form-control-sm filtro-data-form__input" value="${escapeFeedValue(filters?.custom_time || '')}">
                 <button type="submit" class="btn btn-primary btn-sm w-100 mt-3">Aplicar</button>
               </form>
@@ -587,12 +868,35 @@ document.addEventListener('DOMContentLoaded', () => {
     const currentGrid = document.querySelector('.matches-grid');
     if (!currentGrid) return;
 
+    const idKey = String(match.id || '');
+    const existingCard = currentGrid.querySelector(`.match-card[data-partida-id="${idKey}"]`);
+    const wasMine = existingCard?.dataset.organizador === 'true';
+    const isViewerOrganizer = Boolean(
+      currentViewerId != null
+      && match.organizador_id != null
+      && String(match.organizador_id) === String(currentViewerId)
+    );
+    const preservedMine = Boolean(match.is_mine || wasMine || isViewerOrganizer);
+    const previousPayload = liveMatchPayloads.get(idKey);
+
+    const normalizedMatch = {
+      ...(previousPayload || {}),
+      ...match,
+      is_mine: preservedMine,
+      action_state: preservedMine
+        ? 'organizador'
+        : (match.action_state || previousPayload?.action_state || 'generic'),
+    };
+
     const temp = document.createElement('div');
-    temp.innerHTML = renderMatchCard(match);
+    temp.innerHTML = renderMatchCard(normalizedMatch);
     const nextCard = temp.firstElementChild;
     if (!nextCard) return;
 
-    const existingCard = currentGrid.querySelector(`.match-card[data-partida-id="${String(match.id)}"]`);
+    if (preservedMine) {
+      nextCard.dataset.organizador = 'true';
+    }
+
     if (existingCard) {
       existingCard.replaceWith(nextCard);
       playCardMicroTransition(nextCard, 'updated');
@@ -602,7 +906,7 @@ document.addEventListener('DOMContentLoaded', () => {
         emptyState.remove();
       }
 
-      const newTs = Date.parse(match.data_hora_iso || '') || 0;
+      const newTs = Date.parse(normalizedMatch.data_hora_iso || '') || 0;
       const cards = Array.from(currentGrid.querySelectorAll('.match-card'));
       let inserted = false;
       for (const card of cards) {
@@ -617,6 +921,11 @@ document.addEventListener('DOMContentLoaded', () => {
         currentGrid.appendChild(nextCard);
       }
       playCardMicroTransition(nextCard, 'added');
+    }
+
+    const dynamicModalEl = document.getElementById('detalhesPartidaDynamicModal');
+    if (dynamicModalEl?.classList.contains('show') && dynamicModalEl.dataset.currentPartidaId === idKey) {
+      populateDynamicMatchModal(idKey, nextCard);
     }
 
     applyMineMatchesVisibility();
@@ -683,6 +992,26 @@ document.addEventListener('DOMContentLoaded', () => {
     removeMatchCardFromRealtime,
   };
 
+  const dynamicModalEl = document.getElementById('detalhesPartidaDynamicModal');
+  if (dynamicModalEl) {
+    dynamicModalEl.addEventListener('show.bs.modal', (event) => {
+      const trigger = event.relatedTarget;
+      const card = trigger?.closest?.('.match-card') || null;
+      const partidaId = card?.dataset?.partidaId || trigger?.dataset?.dynamicPartidaId || '';
+      if (partidaId || card) {
+        populateDynamicMatchModal(partidaId, card);
+      }
+    });
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const card = event.target.closest('.match-card');
+    if (!card || event.target !== card) return;
+    event.preventDefault();
+    openMatchModalForCard(card);
+  });
+
   document.addEventListener('click', (event) => {
     const toggleButton = event.target.closest('#toggle-minhas-partidas');
     if (toggleButton) {
@@ -693,13 +1022,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const filterLink = event.target.closest('.filtro-panel a[href]');
-    if (!filterLink) return;
+    if (filterLink) {
+      const href = filterLink.getAttribute('href');
+      if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+      event.preventDefault();
+      processFeedFilterUrl(href);
+      return;
+    }
 
-    const href = filterLink.getAttribute('href');
-    if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
-
-    event.preventDefault();
-    processFeedFilterUrl(href);
+    const card = event.target.closest('.match-card');
+    if (card && !event.target.closest('.match-card__actions, a, button, form, input, select, textarea, label')) {
+      const targetSelector = card.getAttribute('data-bs-target') || '';
+      const targetModal = targetSelector ? document.querySelector(targetSelector) : null;
+      if (!targetModal) {
+        event.preventDefault();
+        openMatchModalForCard(card);
+      }
+    }
   });
 
   document.addEventListener('submit', (event) => {
@@ -735,8 +1074,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const actorId = escapeFeedValue(data.actor_id || '');
     const actorName = escapeFeedValue(data.actor_name || 'Jogador');
     if (data.actor_avatar_url) {
-      const url = `${data.actor_avatar_url}${String(data.actor_avatar_url).includes('?') ? '&' : '?'}v=${Date.now()}`;
-      return `<img src="${escapeFeedValue(url)}" alt="${actorName}" class="activity-card__avatar" data-profile-modal="${actorId}" style="cursor: pointer;" title="Abrir mini perfil de ${actorName}" aria-label="Abrir mini perfil de ${actorName}">`;
+      return `<img src="${escapeFeedValue(data.actor_avatar_url)}" alt="${actorName}" class="activity-card__avatar" loading="lazy" data-profile-modal="${actorId}" style="cursor: pointer;" title="Abrir mini perfil de ${actorName}" aria-label="Abrir mini perfil de ${actorName}">`;
     }
     return `<div class="activity-card__avatar activity-card__avatar--placeholder" data-profile-modal="${actorId}" style="cursor: pointer;" title="Abrir mini perfil de ${actorName}" aria-label="Abrir mini perfil de ${actorName}">${escapeFeedValue(data.actor_initial || '?')}</div>`;
   }
@@ -768,8 +1106,14 @@ document.addEventListener('DOMContentLoaded', () => {
         <span class="like-count">${likeCount}</span>
       </button>`;
     }
-    if (data.cta_type === 'modal' && data.cta_target && document.getElementById(data.cta_target)) {
-      return `<button type="button" class="activity-card__cta" data-bs-toggle="modal" data-bs-target="#${escapeFeedValue(data.cta_target)}">${escapeFeedValue(data.cta_label || 'Ver partida')}</button>`;
+    if (data.cta_type === 'modal' && data.cta_target) {
+      if (document.getElementById(data.cta_target)) {
+        return `<button type="button" class="activity-card__cta" data-bs-toggle="modal" data-bs-target="#${escapeFeedValue(data.cta_target)}">${escapeFeedValue(data.cta_label || 'Ver partida')}</button>`;
+      }
+      const matchId = String(data.cta_target).replace(/^detalhesPartidaModal/, '');
+      if (matchId && liveMatchPayloads.has(matchId) && document.getElementById('detalhesPartidaDynamicModal')) {
+        return `<button type="button" class="activity-card__cta" data-bs-toggle="modal" data-bs-target="#detalhesPartidaDynamicModal" data-dynamic-partida-id="${escapeFeedValue(matchId)}">${escapeFeedValue(data.cta_label || 'Ver partida')}</button>`;
+      }
     }
     if (data.cta_url) {
       return `<a href="${escapeFeedValue(data.cta_url)}" class="activity-card__cta">${escapeFeedValue(data.cta_label || 'Abrir')}</a>`;
@@ -862,8 +1206,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  if (activityFeedShell && feedSectionsRoot && window.innerWidth > 768) {
+  const desktopWheelMedia = window.matchMedia('(min-width: 1280px)');
+  if (activityFeedShell && feedSectionsRoot && desktopWheelMedia.matches) {
     activityFeedShell.addEventListener('wheel', (event) => {
+      if (!desktopWheelMedia.matches) return;
       const canScrollInside = feedSectionsRoot.scrollHeight > feedSectionsRoot.clientHeight;
       if (!canScrollInside) return;
 
@@ -1051,7 +1397,6 @@ function refreshSectionCounters() {
   });
 }
 
-const feedProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
 const feedUserIdEl = document.getElementById('json-user-id');
 const feedUsernameEl = document.getElementById('json-username');
 const feedTokenEl = document.getElementById('json-ws-token');
@@ -1061,17 +1406,13 @@ const feedToken = feedTokenEl ? encodeURIComponent(JSON.parse(feedTokenEl.textCo
 
 let feedSocket = null;
 
-if (feedUserId && feedUsername && feedToken) {
-  feedSocket = new WebSocket(
-    `${window.ESPORTEFY_WS_BASE || (feedProtocol + window.location.hostname + ':8080')}/ws/feed/?user=${feedUserId}&username=${feedUsername}&token=${feedToken}`
-  );
-} else {
-  console.warn('[feed] WebSocket não iniciado: credenciais ausentes no template.');
-}
-
-if (feedSocket) {
-feedSocket.onmessage = function(e) {
-  const data = JSON.parse(e.data);
+function handleFeedSocketMessage(e) {
+  let data;
+  try {
+    data = JSON.parse(e.data);
+  } catch (_) {
+    return;
+  }
   if (!window.feedUi) return;
 
   if (data.type === 'feed_match_upsert') {
@@ -1128,7 +1469,7 @@ feedSocket.onmessage = function(e) {
   container.insertAdjacentHTML('afterbegin', window.feedUi.renderActivityCard(data));
   refreshSectionCounters();
   window.feedUi.updateFilterCounter(data.category || 'geral');
-  
+
   // Reattach like button handlers para novas atividades
   if (typeof window.feedSetupLikeButtons === 'function') {
     window.feedSetupLikeButtons();
@@ -1148,7 +1489,95 @@ feedSocket.onmessage = function(e) {
     filterEmpty.classList.toggle('d-none', document.querySelectorAll('.activity-card:not(.d-none)').length !== 0);
   }
   filterButtons.forEach((button) => button.classList.toggle('is-active', button.dataset.filter === activeFilter));
-};
+}
+
+if (feedUserId && feedUsername && feedToken) {
+  (function initFeedRealtimeSocket() {
+    const FEED_WS_BACKOFF = [1000, 2000, 5000, 15000];
+    let backoffIdx = 0;
+    let reconnectTimer = null;
+    let pendingOnVisible = false;
+    const query = `user=${feedUserId}&username=${feedUsername}&token=${feedToken}`;
+
+    function resolveFeedWsUrl() {
+      if (typeof window.buildEsportefyWsUrl === 'function') {
+        return window.buildEsportefyWsUrl('/ws/feed/', query);
+      }
+      const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+      const hostPart = ['8000', '8080'].includes(window.location.port)
+        ? `${window.location.hostname}:8080`
+        : window.location.host;
+      const base = String(window.ESPORTEFY_WS_BASE || '').trim().replace(/\/+$/, '') || `${protocol}${hostPart}`;
+      return `${base}/ws/feed/?${query}`;
+    }
+
+    function scheduleFeedReconnect() {
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      if (document.hidden) {
+        pendingOnVisible = true;
+        return;
+      }
+      const delay = FEED_WS_BACKOFF[Math.min(backoffIdx, FEED_WS_BACKOFF.length - 1)];
+      backoffIdx += 1;
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        connectFeedSocket();
+      }, delay);
+    }
+
+    function connectFeedSocket() {
+      if (document.hidden) {
+        pendingOnVisible = true;
+        return;
+      }
+      if (feedSocket && (feedSocket.readyState === WebSocket.OPEN || feedSocket.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+
+      try {
+        const socket = new WebSocket(resolveFeedWsUrl());
+        feedSocket = socket;
+        socket.onopen = () => {
+          backoffIdx = 0;
+          pendingOnVisible = false;
+        };
+        socket.onmessage = handleFeedSocketMessage;
+        socket.onerror = () => {};
+        socket.onclose = () => {
+          scheduleFeedReconnect();
+        };
+      } catch (_) {
+        scheduleFeedReconnect();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+          pendingOnVisible = true;
+        }
+        return;
+      }
+      const isDead = !feedSocket || feedSocket.readyState === WebSocket.CLOSED || feedSocket.readyState === WebSocket.CLOSING;
+      if (pendingOnVisible || isDead) {
+        pendingOnVisible = false;
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+        connectFeedSocket();
+      }
+    });
+
+    connectFeedSocket();
+  })();
+} else {
+  console.warn('[feed] WebSocket não iniciado: credenciais ausentes no template.');
 }
 
 // Fundo de fotos das quadras: carrega a primeira de imediato e as demais depois que a pagina
@@ -1187,8 +1616,20 @@ feedSocket.onmessage = function(e) {
   const abas = ['partidas', 'atividades', 'noticias'];
   const celular = window.matchMedia('(max-width: 991.98px)');
 
+  function garantirPrimeiroSlideDoBackdrop() {
+    const primeiroSlide = document.querySelector('.arena-backdrop__slides .arena-backdrop__slide:first-child');
+    if (primeiroSlide && primeiroSlide.dataset.src) {
+      primeiroSlide.src = primeiroSlide.dataset.src;
+      primeiroSlide.removeAttribute('data-src');
+    }
+  }
+
   function mostrar(aba, { empilhar = false } = {}) {
     if (!abas.includes(aba)) aba = 'partidas';
+    if (aba === 'partidas') {
+      garantirPrimeiroSlideDoBackdrop();
+    }
+
     abas.forEach((nome) => {
       const coluna = document.getElementById(`tab-${nome}`);
       if (coluna) coluna.classList.toggle('mobile-active-tab', nome === aba);
@@ -1203,7 +1644,11 @@ feedSocket.onmessage = function(e) {
       else link.removeAttribute('aria-current');
     });
 
-    if (empilhar) history.pushState({ feedTab: aba }, '', `${window.location.pathname}?aba=${aba}`);
+    if (empilhar) {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set('aba', aba);
+      history.pushState({ ...(history.state || {}), feedTab: aba }, '', nextUrl.toString());
+    }
   }
 
   document.addEventListener('click', (evento) => {
@@ -1222,5 +1667,5 @@ feedSocket.onmessage = function(e) {
     mostrar((history.state && history.state.feedTab) || daUrl || 'partidas');
   });
 
-  history.replaceState({ feedTab: grade.dataset.activeTab || 'partidas' }, '');
+  history.replaceState({ ...(history.state || {}), feedTab: grade.dataset.activeTab || 'partidas' }, '');
 })();

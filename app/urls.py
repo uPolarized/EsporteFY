@@ -1,10 +1,10 @@
 from django.urls import path
+
 from .views import (
-    FeedMatchesRegionView,
     FeedDashboardMetricsView,
-    csp_report_view,
-    FeedView,
     FeedbackView,
+    FeedMatchesRegionView,
+    FeedView,
     HomeView,
     LgpdCancelAccountDeletionView,
     LgpdConfirmAccountDeletionView,
@@ -14,10 +14,13 @@ from .views import (
     LgpdRequestDataAccessView,
     LgpdUpdateConsentView,
     ResendVerificationView,
+    TwoFactorLoginVerifyView,
+    csp_report_view,
 )
 
 urlpatterns = [
     path('', HomeView.as_view(), name='home'),
+    path('accounts/2fa/verificar/', TwoFactorLoginVerifyView.as_view(), name='account_2fa_verify'),
     path('security/csp-report/', csp_report_view, name='csp_report'),
     path('feed/', FeedView.as_view(), name='feed'),
     path('feed/dashboard-metrics/', FeedDashboardMetricsView.as_view(), name='feed_dashboard_metrics'),

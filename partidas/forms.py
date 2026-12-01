@@ -1,25 +1,23 @@
 from django import forms
 from django.utils import timezone
-from .models import Partida, AvaliacaoQuadra, AvaliacaoJogador
-from quadras.models import Quadra
-from .models import Esporte  # ✅ agora importa do mesmo app
 
+from quadras.models import Quadra
+
+from .models import AvaliacaoJogador, AvaliacaoQuadra, Esporte, Partida
 
 
 class PartidaForm(forms.ModelForm):
-    # Campo de quadra — controlado pelo mapa, permanece oculto
     quadra = forms.ModelChoiceField(
         queryset=Quadra.objects.all(),
         widget=forms.HiddenInput(),
-        required=True
+        required=True,
     )
 
-    # Campo de esporte — agora é dinâmico (dropdown com esportes do banco)
     esporte = forms.ModelChoiceField(
         queryset=Esporte.objects.all(),
         label="Esporte",
         empty_label="Selecione um esporte",
-        widget=forms.Select(attrs={"class": "form-select"})
+        widget=forms.Select(attrs={"class": "form-select"}),
     )
 
     class Meta:
@@ -44,12 +42,11 @@ class PartidaForm(forms.ModelForm):
         return data_partida
 
 
-# --- Formulário de avaliação da quadra ---
 class AvaliacaoQuadraForm(forms.ModelForm):
     nota_quadra = forms.ChoiceField(
         choices=[(i, str(i)) for i in range(1, 6)],
         widget=forms.RadioSelect,
-        label="A sua nota para a quadra"
+        label="A sua nota para a quadra",
     )
 
     class Meta:
@@ -58,17 +55,16 @@ class AvaliacaoQuadraForm(forms.ModelForm):
         widgets = {
             "comentario": forms.Textarea(attrs={
                 "rows": 3,
-                "placeholder": "Deixe um comentário sobre a quadra (opcional)..."
+                "placeholder": "Deixe um comentário sobre a quadra (opcional)...",
             }),
         }
 
 
-# --- Formulário de avaliação do jogador ---
 class AvaliacaoJogadorForm(forms.ModelForm):
     nota_fair_play = forms.ChoiceField(
         choices=[(i, str(i)) for i in range(1, 6)],
         widget=forms.RadioSelect,
-        label="Nota de Fair Play"
+        label="Nota de Fair Play",
     )
 
     class Meta:

@@ -35,6 +35,45 @@ document.addEventListener('DOMContentLoaded', function() {
 
     let loadedData = false;
 
+    const QUADRA_PLACEHOLDER_SVG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">' +
+        '<defs>' +
+        '<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0%" stop-color="#141923"/>' +
+        '<stop offset="55%" stop-color="#0f131b"/>' +
+        '<stop offset="100%" stop-color="#1c1116"/>' +
+        '</linearGradient>' +
+        '</defs>' +
+        '<rect width="800" height="600" fill="url(#bg)"/>' +
+        '<rect x="90" y="90" width="620" height="420" rx="18" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4"/>' +
+        '<line x1="400" y1="90" x2="400" y2="510" stroke="rgba(255,255,255,0.12)" stroke-width="4"/>' +
+        '<circle cx="400" cy="300" r="68" fill="none" stroke="rgba(220,53,69,0.35)" stroke-width="4"/>' +
+        '<circle cx="400" cy="300" r="6" fill="rgba(220,53,69,0.55)"/>' +
+        '<rect x="90" y="210" width="96" height="180" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3"/>' +
+        '<rect x="614" y="210" width="96" height="180" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3"/>' +
+        '</svg>'
+    );
+
+    function escapeWizardHtml(value) {
+        if (typeof window.escapeHtml === 'function') {
+            return window.escapeHtml(value == null ? '' : String(value));
+        }
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function resolveQuadraImageUrl(rawUrl) {
+        const val = String(rawUrl || '').trim();
+        if (!val) return QUADRA_PLACEHOLDER_SVG;
+        if (val.startsWith('/') && !val.startsWith('//')) return val;
+        if (val.startsWith('http://') || val.startsWith('https://')) return val;
+        return QUADRA_PLACEHOLDER_SVG;
+    }
+
     function atualizarNavegacaoQuadras() {
         if (!listaQuadras) return;
         const maxScroll = listaQuadras.scrollWidth - listaQuadras.clientWidth;
@@ -333,10 +372,10 @@ document.addEventListener('DOMContentLoaded', function() {
             if(!res.ok) throw new Error('Falha esportes');
             const data = await res.json();
             
-            selectEsporte.innerHTML = '<option value="">Selecione um esporte...</option>';
-            data.esportes.forEach(e => {
-                selectEsporte.innerHTML += `<option value="${e.id}">${e.nome}</option>`;
-            });
+            const optionsHtml = (data.esportes || []).map(e => (
+                `<option value="${escapeWizardHtml(e.id)}">${escapeWizardHtml(e.nome)}</option>`
+            )).join('');
+            selectEsporte.innerHTML = '<option value="">Selecione um esporte...</option>' + optionsHtml;
         } catch(e) {
             console.error(e);
             selectEsporte.innerHTML = '<option value="">Erro ao carregar esportes.</option>';
@@ -365,32 +404,30 @@ document.addEventListener('DOMContentLoaded', function() {
             if (statusQuadras) statusQuadras.textContent = `${quadras.length} quadras disponíveis · use as setas ou deslize`;
 
             quadras.forEach(q => {
-                let imgUrl = '/static/images/quadra-placeholder.jpg';
-                if(q.fotos && q.fotos.length > 0) imgUrl = q.fotos[0].imagem;
+                const rawImg = (q.fotos && q.fotos.length > 0) ? q.fotos[0].imagem : '';
+                const imgUrl = escapeWizardHtml(resolveQuadraImageUrl(rawImg));
+                const safeId = escapeWizardHtml(q.id);
+                const safeNome = escapeWizardHtml(q.nome || 'Quadra');
+                const safeBairro = escapeWizardHtml(q.bairro || 'Localização não informada');
                 
-                // Modificado para o Wrapper da Rolagem (flex: 0 0 80%)
-                // Layout focado em fotos GRANDES, inspirado em apps nativos premium (Airbnb/Booking)
                 const html = `
                 <div class="quadra-card-wrapper">
-                    <div class="card h-100 quadra-card bg-dark border-0 position-relative shadow-lg" data-id="${q.id}" style="border-radius: 1.5rem;">
+                    <div class="card h-100 quadra-card bg-dark border-0 position-relative shadow-lg" data-id="${safeId}" style="border-radius: 1.5rem;">
                         <div class="position-relative w-100" style="height: 55vh; min-height: 360px; max-height: 480px; border-radius: 1.5rem; overflow: hidden;">
-                            <!-- Imagem grande cobrindo 100% da altura do card -->
-                            <img src="${imgUrl}" class="w-100 h-100 object-fit-cover" alt="${q.nome}">
+                            <img src="${imgUrl}" class="w-100 h-100 object-fit-cover" alt="${safeNome}">
                             
-                            <!-- Gradiente Escuro Gigante Embaixo - Foca no contraste do texto -->
                             <div class="position-absolute bottom-0 start-0 w-100 p-4 pt-5 d-flex flex-column justify-content-end" 
                                  style="background: linear-gradient(to top, rgba(15,15,15,0.95) 0%, rgba(15,15,15,0.7) 40%, transparent 100%); min-height: 60%;">
-                                <h3 class="card-title fw-bolder text-white mb-2" style="text-shadow: 2px 2px 8px rgba(0,0,0,1);">${q.nome}</h3>
+                                <h3 class="card-title fw-bolder text-white mb-2" style="text-shadow: 2px 2px 8px rgba(0,0,0,1);">${safeNome}</h3>
                                 <p class="card-text text-light mb-0 fs-6 fw-medium d-flex align-items-center">
-                                    <i class="fa-solid fa-location-dot me-2 text-danger"></i>
-                                    ${q.bairro || 'Localização não informada'}
+                                    <i class="bi bi-geo-alt-fill me-2 text-danger" aria-hidden="true"></i>
+                                    ${safeBairro}
                                 </p>
                             </div>
                             
-                            <!-- Checkmark estilizado gigante no canto -->
                             <div class="select-indicator position-absolute top-0 end-0 m-3 bg-danger rounded-circle align-items-center justify-content-center shadow-lg" 
                                  style="width: 44px; height: 44px; border: 3px solid white; z-index: 10;">
-                                <i class="fa-solid fa-check text-white fs-4"></i>
+                                <i class="bi bi-check-lg text-white fs-4" aria-hidden="true"></i>
                             </div>
                         </div>
                     </div>
@@ -462,7 +499,7 @@ document.addEventListener('DOMContentLoaded', function() {
             errorText.textContent = err.message;
             alertError.classList.remove('d-none');
             btnConfirmar.disabled = false;
-            btnConfirmar.innerHTML = 'Criar <i class="fa-solid fa-check ms-1"></i>';
+            btnConfirmar.innerHTML = 'Criar <i class="bi bi-check-lg ms-1" aria-hidden="true"></i>';
         }
     });
 

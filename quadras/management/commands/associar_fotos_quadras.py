@@ -1,15 +1,19 @@
 """
 Management command: associar_fotos_quadras
 Associa os arquivos já existentes em media/fotos_quadras/ aos modelos FotoQuadra,
-fazendo o matching pelo nome da quadra.
+fazendo o matching resiliente por PK original e por nome normalizado/parcial da quadra.
 """
 import os
-from django.core.management.base import BaseCommand
+import re
+import unicodedata
+
 from django.conf import settings
-from quadras.models import Quadra, FotoQuadra
+from django.core.management.base import BaseCommand
+
+from quadras.models import FotoQuadra, Quadra
 
 
-# Mapping: nome da quadra (ou parte) → lista de arquivos preferidos (em ordem de prioridade)
+# Mapping: ID original → lista de arquivos preferidos (em ordem de prioridade).
 # Só o PRIMEIRO de cada lista vira a foto principal; os demais são fotos extras.
 MAPPING = [
     (10, ['ceu.jpg', 'ceu_f7AzaOH.jpg', 'ceu_IDIxgEm.jpg']),
@@ -35,8 +39,76 @@ MAPPING = [
           'quadtra_da_25_itaipuaçu__r4gv7dh.jpg', 'quadtra_da_25_itaipuaçu__TuYRpcT.jpg']),
 ]
 
+# Nomes canônicos e termos parciais normalizados para fallback quando os PKs 1..16 variarem.
+QUADRA_NAMES_BY_ID = {
+    1: ('Quadra do Manu Manoela', ('manu manoela',)),
+    2: ('Quadra da Praça de Guaratiba', ('praca de guaratiba', 'guaratiba')),
+    3: ('Quadra da 25 - Barroco', ('quadra da 25', '25 barroco')),
+    4: ('Quadra da Praça dos Gaviões', ('praca dos gavioes', 'gavioes')),
+    5: ('Quadra da Praça da 70', ('praca da 70', 'quadra da 70')),
+    6: ('Arena Flamengo', ('arena flamengo',)),
+    7: ('Arena Itapeba', ('arena itapeba',)),
+    8: ('Arena ND7 (particular)', ('arena nd7', 'nd7')),
+    9: ('Arena Lutas', ('arena lutas', 'arena luta')),
+    10: ('Arena CEU (Mumbuca)', ('arena ceu', 'ceu mumbuca')),
+    11: ('Arena Itaipuaçu', ('arena itaipuacu',)),
+    12: ('Arena Caxito', ('arena caxito',)),
+    13: ('Campo do Caju', ('campo do caju',)),
+    14: ('Campo de Inoã', ('campo de inoa',)),
+    15: ('Campo do Bananal (Complexo Esportivo do Bananal)', ('campo do bananal', 'complexo esportivo do bananal')),
+    16: ('Campo do Centro Esportivo Caxito', ('centro esportivo caxito',)),
+}
+
 FOTOS_DIR = os.path.join(settings.MEDIA_ROOT, 'fotos_quadras')
 FOTOS_RELATIVE = 'fotos_quadras'
+
+
+def _normalizar_nome(texto):
+    sem_acentos = ''.join(
+        ch for ch in unicodedata.normalize('NFKD', texto or '')
+        if not unicodedata.combining(ch)
+    )
+    limpo = re.sub(r'[^a-z0-9]+', ' ', sem_acentos.lower())
+    return ' '.join(limpo.split())
+
+
+def _bate_nome(nome_normalizado, canonical_name, aliases):
+    alvo_canonico = _normalizar_nome(canonical_name)
+    if alvo_canonico and nome_normalizado == alvo_canonico:
+        return True
+    return any(_normalizar_nome(termo) in nome_normalizado for termo in aliases if termo)
+
+
+def _resolver_quadra(quadras_por_id, nomes_normalizados, quadra_id, usados):
+    canonical_name, aliases = QUADRA_NAMES_BY_ID.get(quadra_id, ('', ()))
+
+    # 1. PK exato com validação de nome esperado (caminho rápido padrão)
+    candidata_pk = quadras_por_id.get(quadra_id)
+    if candidata_pk and candidata_pk.pk not in usados:
+        if not canonical_name or _bate_nome(nomes_normalizados[candidata_pk.pk], canonical_name, aliases):
+            return candidata_pk
+
+    # 2. Busca por nome canônico normalizado exato
+    alvo_canonico = _normalizar_nome(canonical_name)
+    if alvo_canonico:
+        for pk, quadra in quadras_por_id.items():
+            if pk not in usados and nomes_normalizados[pk] == alvo_canonico:
+                return quadra
+
+    # 3. Busca por termos parciais normalizados
+    for termo in aliases:
+        termo_norm = _normalizar_nome(termo)
+        if not termo_norm:
+            continue
+        for pk, quadra in quadras_por_id.items():
+            if pk not in usados and termo_norm in nomes_normalizados[pk]:
+                return quadra
+
+    # 4. Último fallback pelo PK caso o nome tenha sido customizado manualmente
+    if candidata_pk and candidata_pk.pk not in usados:
+        return candidata_pk
+
+    return None
 
 
 class Command(BaseCommand):
@@ -54,15 +126,23 @@ class Command(BaseCommand):
             deleted, _ = FotoQuadra.objects.all().delete()
             self.stdout.write(self.style.WARNING(f'  {deleted} FotoQuadra(s) removidas.'))
 
+        todas_quadras = list(Quadra.objects.all().order_by('id'))
+        quadras_por_id = {q.pk: q for q in todas_quadras}
+        nomes_normalizados = {q.pk: _normalizar_nome(q.nome) for q in todas_quadras}
+        usados = set()
+
         criadas = 0
         nao_encontradas = []
 
         for quadra_id, filenames in MAPPING:
-            try:
-                quadra = Quadra.objects.get(pk=quadra_id)
-            except Quadra.DoesNotExist:
-                self.stdout.write(self.style.ERROR(f'  Quadra ID={quadra_id} não encontrada.'))
+            quadra = _resolver_quadra(quadras_por_id, nomes_normalizados, quadra_id, usados)
+            if quadra is None:
+                canonical_name = QUADRA_NAMES_BY_ID.get(quadra_id, ('', ()))[0]
+                label = f'ID={quadra_id}' + (f' ({canonical_name})' if canonical_name else '')
+                self.stdout.write(self.style.ERROR(f'  Quadra {label} não encontrada.'))
                 continue
+
+            usados.add(quadra.pk)
 
             for filename in filenames:
                 filepath = os.path.join(FOTOS_DIR, filename)

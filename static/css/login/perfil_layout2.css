@@ -4,8 +4,6 @@
  * Dark theme, banner + avatar overlay, tabs de navegação
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap');
-
 /* ── VARIÁVEIS ────────────────────────────────────── */
 :root {
     --bg-base:       #0a0b0e;
@@ -26,8 +24,8 @@
     --radius-sm:     8px;
     --shadow:        0 8px 32px rgba(0,0,0,0.55);
     --shadow-accent: 0 8px 28px rgba(229,57,53,0.18);
-    --font-display:  'Rajdhani', sans-serif;
-    --font-body:     'DM Sans', sans-serif;
+    --font-display:  'Manrope', system-ui, -apple-system, sans-serif;
+    --font-body:     'Manrope', system-ui, -apple-system, sans-serif;
     --banner-h:      300px;
     --avatar-size:   110px;
 }
@@ -843,10 +841,29 @@ body {
 
 .friend-status-badge {
     position: absolute;
-    top: 5px;
-    right: 5px;
-    font-size: 0.62rem;
+    top: 6px;
+    right: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     line-height: 1;
+}
+
+.status-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1.5px solid var(--bg-surface);
+}
+
+.status-dot.status-online {
+    background-color: #4caf50;
+    box-shadow: 0 0 6px rgba(76, 175, 80, 0.85);
+}
+
+.status-dot.status-offline {
+    background-color: #565e6b;
 }
 
 .status-online {
@@ -1022,6 +1039,14 @@ body {
 }
 
 /* ── AMIGOS CLICÁVEL NO STATS ─────────────────────── */
+.link-btn {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+}
+
 .amigos-btn {
     cursor: pointer;
     transition: color 0.2s;
@@ -1029,6 +1054,17 @@ body {
 
 .amigos-btn:hover {
     color: var(--accent-2);
+}
+
+.amigos-btn:focus-visible,
+.btn-see-all:focus-visible,
+.amigos-modal .fechar:focus-visible,
+.friend-card-sidebar:focus-visible,
+.btn-primary-action:focus-visible,
+.btn-secondary-action:focus-visible {
+    outline: 2px solid var(--accent-2);
+    outline-offset: 2px;
+    border-radius: 6px;
 }
 
 /* ── RESPONSIVO ───────────────────────────────────── */

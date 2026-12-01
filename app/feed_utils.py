@@ -1,7 +1,6 @@
 from collections import Counter
 from datetime import timedelta
 
-from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_time
@@ -148,7 +147,7 @@ def serialize_match_card_payload(partida, viewer=None):
         'quadra_nome': quadra.nome if quadra else '',
         'quadra_bairro': quadra.get_bairro_display() if quadra else '',
         'data_hora_iso': data_local.isoformat() if data_local else '',
-        'data_hora_label': data_local.strftime('%d/%m as %H:%M') if data_local else '',
+        'data_hora_label': data_local.strftime('%d/%m às %H:%M') if data_local else '',
         'cover_url': cover_url,
         'vagas_preenchidas': vagas_preenchidas,
         'jogadores_necessarios': jogadores_necessarios,
@@ -169,7 +168,7 @@ def serialize_match_card_payload(partida, viewer=None):
 def build_activity_payload(activity, viewer=None, available_partida_ids=None):
     actor = activity.ator
     target = getattr(activity, 'alvo', None)
-    actor_name = actor.username if actor else 'Usuario'
+    actor_name = actor.username if actor else 'Usuário'
     target_name = getattr(target, 'username', str(target) if target else '')
     verb = (activity.verbo or '').lower()
 
@@ -218,7 +217,7 @@ def build_activity_payload(activity, viewer=None, available_partida_ids=None):
         if is_partida_past:
             payload['cta_type'] = 'none'
             payload['cta_label'] = 'Partida finalizada'
-            payload['meta'].insert(0, '⏱️ Esta partida já foi realizada')
+            payload['meta'].insert(0, 'Esta partida já foi realizada')
         else:
             payload['cta_type'] = 'modal' if has_modal else 'none'
             payload['cta_label'] = 'Ver partida'

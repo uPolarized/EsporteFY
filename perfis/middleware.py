@@ -8,18 +8,16 @@ from django.utils.dateparse import parse_datetime
 
 from app.utils import get_client_ip
 
-from .consent import has_required_consents
+from .consent import LGPD_SESSION_VERIFIED_KEY, has_required_consents
 
-# A sessao so e regravada quando algo muda ou depois deste intervalo.
 SESSION_METADATA_REFRESH = timedelta(minutes=5)
 
 
-class RequireLgpdConsentMiddleware:
+class RequireTwoFactorMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        # Primeiro o caminho: estaticos e midia nao consultam sessao nem usuario.
         if self._is_exempt_path(request.path):
             return self.get_response(request)
 
@@ -27,7 +25,40 @@ class RequireLgpdConsentMiddleware:
         if not user or not user.is_authenticated:
             return self.get_response(request)
 
+        if request.session.get("2fa_login_pending"):
+            privacy = getattr(user, "privacy_settings", None)
+            if getattr(privacy, "two_factor_email_enabled", False):
+                return redirect("account_2fa_verify")
+            request.session.pop("2fa_login_pending", None)
+
+        return self.get_response(request)
+
+    @staticmethod
+    def _is_exempt_path(path):
+        if path.startswith(settings.STATIC_URL) or path.startswith(settings.MEDIA_URL):
+            return True
+        verify_url = reverse("account_2fa_verify")
+        logout_url = reverse("account_logout")
+        return path in {verify_url, logout_url} or path.startswith("/accounts/logout/")
+
+
+class RequireLgpdConsentMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if self._is_exempt_path(request.path):
+            return self.get_response(request)
+
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            return self.get_response(request)
+
+        if request.session.get(LGPD_SESSION_VERIFIED_KEY) == user.id:
+            return self.get_response(request)
+
         if has_required_consents(user):
+            request.session[LGPD_SESSION_VERIFIED_KEY] = user.id
             return self.get_response(request)
 
         return redirect(f"{reverse('lgpd_hub')}?tab=meus-dados")
@@ -60,8 +91,6 @@ class TrackSessionSecurityMetadataMiddleware:
             agora = timezone.now()
             ultimo_registro = parse_datetime(request.session.get('_device_last_seen') or '')
 
-            # Antes a sessao era gravada no banco em TODA requisicao; agora so quando o
-            # dispositivo muda ou o ultimo registro ficou velho.
             mudou = (
                 request.session.get('_device_ip') != ip
                 or request.session.get('_device_ua') != user_agent

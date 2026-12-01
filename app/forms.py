@@ -12,7 +12,7 @@ class DataAccessRequestForm(forms.ModelForm):
                 attrs={
                     "class": "lgpd-textarea",
                     "rows": 3,
-                    "placeholder": "Descreva o motivo da solicitacao (opcional).",
+                    "placeholder": "Descreva o motivo da solicitação (opcional).",
                 }
             )
         }

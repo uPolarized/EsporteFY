@@ -5,7 +5,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/login/criar_partida.css' %}">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
  crossorigin=""/>
 {% endblock %}
@@ -40,6 +40,7 @@
 
           {{ form.data_hora|as_crispy_field }}
           {{ form.jogadores_necessarios|as_crispy_field }}
+          {{ form.nivel_minimo|as_crispy_field }}
 
           <div class="d-grid mt-4">
             <button type="submit" class="btn btn-primary btn-lg">Publicar Partida</button>
@@ -51,12 +52,12 @@
 </div>
 
 <!-- MODAL SELECIONAR QUADRA -->
-<div class="modal fade" id="selecionarQuadraModal" tabindex="-1">
+<div class="modal fade" id="selecionarQuadraModal" tabindex="-1" aria-labelledby="selecionarQuadraModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content" style="background: #181818;">
       <div class="modal-header">
-        <h5 class="modal-title">Selecione uma Quadra</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <h5 class="modal-title" id="selecionarQuadraModalLabel">Selecione uma Quadra</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
       </div>
       <div class="modal-body p-0">
         <div class="mapa-container">
@@ -68,16 +69,29 @@
                 <label for="bairroFilter" class="form-label text-light">Filtrar por bairro:</label>
                 <select id="bairroFilter" class="form-select bg-dark text-light border-secondary">
                   <option value="">Todas as quadras</option>
-                  <option value="flamengo">Flamengo</option>
-                  <option value="centro">Centro</option>
-                  <option value="sao_jose">São José do Imbassaí</option>
-                  <option value="itaipuacu">Itaipuaçu</option>
-                  <option value="itaocaia">Itaocaia Valley</option>
-                  <option value="parque_nanci">Parque Nanci</option>
+                  {% if bairros_disponiveis %}
+                    {% for valor, nome in bairros_disponiveis %}
+                      <option value="{{ valor }}">{{ nome }}</option>
+                    {% endfor %}
+                  {% else %}
+                    <option value="flamengo">Flamengo</option>
+                    <option value="centro">Centro</option>
+                    <option value="sao_jose">São José do Imbassaí</option>
+                    <option value="itaipuacu">Itaipuaçu</option>
+                    <option value="itaocaia">Itaocaia Valley</option>
+                    <option value="parque_nanci">Parque Nanci</option>
+                    <option value="guaratiba">Guaratiba</option>
+                    <option value="barroco">Barroco</option>
+                    <option value="caxito">Caxito</option>
+                    <option value="mumbuca">Mumbuca</option>
+                    <option value="bananal">Bananal</option>
+                    <option value="inoã">Inoã</option>
+                    <option value="itapeba">Itapeba</option>
+                  {% endif %}
                 </select>
               </div>
-              <button id="btnMinhaLocalizacao" class="btn btn-outline-light mt-4">
-                📍 Usar minha localização
+              <button type="button" id="btnMinhaLocalizacao" class="btn btn-outline-light mt-4" aria-label="Usar minha localização">
+                <i class="bi bi-geo-alt-fill me-1" aria-hidden="true"></i>Usar minha localização
               </button>
             </div>
 
@@ -91,20 +105,20 @@
   </div>
 </div>
 
-<!-- TOAST BONITO -->
+<!-- TOAST LOCALIZAÇÃO -->
 <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 3000;">
-  <div id="toastLocalizacao" class="toast align-items-center text-white border-0" role="alert">
+  <div id="toastLocalizacao" class="toast align-items-center text-white border-0" role="alert" aria-live="polite" aria-atomic="true">
     <div class="d-flex">
       <div class="toast-body fw-semibold"></div>
-      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Fechar"></button>
     </div>
   </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+ integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+ crossorigin=""></script>
 <script src="{% static 'js/pages/partidas-criar-partida.js' %}"></script>
 {% endblock %}
-

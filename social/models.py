@@ -1,10 +1,13 @@
+import logging
 from django.db import models
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
-from django.utils import timezone  # Importante para o default do campo novo
+from django.utils import timezone
 
 from .security import decrypt_text, encrypt_text
+
+logger = logging.getLogger(__name__)
 
 class Atividade(models.Model):
     ator = models.ForeignKey(User, on_delete=models.CASCADE, related_name='atividades')
@@ -50,7 +53,7 @@ class Atividade(models.Model):
                     if partida_link:
                         titulo_obj = partida_link.titulo
                 except Exception:
-                    pass
+                    logger.debug("Falha ao buscar partida da atividade #%s", self.id, exc_info=True)
 
         verbo_text = (self.verbo or '').strip()
         verbo_low = verbo_text.lower()

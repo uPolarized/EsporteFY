@@ -108,7 +108,7 @@ def list_online_user_ids(max_items=200):
                     if mapped_id:
                         user_ids.append(int(mapped_id))
                 except Exception:
-                    pass
+                    logger.debug("Falha ao mapear usuário online '%s'", suffix, exc_info=True)
 
             if len(user_ids) >= max_items:
                 break

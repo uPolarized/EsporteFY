@@ -1,0 +1,283 @@
+{% extends "account/base.html" %}
+{% load static %}
+
+{% block title %}Verificação em Duas Etapas - EsporteFY{% endblock %}
+{% block body_class %}arena-auth-verify{% endblock %}
+
+{% block extra_head %}
+<style>
+    .tfa-verify-shell {
+        min-height: calc(100dvh - 56px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(1.5rem, 4vw, 3rem) 1rem;
+        background:
+            radial-gradient(circle at 20% 15%, rgba(255, 107, 107, 0.1), transparent 45%),
+            linear-gradient(160deg, #141619 0%, #1d2025 100%);
+    }
+
+    .tfa-verify-card {
+        width: 100%;
+        max-width: 460px;
+        background-color: #1e2228;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 1rem;
+        padding: clamp(1.5rem, 4vw, 2.25rem);
+        color: #f3f4f6;
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .tfa-badge-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 107, 107, 0.14);
+        border: 1px solid rgba(255, 107, 107, 0.32);
+        color: #ff6b6b;
+        font-size: 1.5rem;
+        margin-block-end: 1.25rem;
+    }
+
+    .tfa-title {
+        font-size: clamp(1.35rem, 2.5vw, 1.6rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin-block-end: 0.5rem;
+        color: #ffffff;
+    }
+
+    .tfa-subtitle {
+        color: #9ca3af;
+        font-size: 0.95rem;
+        line-height: 1.55;
+        margin-block-end: 1.5rem;
+    }
+
+    .tfa-field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        margin-block-end: 1.25rem;
+    }
+
+    .tfa-label {
+        font-weight: 700;
+        font-size: 0.92rem;
+        color: #f3f4f6;
+    }
+
+    .tfa-hint {
+        font-size: 0.84rem;
+        color: #9ca3af;
+        margin: 0 0 0.35rem;
+    }
+
+    .tfa-code-input {
+        width: 100%;
+        min-height: 52px;
+        padding: 0.75rem 1rem;
+        box-sizing: border-box;
+        border-radius: 0.75rem;
+        border: 1.5px solid rgba(255, 255, 255, 0.22);
+        background-color: #13161a;
+        color: #ffffff;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: max(1rem, 1.45rem);
+        font-weight: 700;
+        letter-spacing: 0.38em;
+        text-align: center;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .tfa-code-input:focus-visible {
+        outline: 3px solid #ff6b6b;
+        outline-offset: 2px;
+        border-color: #ff6b6b;
+    }
+
+    .tfa-code-input:user-invalid {
+        border-color: #f87171;
+    }
+
+    .tfa-error-box {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        padding: 0.75rem 0.9rem;
+        border-radius: 0.75rem;
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(248, 113, 113, 0.35);
+        color: #fecaca;
+        font-size: 0.88rem;
+        margin-block-end: 1.25rem;
+    }
+
+    .tfa-submit-btn {
+        width: 100%;
+        min-height: 48px;
+        padding: 0.75rem 1.25rem;
+        border-radius: 0.75rem;
+        border: none;
+        background-color: #ff6b6b;
+        color: #ffffff;
+        font-size: 1rem;
+        font-weight: 700;
+        transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .tfa-submit-btn:hover {
+        background-color: #fa5252;
+    }
+
+    .tfa-submit-btn:focus-visible,
+    .tfa-secondary-btn:focus-visible,
+    .tfa-logout-link:focus-visible {
+        outline: 3px solid #ff6b6b;
+        outline-offset: 2px;
+    }
+
+    .tfa-secondary-actions {
+        margin-block-start: 1.25rem;
+        padding-block-start: 1.25rem;
+        border-block-start: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
+    .tfa-secondary-btn {
+        min-height: 44px;
+        padding: 0.5rem 0.95rem;
+        border-radius: 0.65rem;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: transparent;
+        color: #e5e7eb;
+        font-size: 0.88rem;
+        font-weight: 600;
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .tfa-secondary-btn:hover {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .tfa-logout-link {
+        color: #9ca3af;
+        font-size: 0.88rem;
+        text-decoration: none;
+        padding: 0.5rem 0.25rem;
+    }
+
+    .tfa-logout-link:hover {
+        color: #f87171;
+        text-decoration: underline;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="tfa-verify-shell">
+    <section class="tfa-verify-card" aria-labelledby="tfa-heading">
+        <div class="tfa-badge-icon" aria-hidden="true">
+            <i class="bi bi-shield-lock-fill"></i>
+        </div>
+
+        <h1 id="tfa-heading" class="tfa-title">Confirme seu acesso</h1>
+        <p class="tfa-subtitle">
+            Enviamos um código de segurança de 6 dígitos para <strong>{{ masked_email }}</strong>.
+            Ele expira em 10 minutos.
+        </p>
+
+        {% if error_message %}
+        <div id="tfa-error" class="tfa-error-box" role="alert">
+            <i class="bi bi-exclamation-octagon-fill flex-shrink-0 mt-1" aria-hidden="true"></i>
+            <span>{{ error_message }}</span>
+        </div>
+        {% endif %}
+
+        <form id="tfa-verify-form" action="{% url 'account_2fa_verify' %}" method="post" aria-labelledby="tfa-heading">
+            {% csrf_token %}
+            <div class="tfa-field-group">
+                <label for="two-factor-code" class="tfa-label">
+                    Código de verificação <span aria-hidden="true">*</span>
+                </label>
+                <p id="two-factor-hint" class="tfa-hint">
+                    Digite os 6 números enviados por e-mail{% if remaining_attempts is not None %} (tentativas restantes: {{ remaining_attempts }}){% endif %}.
+                </p>
+                <input
+                    type="text"
+                    id="two-factor-code"
+                    name="code"
+                    class="tfa-code-input"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    enterkeyhint="done"
+                    pattern="\d{6}"
+                    minlength="6"
+                    maxlength="6"
+                    placeholder="000000"
+                    aria-describedby="two-factor-hint{% if error_message %} tfa-error{% endif %}"
+                    {% if error_message %}aria-invalid="true"{% endif %}
+                    autofocus
+                    required>
+            </div>
+
+            <button type="submit" id="tfa-submit-btn" class="tfa-submit-btn">
+                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Verificar e entrar
+            </button>
+        </form>
+
+        <div class="tfa-secondary-actions">
+            <form action="{% url 'account_2fa_verify' %}" method="post" aria-label="Reenviar código de verificação" class="m-0">
+                {% csrf_token %}
+                <input type="hidden" name="action_resend_code" value="1">
+                <button type="submit" class="tfa-secondary-btn">
+                    <i class="bi bi-envelope-arrow-up me-1" aria-hidden="true"></i>Reenviar código
+                </button>
+            </form>
+
+            <a href="{% url 'account_logout' %}" class="tfa-logout-link">
+                <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Sair desta conta
+            </a>
+        </div>
+    </section>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const form = document.getElementById('tfa-verify-form');
+        const input = document.getElementById('two-factor-code');
+        const submitBtn = document.getElementById('tfa-submit-btn');
+
+        if (input) {
+            input.addEventListener('invalid', function () {
+                input.setCustomValidity('Digite exatamente os 6 números recebidos por e-mail.');
+            });
+            input.addEventListener('input', function () {
+                input.setCustomValidity('');
+                input.removeAttribute('aria-invalid');
+            });
+        }
+
+        if (form && submitBtn) {
+            form.addEventListener('submit', function () {
+                if (form.checkValidity()) {
+                    submitBtn.disabled = true;
+                }
+            });
+        }
+    })();
+</script>
+{% endblock %}

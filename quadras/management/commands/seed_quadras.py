@@ -33,7 +33,7 @@ QUADRAS = [
     },
     {
         "nome": "Quadra da Praça dos Gaviões",
-        "bairro": "itaipuaçu",
+        "bairro": "itaipuacu",
         "descricao": "Quadra da Praça dos Gaviões - Itaipuaçu.",
         "lat": -22.966401976157997,
         "lng": -42.97914277431582,
@@ -41,7 +41,7 @@ QUADRAS = [
     },
     {
         "nome": "Quadra da Praça da 70",
-        "bairro": "itaipuaçu",
+        "bairro": "itaipuacu",
         "descricao": "Quadra da Praça da 70 - Itaipuaçu.",
         "lat": -22.969213480880953,
         "lng": -42.93875560315207,
@@ -89,7 +89,7 @@ QUADRAS = [
     },
     {
         "nome": "Arena Itaipuaçu",
-        "bairro": "itaipuaçu",
+        "bairro": "itaipuacu",
         "descricao": "Arena Itaipuaçu (quadra coberta / complexo).",
         "lat": -22.963448803306783,
         "lng": -42.991693130406375,

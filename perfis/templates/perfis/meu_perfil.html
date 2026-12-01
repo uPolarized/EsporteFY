@@ -35,7 +35,7 @@
           <div class="avatar placeholder">{{ object.user.username|first|upper }}</div>
         {% endif %}
         {% if object.verificado %}
-          <div class="avatar-badge" title="Verificado">✓</div>
+          <div class="avatar-badge" title="Verificado" aria-label="Verificado"><i class="bi bi-check-lg" aria-hidden="true"></i></div>
         {% endif %}
       </div>
 
@@ -46,7 +46,7 @@
             <span class="profile-tag tag-oficial">Fundador</span>
           {% endif %}
           {% if object.verificado %}
-            <span class="profile-tag tag-verified">✓ Verificado</span>
+            <span class="profile-tag tag-verified"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> Verificado</span>
           {% endif %}
         </div>
 
@@ -75,7 +75,7 @@
     <div class="stats-bar-inner">
       <div class="stat-block"><span class="s-num">{{ total_partidas|default:"0" }}</span><span class="s-label">Partidas</span></div>
       <div class="stat-block"><span class="s-num">{{ partidas_finalizadas|default:"0" }}</span><span class="s-label">Finalizadas</span></div>
-      <div class="stat-block"><span class="s-num">{{ total_amigos|default:"0" }}</span><span class="s-label amigos-btn" onclick="abrirModalAmigos()">Amigos</span></div>
+      <div class="stat-block"><span class="s-num">{{ total_amigos|default:"0" }}</span><span class="s-label amigos-btn" role="button" tabindex="0" onclick="abrirModalAmigos()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirModalAmigos();}">Amigos</span></div>
     </div>
   </div>
 
@@ -95,7 +95,7 @@
       <div class="profile-right-col">
         <div class="pcard">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-            <h4 class="pcard-title" style="margin-bottom:0">Amigos 👥</h4>
+            <h4 class="pcard-title" style="margin-bottom:0">Amigos <i class="bi bi-people-fill" aria-hidden="true"></i></h4>
             <span class="count-badge">{{ total_amigos|default:"0" }}</span>
           </div>
 
@@ -103,19 +103,27 @@
             <div class="friends-grid-sidebar">
               {% for item in amigos_recentes %}
                 <a href="{% url 'perfis:ver_perfil' username=item.amigo.username %}" class="friend-card-sidebar" data-friend-id="{{ item.amigo.id }}">
-                  <div class="friend-status-badge" id="status-badge-{{ item.amigo.id }}">{% if item.is_online %}<span class="status-online" title="Online">🟢</span>{% else %}<span>⚫</span>{% endif %}</div>
+                  <div class="friend-status-badge" id="status-badge-{{ item.amigo.id }}">
+                    {% if item.is_online %}
+                      <span class="status-dot status-online" title="Online" aria-label="Online"></span>
+                    {% else %}
+                      <span class="status-dot status-offline" title="Offline" aria-label="Offline"></span>
+                    {% endif %}
+                  </div>
                   {% if item.amigo.perfil.foto %}
                     <img src="{{ item.amigo.perfil.foto.url|media_bust }}" alt="{{ item.amigo.username }}" class="friend-photo-sidebar">
                   {% else %}
                     <div class="friend-photo-sidebar placeholder">{{ item.amigo.username|first|upper }}</div>
                   {% endif %}
                   <span class="friend-name-sidebar">{{ item.amigo.username }}</span>
-                  <div class="friend-info-sidebar">{% if item.dias == 0 %}🆕{% elif item.dias == 1 %}1d{% else %}{{ item.dias }}d{% endif %}{% if item.partidas_comuns > 0 %} · ⚽{{ item.partidas_comuns }}{% endif %}</div>
+                  <div class="friend-info-sidebar">
+                    {% if item.dias == 0 %}<i class="bi bi-stars" title="Novo amigo" aria-hidden="true"></i> Novo{% elif item.dias == 1 %}1d{% else %}{{ item.dias }}d{% endif %}{% if item.partidas_comuns > 0 %} · <i class="bi bi-trophy-fill" aria-hidden="true"></i> {{ item.partidas_comuns }}{% endif %}
+                  </div>
                 </a>
               {% endfor %}
             </div>
             {% if total_amigos > 9 %}
-              <button class="btn-see-all" onclick="abrirModalAmigos()">Ver todos ({{ total_amigos }})</button>
+              <button type="button" class="btn-see-all" onclick="abrirModalAmigos()">Ver todos ({{ total_amigos }})</button>
             {% endif %}
           {% else %}
             <div style="text-align:center; padding:1.5rem 0; color:var(--muted); font-size:0.88rem;">Sem amigos ainda</div>
@@ -128,10 +136,10 @@
 </div>
 
 <!-- MODAL AMIGOS -->
-<div id="modalAmigos" class="amigos-modal">
+<div id="modalAmigos" class="amigos-modal" role="dialog" aria-modal="true" aria-labelledby="modalAmigosTitle">
   <div class="amigos-modal-content">
-    <button class="fechar" onclick="fecharModalAmigos()">×</button>
-    <h3>Amigos de {{ object.user.username }}</h3>
+    <button type="button" class="fechar" onclick="fecharModalAmigos()" aria-label="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    <h3 id="modalAmigosTitle">Amigos de {{ object.user.username }}</h3>
 
     {% if object.amigos.all %}
       <ul class="amigos-lista">
@@ -151,10 +159,10 @@
     {% endif %}
   </div>
 </div>
+{% endblock %}
 
+{% block extra_js %}
 <script src="{% static 'js/pages/perfis-meu-perfil.js' %}"></script>
 <script src="{% static 'js/gif-picker-v2.js' %}"></script>
 <script src="{% static 'js/posts.js' %}"></script>
-
 {% endblock %}
-

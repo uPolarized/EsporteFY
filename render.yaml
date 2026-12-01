@@ -5,7 +5,7 @@ envVarGroups:
     envVars:
       # Mesma chave nos dois servicos (token do WebSocket e assinado com ela).
       - key: SECRET_KEY
-        value: esportefy-faculdade-chave-compartilhada-render-2026-trocar-se-for-producao
+        generateValue: true
 
 databases:
   - name: esportefy-db
@@ -65,6 +65,8 @@ services:
       - key: OPENWEATHER_API_KEY
         sync: false
       - key: GIPHY_API_KEY
+        sync: false
+      - key: GOOGLE_CREDENTIALS_JSON
         sync: false
 
   - type: web

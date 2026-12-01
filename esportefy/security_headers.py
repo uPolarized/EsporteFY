@@ -13,9 +13,9 @@ class SecurityHeadersMiddleware:
             if policy:
                 response['Content-Security-Policy-Report-Only'] = policy
 
-        # Endurece isolamento e permissões por padrão.
+        # Endurece isolamento e permissões por padrão (geolocalização restrita à própria origem).
         response.setdefault('Cross-Origin-Resource-Policy', 'same-site')
         response.setdefault('Cross-Origin-Opener-Policy', 'same-origin')
-        response.setdefault('Permissions-Policy', 'geolocation=(), microphone=(), camera=()')
+        response.setdefault('Permissions-Policy', 'geolocation=(self), microphone=(), camera=()')
 
         return response
