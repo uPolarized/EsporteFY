@@ -444,11 +444,79 @@ class ResendVerificationView(LoginRequiredMixin, View):
 
 class HomeView(View):
     template_name = "home.html"
+    _FEATURED_KEYWORDS = ("ceu", "flamengo", "itaipua", "caxito", "gavi")
 
     def get(self, request, *args, **kwargs):
         if request.user.is_authenticated:
             return redirect('feed')
-        return render(request, self.template_name)
+
+        quadras_com_foto = []
+        quadras_lista = []
+        bairros_lista = []
+        esportes_lista = []
+        total_quadras = 0
+        total_bairros = 0
+
+        try:
+            if _table_exists('quadras_quadra'):
+                quadras_qs = Quadra.objects.prefetch_related('fotos').order_by('nome')
+                bairros_unicos = set()
+                for q in quadras_qs:
+                    total_quadras += 1
+                    if q.bairro:
+                        bairros_unicos.add(q.bairro)
+                    foto = q.foto_principal()
+                    if foto and foto.imagem:
+                        try:
+                            img_url = foto.imagem.url
+                        except Exception:
+                            img_url = ""
+                        if img_url:
+                            quadras_com_foto.append({
+                                "id": q.id,
+                                "nome": q.nome,
+                                "bairro": q.get_bairro_display(),
+                                "descricao": (q.descricao or "").strip(),
+                                "url": img_url,
+                            })
+                total_bairros = len(bairros_unicos)
+
+                escolhidos_ids = set()
+                for kw in self._FEATURED_KEYWORDS:
+                    for item in quadras_com_foto:
+                        if item["id"] not in escolhidos_ids and kw in item["nome"].lower():
+                            quadras_lista.append(item)
+                            escolhidos_ids.add(item["id"])
+                            break
+                for item in quadras_com_foto:
+                    if item["id"] not in escolhidos_ids:
+                        quadras_lista.append(item)
+                        escolhidos_ids.add(item["id"])
+
+                bairros_count = {}
+                for item in quadras_lista:
+                    b = item["bairro"]
+                    bairros_count[b] = bairros_count.get(b, 0) + 1
+                bairros_lista = [{"nome": k, "total": v} for k, v in sorted(bairros_count.items())]
+        except Exception:
+            logger.debug("Falha ao carregar quadras para a home", exc_info=True)
+
+        try:
+            if _table_exists('partidas_esporte'):
+                esportes_lista = list(Esporte.objects.order_by('nome').values_list('nome', flat=True))
+        except Exception:
+            logger.debug("Falha ao carregar esportes para a home", exc_info=True)
+
+        context = {
+            "quadras_lista": quadras_lista,
+            "hero_quadra": quadras_lista[0] if quadras_lista else None,
+            "bairros_lista": bairros_lista,
+            "esportes_lista": esportes_lista,
+            "total_quadras": total_quadras,
+            "total_bairros": total_bairros,
+            "total_esportes": len(esportes_lista),
+        }
+        return render(request, self.template_name, context)
 
 
 class FeedbackView(View):

@@ -3,11 +3,14 @@ import os
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.staticfiles.urls import staticfiles_urlpatterns
-from django.http import Http404
+from django.core.exceptions import SuspiciousFileOperation
+from django.http import Http404, HttpResponseRedirect
 from django.urls import include, path, re_path
+from django.utils._os import safe_join
 from django.views.static import serve as serve_static
 
 from app.views import CustomSocialConnectionsView, EsporteFYConfirmEmailView
+from perfis.signals import restaurar_foto_google_por_caminho
 
 _BLOCKED_MEDIA_EXTENSIONS = (
     '.html',
@@ -28,7 +31,18 @@ def _serve_media(request, path, document_root=None):
     if basename.endswith(_BLOCKED_MEDIA_EXTENSIONS):
         raise Http404
 
-    response = serve_static(request, path, document_root=document_root)
+    root = document_root or settings.MEDIA_ROOT
+    if normalized.startswith('fotos_perfil/') and root:
+        try:
+            full_path = safe_join(str(root), normalized)
+        except SuspiciousFileOperation:
+            raise Http404
+        if not os.path.exists(full_path):
+            restored, fallback_url = restaurar_foto_google_por_caminho(normalized)
+            if not restored and fallback_url and str(fallback_url).startswith('https://'):
+                return HttpResponseRedirect(fallback_url)
+
+    response = serve_static(request, path, document_root=root)
     response['X-Content-Type-Options'] = 'nosniff'
     return response
 
@@ -54,6 +68,5 @@ if settings.SERVE_MEDIA:
         re_path(
             r'^%s(?P<path>.*)$' % settings.MEDIA_URL.lstrip('/'),
             _serve_media,
-            {'document_root': settings.MEDIA_ROOT},
         ),
     ]

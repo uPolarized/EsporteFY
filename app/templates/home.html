@@ -3,88 +3,350 @@
 
 {% block title %}EsporteFY - Encontre e Agende sua Quadra{% endblock %}
 
-{% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/login/home.css' %}">
+{% block body_class %}home-page{% endblock %}
+
+{% block arena_head %}
+    <link rel="stylesheet" href="{% static 'css/login/home.css' %}?v={{ auth_js_version }}">
 {% endblock %}
 
-{% block body_class %}home-page{% endblock %} 
-
 {% block content %}
-    
-    <header class="hero-section">
-        <div class="container">
-            <h1 class="display-4">O Jogo Começa Aqui</h1>
-            <p class="lead">Encontre, combine e jogue! A quadra perfeita está a apenas um clique de distância.</p>
+    <header class="home-hero">
+        <div class="home-hero__ambient" aria-hidden="true"></div>
+        <div class="home-hero__grid-lines" aria-hidden="true"></div>
+
+        <div class="container home-hero__container">
+            <div class="row align-items-center g-4 g-lg-5">
+                <div class="col-lg-6 home-hero__content">
+                    <h1 class="home-hero__title">O Jogo Começa Aqui</h1>
+                    <p class="home-hero__lead">Encontre, combine e jogue! A quadra perfeita está a apenas um clique de distância.</p>
+
+                    <div class="home-hero__actions">
+                        <a href="{% url 'account_signup' %}" class="home-cta-primary">Crie sua Conta</a>
+                        <a href="{% url 'account_login' %}" class="home-cta-ghost">Faça Login</a>
+                        {% if quadras_lista %}
+                            <a href="#quadras" class="home-cta-link">
+                                <span>Ver todas as quadras</span>
+                                <i class="bi bi-arrow-down-short" aria-hidden="true"></i>
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if quadras_lista %}
+                    <div class="col-lg-6">
+                        <section class="home-hero-slider" id="homeHeroSlider" aria-label="Galeria de quadras em Maricá">
+                            <div class="home-hero-slider__stage">
+                                <button type="button"
+                                        class="home-hero-slider__open"
+                                        id="homeHeroSliderOpen"
+                                        aria-label="Ampliar foto da quadra atual">
+                                    <img src="{% if hero_quadra %}{{ hero_quadra.url }}{% else %}{% static 'images/default.jpg' %}{% endif %}"
+                                         alt="{% if hero_quadra %}{{ hero_quadra.nome }} - {{ hero_quadra.bairro }}{% endif %}"
+                                         id="homeHeroSliderImg"
+                                         fetchpriority="high"
+                                         decoding="async"
+                                         data-fallback-src="{% static 'images/default.jpg' %}">
+                                    <span class="home-hero-slider__expand">
+                                        <i class="bi bi-arrows-angle-expand" aria-hidden="true"></i>
+                                        <span>Ampliar</span>
+                                    </span>
+                                </button>
+                            </div>
+
+                            <div class="home-hero-slider__bar">
+                                <div class="home-hero-slider__meta">
+                                    <span class="home-hero-slider__bairro" id="homeHeroSliderBairro">{{ hero_quadra.bairro }}</span>
+                                    <strong class="home-hero-slider__name" id="homeHeroSliderName">{{ hero_quadra.nome }}</strong>
+                                </div>
+                                <div class="home-hero-slider__controls">
+                                    <span class="home-hero-slider__count" id="homeHeroSliderCount">1 / {{ quadras_lista|length }}</span>
+                                    <button type="button" class="home-slider-btn" id="homeHeroPrev" aria-label="Quadra anterior">
+                                        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button" class="home-slider-btn" id="homeHeroNext" aria-label="Próxima quadra">
+                                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="home-hero-slider__progress" aria-hidden="true">
+                                <span id="homeHeroProgressBar"></span>
+                            </div>
+                        </section>
+                    </div>
+                {% endif %}
             </div>
+        </div>
     </header>
 
-    <main>
-        <section class="section">
+    <main class="home-main">
+        <section class="home-metrics-section" aria-label="Cobertura da plataforma">
             <div class="container">
-                <h2 class="section-title">Como Funciona</h2>
-                <div class="row g-4 justify-content-center">
-                    <div class="col-lg-3 col-md-6">
-                        <div class="step-card">
-                            <div class="step-number">1</div>
-                            <h4 class="mb-3">Busque!</h4>
-                            <p class="text-muted">Use nossos filtros para encontrar quadras por esporte, localização e horário.</p>
+                <div class="home-metrics-grid">
+                    <article class="home-metric-card">
+                        <div class="home-metric-card__icon" aria-hidden="true">
+                            <i class="bi bi-geo-alt-fill"></i>
+                        </div>
+                        <div class="home-metric-card__body">
+                            <div class="home-metric-card__top">
+                                <span class="home-metric-card__value">{{ total_quadras|default:16 }}</span>
+                                <span class="home-metric-card__title">Quadras cadastradas</span>
+                            </div>
+                            <p class="home-metric-card__desc">Espaços públicos e particulares em Maricá</p>
+                        </div>
+                    </article>
+
+                    <article class="home-metric-card">
+                        <div class="home-metric-card__icon" aria-hidden="true">
+                            <i class="bi bi-map-fill"></i>
+                        </div>
+                        <div class="home-metric-card__body">
+                            <div class="home-metric-card__top">
+                                <span class="home-metric-card__value">{{ total_bairros|default:11 }}</span>
+                                <span class="home-metric-card__title">Bairros atendidos</span>
+                            </div>
+                            <p class="home-metric-card__desc">Cobertura em diferentes regiões da cidade</p>
+                        </div>
+                    </article>
+
+                    <article class="home-metric-card">
+                        <div class="home-metric-card__icon" aria-hidden="true">
+                            <i class="bi bi-trophy-fill"></i>
+                        </div>
+                        <div class="home-metric-card__body">
+                            <div class="home-metric-card__top">
+                                <span class="home-metric-card__value">{{ total_esportes|default:7 }}</span>
+                                <span class="home-metric-card__title">Modalidades esportivas</span>
+                            </div>
+                            <p class="home-metric-card__desc">
+                                {% if esportes_lista %}
+                                    {{ esportes_lista|slice:":4"|join:", " }}{% if esportes_lista|length > 4 %} e mais{% endif %}
+                                {% else %}
+                                    Basquete, Futebol, Futsal, Handebol e mais
+                                {% endif %}
+                            </p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        {% if quadras_lista %}
+            <section class="home-section home-venues" id="quadras">
+                <div class="container">
+                    <div class="home-venues__head home-reveal">
+                        <div>
+                            <h2 class="home-heading">Quadras em Maricá</h2>
+                            <p class="home-subtitle">Escolha o bairro ou navegue pelas fotos para conhecer os espaços disponíveis para sua próxima partida.</p>
                         </div>
                     </div>
-                    <div class="col-lg-3 col-md-6">
-                        <div class="step-card">
-                            <div class="step-number">2</div>
-                            <h4 class="mb-3">Marque!</h4>
-                            <p class="text-muted">Escolha uma partida aberta ou marque o horário ideal com seus amigos.</p>
+
+                    {% if bairros_lista %}
+                        <div class="home-bairro-filters home-reveal" role="group" aria-label="Filtrar quadras por bairro">
+                            <button type="button" class="home-bairro-btn is-active" data-bairro-filter="todas" aria-pressed="true">
+                                <span>Todas</span>
+                                <span class="home-bairro-btn__count">{{ quadras_lista|length }}</span>
+                            </button>
+                            {% for b in bairros_lista %}
+                                <button type="button" class="home-bairro-btn" data-bairro-filter="{{ b.nome }}" aria-pressed="false">
+                                    <span>{{ b.nome }}</span>
+                                    <span class="home-bairro-btn__count">{{ b.total }}</span>
+                                </button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="home-venues-mobile-bar d-md-none">
+                        <span class="home-venues-mobile-bar__label">Deslize ou navegue pelas quadras</span>
+                        <div class="home-venues-mobile-bar__controls">
+                            <span class="home-venues-mobile-bar__count" id="homeVenuesCounter">1 / {{ quadras_lista|length }}</span>
+                            <button type="button" class="home-slider-btn" id="homeVenuesPrev" aria-label="Quadra anterior">
+                                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" class="home-slider-btn" id="homeVenuesNext" aria-label="Próxima quadra">
+                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </button>
                         </div>
                     </div>
-                    <div class="col-lg-3 col-md-6">
-                        <div class="step-card">
-                            <div class="step-number">3</div>
-                            <h4 class="mb-3">Jogue!</h4>
-                            <p class="text-muted">Compareça na data e hora marcadas e aproveite o seu jogo. Simples assim!</p>
+
+                    <div class="home-venues-grid" id="homeVenuesGrid">
+                        {% for q in quadras_lista %}
+                            <button type="button"
+                                    class="home-venue home-reveal"
+                                    data-quadra-index="{{ forloop.counter0 }}"
+                                    data-bairro="{{ q.bairro }}"
+                                    data-quadra-modal-trigger>
+                                <div class="home-venue__media">
+                                    <img src="{{ q.url }}"
+                                         alt="{{ q.nome }} em {{ q.bairro }}"
+                                         width="640"
+                                         height="400"
+                                         loading="lazy"
+                                         decoding="async"
+                                         onerror="this.onerror=null;this.src='{% static 'images/default.jpg' %}';">
+                                    <span class="home-venue__bairro">
+                                        <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                                        <span>{{ q.bairro }}</span>
+                                    </span>
+                                </div>
+                                <div class="home-venue__body">
+                                    <h3>{{ q.nome }}</h3>
+                                    <p>{% if q.descricao %}{{ q.descricao|truncatechars:78 }}{% else %}Espaço em {{ q.bairro }} pronto para receber sua partida.{% endif %}</p>
+                                    <span class="home-venue__cta">
+                                        <span>Ver foto</span>
+                                        <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
+                                    </span>
+                                </div>
+                            </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+        {% endif %}
+
+        <section class="home-section home-steps-section">
+            <div class="container">
+                <div class="home-section-top home-reveal">
+                    <h2 class="home-heading">Como Funciona</h2>
+                </div>
+
+                <div class="home-steps-grid">
+                    <article class="home-step home-reveal" style="--reveal-delay: 0ms;">
+                        <div class="home-step__head">
+                            <span class="home-step__num">01</span>
+                            <span class="home-step__icon" aria-hidden="true"><i class="bi bi-search"></i></span>
+                        </div>
+                        <h3>Busque!</h3>
+                        <p>Use nossos filtros para encontrar quadras por esporte, localização e horário.</p>
+                    </article>
+
+                    <article class="home-step home-reveal" style="--reveal-delay: 70ms;">
+                        <div class="home-step__head">
+                            <span class="home-step__num">02</span>
+                            <span class="home-step__icon" aria-hidden="true"><i class="bi bi-calendar2-event"></i></span>
+                        </div>
+                        <h3>Marque!</h3>
+                        <p>Escolha uma partida aberta ou marque o horário ideal com seus amigos.</p>
+                    </article>
+
+                    <article class="home-step home-reveal" style="--reveal-delay: 140ms;">
+                        <div class="home-step__head">
+                            <span class="home-step__num">03</span>
+                            <span class="home-step__icon" aria-hidden="true"><i class="bi bi-trophy"></i></span>
+                        </div>
+                        <h3>Jogue!</h3>
+                        <p>Compareça na data e hora marcadas e aproveite o seu jogo. Simples assim!</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="home-section home-benefits-section">
+            <div class="container">
+                <div class="home-section-top home-reveal">
+                    <h2 class="home-heading">Por que escolher o EsporteFY?</h2>
+                </div>
+
+                <div class="home-benefits-grid">
+                    <article class="home-benefit home-reveal" style="--reveal-delay: 0ms;">
+                        <div class="home-benefit__icon" aria-hidden="true">
+                            <i class="bi bi-geo-alt-fill"></i>
+                        </div>
+                        <div class="home-benefit__content">
+                            <h3>Quadras Perto de Você</h3>
+                            <p>Nosso mapa interativo mostra as melhores opções na sua região.</p>
+                        </div>
+                    </article>
+
+                    <article class="home-benefit home-reveal" style="--reveal-delay: 80ms;">
+                        <div class="home-benefit__icon" aria-hidden="true">
+                            <i class="bi bi-calendar2-check-fill"></i>
+                        </div>
+                        <div class="home-benefit__content">
+                            <h3>Acompanhamento de partidas em Tempo Real</h3>
+                            <p>A disponibilidade é atualizada instantaneamente. Sem conflitos de horário.</p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="home-section home-mission-section">
+            <div class="container">
+                <div class="home-mission-card home-reveal">
+                    <div class="row g-4 align-items-start">
+                        <div class="col-lg-4">
+                            <h2 class="home-heading mb-0">Nossa Missão</h2>
+                            <div class="home-mission__rule" aria-hidden="true"></div>
+                        </div>
+                        <div class="col-lg-8">
+                            <p class="home-mission__lead">
+                                Acreditamos que o esporte tem o poder de unir pessoas e transformar vidas. O EsporteFY nasceu da paixão por facilitar o acesso à prática esportiva, conectando atletas a espaços de qualidade de forma simples e eficiente. Queremos ser a ponte entre você e sua próxima partida inesquecível.
+                            </p>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <section class="section dark-section">
+        <section class="home-section home-cta-section">
             <div class="container">
-                <h2 class="section-title">Por que escolher o EsporteFY?</h2>
-                <div class="row text-center justify-content-center">
-                    <div class="col-md-5 feature-item">
-                        <i class="bi bi-geo-alt-fill feature-icon"></i>
-                        <h4>Quadras Perto de Você</h4>
-                        <p class="text-muted">Nosso mapa interativo mostra as melhores opções na sua região.</p>
+                <div class="home-cta-band home-reveal">
+                    {% if hero_quadra %}
+                        <div class="home-cta-band__backdrop" style="background-image: url('{{ hero_quadra.url }}');" aria-hidden="true"></div>
+                    {% endif %}
+                    <div class="home-cta-band__scrim" aria-hidden="true"></div>
+                    <div class="home-cta-band__inner">
+                        <div class="home-cta-band__text">
+                            <h2>Pronto para Jogar?</h2>
+                            <p>Junte-se à nossa comunidade de atletas ou acesse sua conta para continuar de onde parou.</p>
+                        </div>
+                        <div class="home-cta-band__actions">
+                            <a href="{% url 'account_signup' %}" class="home-cta-primary">Crie sua Conta</a>
+                            <a href="{% url 'account_login' %}" class="home-cta-ghost">Faça Login</a>
+                        </div>
                     </div>
-                    <div class="col-md-5 feature-item">
-                        <i class="bi bi-calendar2-check-fill feature-icon"></i>
-                        <h4>Acompanhamento de partidas em Tempo Real</h4>
-                        <p class="text-muted">A disponibilidade é atualizada instantaneamente. Sem conflitos de horário.</p>
-                    </div>
-                    </div>
-            </div>
-        </section>
-
-        <section class="section mission-section">
-            <div class="container text-center" style="max-width: 800px;">
-                <h2 class="section-title">Nossa Missão</h2>
-                <p class="lead text-muted">
-                    Acreditamos que o esporte tem o poder de unir pessoas e transformar vidas. O EsporteFY nasceu da paixão por facilitar o acesso à prática esportiva, conectando atletas a espaços de qualidade de forma simples e eficiente. Queremos ser a ponte entre você e sua próxima partida inesquecível.
-                </p>
-            </div>
-        </section>
-
-        <section class="section cta-section">
-            <div class="container">
-                <h2 class="section-title">Pronto para Jogar?</h2>
-                <p class="lead text-muted mb-4">Junte-se à nossa comunidade de atletas ou acesse sua conta para continuar de onde parou.</p>
-                <div>
-                    <a href="{% url 'account_signup' %}" class="btn btn-primary btn-lg mx-2 my-2">Crie sua Conta</a>
-                    <a href="{% url 'account_login' %}" class="btn btn-outline-secondary btn-lg mx-2 my-2">Faça Login</a>
                 </div>
             </div>
         </section>
     </main>
+{% endblock %}
 
+{% block extra_js %}
+    {{ quadras_lista|json_script:"home-quadras-data" }}
+
+    <div class="modal fade" id="homeQuadraModal" tabindex="-1" aria-labelledby="homeQuadraModalTitle" aria-hidden="true" data-bs-theme="dark">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content home-quadra-modal">
+                <div class="modal-header">
+                    <div class="home-quadra-modal__title-wrap">
+                        <span class="home-quadra-modal__bairro" id="homeQuadraModalBairro"></span>
+                        <h5 class="modal-title" id="homeQuadraModalTitle">Quadra</h5>
+                    </div>
+                    <div class="home-quadra-modal__header-right">
+                        <span class="home-quadra-modal__counter" id="homeQuadraModalCounter">1 / {{ quadras_lista|length|default:1 }}</span>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <div class="home-quadra-modal__stage" id="homeQuadraModalStage">
+                        <img src="{% static 'images/default.jpg' %}" alt="" id="homeQuadraModalImg" data-fallback-src="{% static 'images/default.jpg' %}">
+                        <button type="button" class="home-modal-nav home-modal-nav--prev" id="homeModalPrev" aria-label="Quadra anterior">
+                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="home-modal-nav home-modal-nav--next" id="homeModalNext" aria-label="Próxima quadra">
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <p class="home-quadra-modal__desc" id="homeQuadraModalDesc"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <a href="{% url 'account_login' %}" class="btn btn-primary">Entrar para jogar aqui</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static 'js/pages/home.js' %}?v={{ auth_js_version }}" defer></script>
 {% endblock %}

@@ -1280,8 +1280,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Fallback silencioso para avatares/banners ausentes em disco efêmero (/media/)
-    document.addEventListener('error', (event) => {
-        const img = event.target;
+    const applyMediaFallback = (img) => {
         if (!(img instanceof HTMLImageElement)) return;
         const src = img.getAttribute('src') || '';
         if (!src.includes('/media/fotos_perfil/') && !src.includes('/media/banners_perfil/')) return;
@@ -1306,5 +1305,15 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         img.style.display = 'none';
+    };
+
+    document.addEventListener('error', (event) => {
+        applyMediaFallback(event.target);
     }, true);
+
+    document.querySelectorAll('img[src*="/media/fotos_perfil/"], img[src*="/media/banners_perfil/"]').forEach((img) => {
+        if (img.complete && img.naturalWidth === 0) {
+            applyMediaFallback(img);
+        }
+    });
 });

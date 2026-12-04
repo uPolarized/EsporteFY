@@ -5,6 +5,7 @@ Os testes nao tocam no Redis real: a publicacao em tempo real e desligada em set
 para nao enviar eventos de teste para quem estiver com o app aberto.
 """
 import io
+import os
 import re
 import shutil
 import tempfile
@@ -846,4 +847,42 @@ class FotoGoogleTests(BackendTestCase):
         with mock.patch('perfis.signals._baixar_imagem_remota', return_value=_png_bytes()) as baixar:
             with override_settings(MEDIA_ROOT=tempfile.mkdtemp()):
                 verificar_foto_google_login(None, None, user)
+        self.assertTrue(baixar.called)
+
+    def test_serve_media_restaura_foto_google_quando_arquivo_sumiu(self):
+        user = self.criar_usuario('gia_render')
+        SocialAccount.objects.create(user=user, provider='google', uid='10',
+                                     extra_data={'picture': 'https://lh3.googleusercontent.com/x'})
+        Perfil.objects.filter(user=user).update(foto='fotos_perfil/google_avatar_render.jpg')
+
+        temp_media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, temp_media, True)
+        restored_path = os.path.join(temp_media, 'fotos_perfil', 'google_avatar_render.jpg')
+        self.assertFalse(os.path.exists(restored_path))
+
+        with mock.patch('perfis.signals._baixar_imagem_remota', return_value=_png_bytes()) as baixar:
+            with override_settings(MEDIA_ROOT=temp_media):
+                resp = self.client.get('/media/fotos_perfil/google_avatar_render.jpg')
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(baixar.called)
+        self.assertTrue(os.path.exists(restored_path))
+        if hasattr(resp, 'close'):
+            resp.close()
+
+    def test_serve_media_redireciona_google_quando_download_falha(self):
+        user = self.criar_usuario('gia_redirect')
+        SocialAccount.objects.create(user=user, provider='google', uid='11',
+                                     extra_data={'picture': 'https://lh3.googleusercontent.com/x'})
+        Perfil.objects.filter(user=user).update(foto='fotos_perfil/google_avatar_redirect.jpg')
+
+        temp_media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, temp_media, True)
+
+        with mock.patch('perfis.signals._baixar_imagem_remota', return_value=None) as baixar:
+            with override_settings(MEDIA_ROOT=temp_media):
+                resp = self.client.get('/media/fotos_perfil/google_avatar_redirect.jpg')
+
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp['Location'], 'https://lh3.googleusercontent.com/x')
         self.assertTrue(baixar.called)

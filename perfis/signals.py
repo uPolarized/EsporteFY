@@ -6,6 +6,7 @@ from allauth.socialaccount.signals import social_account_added
 from django.contrib.auth.models import User
 from django.contrib.auth.signals import user_logged_in
 from django.contrib.sessions.models import Session
+from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -176,6 +177,54 @@ def verificar_foto_google_login(sender, request, user, **kwargs):
             user.perfil.foto.save(f"google_avatar_{user.username}.jpg", ContentFile(conteudo), save=True)
     except Exception:
         logger.warning('Erro ao atualizar foto Google no login', exc_info=True)
+
+
+def restaurar_foto_google_por_caminho(foto_rel_path):
+    """Restaura avatar do Google no disco ou retorna a URL HTTPS para redirect."""
+    rel = (foto_rel_path or '').replace('\\', '/').lstrip('/')
+    if not rel.startswith('fotos_perfil/') or 'default' in rel or '..' in rel:
+        return False, None
+
+    miss_key = f"google_foto_miss:{rel}"
+    if cache.get(miss_key):
+        return False, None
+
+    picture_url = None
+    try:
+        perfil = Perfil.objects.select_related('user').filter(foto=rel).first()
+        if not perfil:
+            cache.set(miss_key, 1, 300)
+            return False, None
+
+        if perfil.foto.storage.exists(rel):
+            return True, None
+
+        contas_sociais = SocialAccount.objects.filter(user=perfil.user)
+        google_account = next((acc for acc in contas_sociais if 'google' in acc.provider.lower()), None)
+        if not google_account:
+            cache.set(miss_key, 1, 300)
+            return False, None
+
+        raw_url = google_account.extra_data.get('picture') or google_account.extra_data.get('avatar_url')
+        if not raw_url or not str(raw_url).startswith('https://'):
+            cache.set(miss_key, 1, 300)
+            return False, None
+        picture_url = str(raw_url)
+
+        conteudo = _baixar_imagem_remota(picture_url)
+        if not conteudo:
+            return False, picture_url
+
+        saved = perfil.foto.storage.save(rel, ContentFile(conteudo))
+        if saved and saved != rel:
+            Perfil.objects.filter(pk=perfil.pk).update(foto=saved)
+        return True, None
+    except Exception:
+        logger.warning('Falha ao restaurar foto Google (%s)', rel, exc_info=True)
+        if picture_url:
+            return False, picture_url
+        cache.set(miss_key, 1, 60)
+        return False, None
 
 
 @receiver(user_logged_in)
