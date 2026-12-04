@@ -7,6 +7,7 @@
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/login/perfil_layout2.css' %}">
 <link rel="stylesheet" href="{% static 'css/posts.css' %}">
+<link rel="stylesheet" href="{% static 'css/profile-modal.css' %}">
 {% endblock %}
 
 {% block arena_head %}<link rel="stylesheet" href="{% static 'css/arena-pages.css' %}?v={{ auth_js_version }}">{% endblock %}
@@ -164,5 +165,6 @@
 {% block extra_js %}
 <script src="{% static 'js/pages/perfis-meu-perfil.js' %}"></script>
 <script src="{% static 'js/gif-picker-v2.js' %}"></script>
+<script src="{% static 'js/profile-modal.js' %}"></script>
 <script src="{% static 'js/posts.js' %}"></script>
 {% endblock %}

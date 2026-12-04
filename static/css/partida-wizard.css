@@ -1,3 +1,41 @@
+.wizard-mobile-content {
+    background: var(--panel, #111821) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+.wizard-mobile-content .modal-body {
+    background: var(--panel, #111821) !important;
+}
+.wizard-mobile-content .modal-footer {
+    background: #0f1620 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+#btnWizardVoltar {
+    border-color: rgba(255, 255, 255, 0.18) !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    color: var(--text-soft, #f3f5f8) !important;
+}
+#btnWizardVoltar:hover {
+    background: rgba(255, 255, 255, 0.09) !important;
+    border-color: rgba(255, 255, 255, 0.3) !important;
+}
+.wizard-vagas-group {
+    border: 1px solid #344150;
+    border-radius: 10px;
+    background: #0d141d;
+    overflow: hidden;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.wizard-vagas-group:focus-within {
+    border-color: var(--red, #e5484d);
+    box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.2);
+}
+.wizard-vagas-group .input-group-text,
+.wizard-vagas-group .form-control {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+
 /* Ajustes para travar scroll no mobile e garantir altura acima da navbar */
 .wizard-header-clean {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.015), rgba(255, 255, 255, 0.0));
@@ -33,10 +71,10 @@
 
 .wizard-summary-card {
     position: relative;
-    background: linear-gradient(180deg, rgba(22, 24, 28, 0.96), rgba(17, 18, 20, 0.98));
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 22px;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32);
+    background: linear-gradient(180deg, #161f2c 0%, #111821 100%);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 18px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.36);
 }
 
 .wizard-summary-card__topbar {
@@ -93,14 +131,25 @@
     color: #ff6b6b;
 }
 
-@media (max-width: 768px) {
+.wizard-court-media {
+    height: 55vh;
+    height: 55dvh;
+    min-height: 360px;
+    max-height: 480px;
+    border-radius: 1.5rem;
+    overflow: hidden;
+}
+
+@media (max-width: 991.98px) {
     .wizard-mobile-dialog {
-        margin: 10px auto 100px auto !important;
-        max-height: calc(100vh - 120px) !important;
+        margin: 10px auto !important;
+        max-height: calc(100vh - 20px) !important;
+        max-height: calc(100dvh - 20px) !important;
         align-items: flex-start !important;
     }
     .wizard-mobile-content {
-        max-height: calc(100vh - 120px) !important;
+        max-height: calc(100vh - 20px) !important;
+        max-height: calc(100dvh - 20px) !important;
         display: flex;
         flex-direction: column;
         overscroll-behavior: contain;
@@ -108,6 +157,10 @@
     .wizard-mobile-content .modal-body {
         flex: 1 1 auto;
         overflow-y: auto;
+    }
+    .wizard-court-media {
+        height: clamp(210px, 38dvh, 340px);
+        min-height: 210px;
     }
 
     .wizard-summary-grid {

@@ -15,9 +15,9 @@ body.arena.arena-edit .card-glass { flex:1; display:flex; flex-direction:column;
 }
 body.arena .account-side-nav { display:flex; flex-direction:column; gap:.2rem; padding:.5rem 0; }
 body.arena .account-side-nav__user { padding:.5rem .8rem .85rem; font-size:.82rem; color:var(--mute); overflow-wrap:anywhere; }
-body.arena .account-side-nav a { color:var(--mute); font-size:.87rem; min-height:44px; display:flex; align-items:center; padding:.65rem .8rem; border-left:2px solid transparent; text-decoration:none; }
+body.arena .account-side-nav a { color:var(--mute); font-size:.87rem; min-height:44px; display:flex; align-items:center; padding:.65rem .8rem; text-decoration:none; }
 body.arena .account-side-nav a:hover { color:var(--text); }
-body.arena .account-side-nav a[aria-current] { color:var(--text); border-left-color:var(--red); font-weight:700; }
+body.arena .account-side-nav a[aria-current] { color:var(--text); font-weight:700; }
 body.arena .account-page-heading { flex:0 0 auto; padding:1.15rem 1.35rem; border-bottom:1px solid var(--line); }
 body.arena .account-page-heading h1 { font-family:var(--font); font-size:1.45rem; letter-spacing:-.025em; font-weight:800; margin:0 0 .25rem; color:var(--text); }
 body.arena .account-page-heading p { margin:0; font-size:.84rem; color:var(--mute); }
@@ -73,7 +73,7 @@ body.arena.arena-settings .table { --bs-table-bg:transparent; --bs-table-color:v
  body.arena .account-side-nav { flex-direction:row; flex-wrap:wrap; padding:0; gap:.15rem; }
  body.arena .account-side-nav__user { display:none; }
  body.arena .account-side-nav a { padding:.5rem; font-size:.78rem; border:0; }
- body.arena .account-side-nav a[aria-current] { text-decoration:underline; text-underline-offset:5px; }
+ body.arena .account-side-nav a[aria-current] { text-decoration:none; }
  body.arena .edit-profile-body { grid-template-columns:1fr; overflow:visible; overscroll-behavior:auto; }
  body.arena.arena-edit .account-settings-body { overflow:visible; overscroll-behavior:auto; }
  body.arena .account-page-heading { padding:.8rem 1rem; }
@@ -117,6 +117,10 @@ body.arena.arena-edit #id_idade { max-inline-size:none; width:100%; }
 body.arena.arena-edit .edit-bio textarea { height:96px; min-height:96px; }
 @media(max-width:1199.98px){ body.arena .edit-profile-body { grid-template-columns:minmax(220px,.9fr) minmax(0,1.1fr); gap:1.25rem; } }
 @media(max-width:991.98px){ body.arena .edit-profile-body { grid-template-columns:minmax(0,1fr); }  }
+@media(max-width:575.98px){
+ body.arena .profile-fields-right-stack { grid-template-columns:minmax(0,1fr); }
+ body.arena.arena-edit #div_id_idade { max-width:none; }
+}
 /* Todas as configurações na mesma página, separadas por grupos legíveis. */
 body.arena.arena-settings .account-settings-body {
   display:grid;
@@ -173,19 +177,41 @@ body.arena.arena-edit .profile-photo-upload-section .upload-controls { margin-to
  body.arena .profile-preview__identity .avatar-wrap,body.arena .profile-preview__identity .avatar,body.arena .profile-preview__initial { width:52px; height:52px; flex-basis:52px; }
  body.arena .profile-preview__text h3 { font-size:1.05rem; }
 }
-/* Edição contextual das imagens, sem barras de ações abaixo da prévia. */
+/* Controles discretos de mídia (Foto / Banner) na barra inferior da prévia. */
 body.arena .profile-live-preview { position:relative; overflow:visible; }
 body.arena.arena-edit .profile-live-preview .banner-upload-section { overflow:hidden; border-radius:9px 9px 0 0; }
-body.arena .profile-preview__identity .avatar-wrap { position:relative; }
-body.arena .profile-image-editor { position:absolute; z-index:5; }
-body.arena .profile-image-editor--banner { top:12px; right:12px; }
-body.arena .profile-image-editor--avatar { right:-5px; bottom:-5px; }
-body.arena .profile-image-pencil { display:grid; place-items:center; width:36px; height:36px; padding:0; border:1px solid #ffffff50; border-radius:50%; color:#fff; background:#111821ed; cursor:pointer; transition:border-color .15s ease,background-color .15s ease; }
-body.arena .profile-image-pencil:hover,body.arena .profile-image-pencil[aria-expanded=true] { background:#242e3b; border-color:var(--red); }
-body.arena .profile-image-pencil:focus-visible { outline:2px solid var(--red); outline-offset:3px; }
+body.arena .profile-media-bar { display:flex; align-items:center; gap:.5rem; padding:.65rem 12px .8rem; border-top:1px solid var(--line); }
+body.arena .profile-media-btn { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; min-height:38px; padding:.45rem .85rem; border:1px solid var(--line-strong); border-radius:8px; background:var(--ink); color:var(--text-soft); font-size:.82rem; font-weight:600; cursor:pointer; transition:border-color .15s ease,background-color .15s ease,color .15s ease; }
+body.arena .profile-media-btn:hover,body.arena .profile-media-btn[aria-expanded=true] { background:#242e3b; border-color:var(--red); color:#fff; }
+body.arena .profile-media-btn:focus-visible { outline:2px solid var(--red); outline-offset:3px; }
 body.arena .profile-image-menu { min-width:170px; padding:.35rem; background:#17212c; border:1px solid var(--line-strong); border-radius:8px; box-shadow:0 10px 24px #0005; }
 body.arena .profile-image-menu .dropdown-item { display:block; width:100%; padding:.65rem .75rem; border:0; border-radius:4px; background:transparent; color:#fff; text-align:left; font-size:.82rem; white-space:nowrap; }
 body.arena .profile-image-menu .dropdown-item:hover,body.arena .profile-image-menu .dropdown-item:focus-visible { background:#ffffff10; color:#fff; }
 body.arena .profile-image-menu .remove-photo-btn { margin:0 !important; }
-@media(max-width:575.98px){ body.arena .profile-image-pencil { width:44px; height:44px; } body.arena .profile-image-editor--avatar { right:-8px; bottom:-8px; } body.arena .profile-image-menu .dropdown-item { min-height:44px; } }
-@media(prefers-reduced-motion:reduce){ body.arena .profile-image-pencil { transition:none; } }
+@media(max-width:575.98px){ body.arena .profile-media-bar .dropdown { flex:1 1 0; } body.arena .profile-media-btn { width:100%; min-height:44px; } body.arena .profile-image-menu .dropdown-item { min-height:44px; } }
+@media(prefers-reduced-motion:reduce){ body.arena .profile-media-btn { transition:none; } }
+
+/* E-mail e senha dentro da conta unificada no tema Arena */
+body.arena.arena-settings .arena-email-list { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:.65rem; }
+body.arena.arena-settings .arena-email-item { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.65rem; padding:.85rem .95rem; border:1px solid var(--line); border-radius:10px; background:var(--panel-2); }
+body.arena.arena-settings .arena-email-label { display:flex; align-items:center; gap:.65rem; margin:0; min-width:0; flex:1 1 200px; cursor:pointer; }
+body.arena.arena-settings .arena-email-label .form-check-input { flex:0 0 auto; cursor:pointer; }
+body.arena.arena-settings .arena-email-address { color:var(--text); font-weight:600; font-size:.9rem; min-width:0; overflow-wrap:anywhere; word-break:break-word; }
+body.arena.arena-settings .arena-email-statuses { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; }
+body.arena.arena-settings .arena-email-badge { display:inline-flex; align-items:center; padding:.22rem .6rem; border-radius:999px; font-size:.72rem; font-weight:700; }
+body.arena.arena-settings .arena-email-badge.is-verified { background:rgba(63,174,122,.16); color:#86d9b0; border:1px solid rgba(63,174,122,.32); }
+body.arena.arena-settings .arena-email-badge.is-unverified { background:rgba(240,169,59,.14); color:#f5c574; border:1px solid rgba(240,169,59,.3); }
+body.arena.arena-settings .arena-email-badge.is-primary { background:rgba(229,72,77,.16); color:#ff8a8f; border:1px solid rgba(229,72,77,.35); }
+body.arena.arena-settings .arena-settings-actions { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+body.arena.arena-settings .arena-settings-actions .btn-outline-secondary { border-color:rgba(255,255,255,.18); color:var(--text-soft); }
+body.arena.arena-settings .arena-settings-actions .btn-outline-secondary:hover { background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.3); }
+body.arena.arena-settings .arena-recaptcha-wrap { display:flex; justify-content:center; max-width:100%; overflow:hidden; }
+body.arena.arena-settings .arena-recaptcha-disclaimer { font-size:.78rem; color:var(--mute); line-height:1.5; margin:0; }
+body.arena.arena-settings .arena-recaptcha-disclaimer a { color:#ff7379; text-decoration:none; }
+@media(max-width:575.98px){
+ body.arena.arena-settings .arena-settings-actions { flex-direction:column; align-items:stretch; }
+ body.arena.arena-settings .arena-settings-actions .btn { width:100%; }
+}
+@media(max-width:400px){
+ body.arena.arena-settings .arena-recaptcha-wrap .g-recaptcha { transform:scale(.84); transform-origin:center top; }
+}

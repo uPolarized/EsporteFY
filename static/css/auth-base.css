@@ -22,8 +22,10 @@
             font-size: 1.25rem;
             line-height: 1;
             border-radius: 999px;
-            width: 40px;
-            height: 40px;
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            min-height: 44px;
             padding: 0;
             display: inline-flex;
             flex: 0 0 auto;
@@ -31,6 +33,15 @@
             justify-content: center;
             white-space: nowrap;
             transition: background 0.18s ease, color 0.18s ease;
+        }
+
+        #badge-notificacoes-mobile {
+            top: 4px !important;
+            right: 2px !important;
+            left: auto !important;
+            transform: none !important;
+            font-size: 0.65rem;
+            padding: 0.22em 0.42em;
         }
 
         .navbar-quick-actions .nav-quick-link:hover,
@@ -141,7 +152,7 @@
 
         /* Sistema global de popups/notificações */
         .toast-stack {
-            z-index: 1080;
+            z-index: 1090;
             margin-top: 4rem;
         }
         .toast.esportefy-toast {
@@ -456,9 +467,15 @@
             transform: scale(1.05);
         }
 
+        .mobile-notifications-modal {
+            z-index: 1060 !important;
+        }
+
         .mobile-notifications-modal .modal-content {
-            background: var(--notify-flat-bg) !important;
+            background: #0f1012 !important;
+            background-color: #0f1012 !important;
             background-image: none !important;
+            color: #eaf0f7;
             border: 1px solid var(--notify-border);
             border-radius: 18px;
             box-shadow: var(--notify-shadow);
@@ -467,7 +484,8 @@
         .mobile-notifications-modal .modal-header {
             border-bottom: 1px solid var(--notify-border);
             padding: 0.85rem 0.95rem;
-            background: var(--notify-flat-bg) !important;
+            background: #0f1012 !important;
+            background-color: #0f1012 !important;
             background-image: none !important;
         }
 
@@ -482,7 +500,8 @@
         .mobile-notifications-modal .modal-body {
             max-height: min(70vh, 560px);
             overflow-y: auto;
-            background: var(--notify-flat-bg) !important;
+            background: #0f1012 !important;
+            background-color: #0f1012 !important;
             background-image: none !important;
         }
 
@@ -503,12 +522,19 @@
             bottom: 0;
             left: 0;
             right: 0;
-            z-index: 1100;
+            z-index: 1030;
             height: 62px;
             background: rgba(18, 24, 34, 0.95);
             border-top: 1px solid rgba(255, 255, 255, 0.12);
             -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
             box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.35);
+        }
+        body:has(.modal.show) .mobile-bottom-nav,
+        body:has(.offcanvas.show) .mobile-bottom-nav,
+        body:has(.modal.show) .fab-create,
+        body:has(.offcanvas.show) .fab-create {
+            visibility: hidden;
+            pointer-events: none;
         }
         .navbar .nav-link,
         .mobile-bottom-nav .nav-item,
@@ -562,6 +588,8 @@
 
             .mobile-notifications-modal .modal-dialog {
                 margin: 0;
+                max-width: 100%;
+                width: 100%;
             }
 
             .mobile-notifications-modal .modal-content {

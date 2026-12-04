@@ -1,91 +1,100 @@
 {% extends "account/base.html" %}
-{% load static allauth i18n %}
+{% load static allauth i18n crispy_forms_tags custom_filters %}
 
-{% block title %}
-    {% trans "Gerenciar e-mail" %} - EsporteFY
-{% endblock title %}
+{% block title %}{% trans "Gerenciar e-mail" %} - EsporteFY{% endblock title %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/email_change.css' %}">
+    <link rel="stylesheet" href="{% static 'css/login/editar_perfil.css' %}">
 {% endblock extra_head %}
 
+{% block body_class %}arena-edit arena-settings{% endblock %}
+
+{% block arena_head %}
+<link rel="stylesheet" href="{% static 'css/arena-pages.css' %}?v={{ auth_js_version }}">
+<link rel="stylesheet" href="{% static 'css/account-layout.css' %}?v={{ auth_js_version }}">
+{% endblock %}
+
 {% block content %}
-<div class="manage-account-layout">
+<div class="profile-layout-wrapper">
+    <div class="profile-layout container py-4 py-md-5">
 
-    <!-- MENU LATERAL PADRONIZADO -->
-    <div class="account-menu-container">
-        <ul class="account-menu">
+        <aside class="profile-left">{% include "account/_settings_nav.html" %}</aside>
 
-            {% if user.is_superuser or not user.socialaccount_set.exists %}
-                <li><a href="{% url 'account_email' %}" class="active"><i class="bi bi-envelope-fill me-1"></i> Alterar e-mail</a></li>
-                <li><a href="{% url 'account_change_password' %}"><i class="bi bi-key-fill me-1"></i> Alterar senha</a></li>
-            {% else %}
-                <li class="disabled-link"><i class="bi bi-lock-fill me-1"></i> Alterar e-mail (desativado)</li>
-                <li class="disabled-link"><i class="bi bi-lock-fill me-1"></i> Alterar senha (desativado)</li>
-            {% endif %}
+        <div class="profile-center">
+            <div class="card-glass">
+                <header class="account-page-heading">
+                    <h1>Configurações da conta</h1>
+                    <p>Gerencie os endereços de e-mail associados à sua conta.</p>
+                </header>
 
-            <li><a href="{% url 'socialaccount_connections' %}"><i class="bi bi-people-fill me-1"></i> Conexões de conta</a></li>
-            <li><a href="{% url 'account_logout' %}"><i class="bi bi-box-arrow-right me-1"></i> Sair</a></li>
-        </ul>
-    </div>
+                <div class="account-settings-body" tabindex="0" role="region" aria-label="Gerenciar e-mails">
 
-    <!-- CARD PRINCIPAL -->
-    <div class="email-container">
-        <div class="email-card">
-            <h2>{% trans "Gerenciar e-mails" %}</h2>
+                    <div class="settings-card">
+                        <h2 class="settings-section-title">
+                            <i class="bi bi-envelope-fill" aria-hidden="true"></i> {% trans "Gerenciar e-mails" %}
+                        </h2>
+                        <p class="settings-desc">Defina o e-mail principal ou solicite um novo link de verificação.</p>
 
-            {% if emailaddresses %}
-                <p>Os e-mails abaixo estão associados à sua conta:</p>
+                        {% if emailaddresses %}
+                            {% url 'account_email' as email_url %}
+                            <form method="post" action="{{ email_url }}" class="email-list-form">
+                                {% csrf_token %}
+                                <ul class="arena-email-list mb-3">
+                                    {% for radio in emailaddress_radios %}
+                                        {% with emailaddress=radio.emailaddress %}
+                                            <li class="arena-email-item">
+                                                <label class="arena-email-label">
+                                                    <input class="form-check-input mt-0" type="radio" name="email" value="{{ emailaddress.email }}" {% if radio.checked %}checked{% endif %}>
+                                                    <span class="arena-email-address">{{ emailaddress.email }}</span>
+                                                </label>
+                                                <div class="arena-email-statuses">
+                                                    {% if emailaddress.verified %}
+                                                        <span class="arena-email-badge is-verified">Verificado</span>
+                                                    {% else %}
+                                                        <span class="arena-email-badge is-unverified">Não verificado</span>
+                                                    {% endif %}
+                                                    {% if emailaddress.primary %}
+                                                        <span class="arena-email-badge is-primary">Principal</span>
+                                                    {% endif %}
+                                                </div>
+                                            </li>
+                                        {% endwith %}
+                                    {% endfor %}
+                                </ul>
 
-                {% url 'account_email' as email_url %}
-                <form method="post" action="{{ email_url }}" class="email-list-form">
-                    {% csrf_token %}
-                    <ul class="email-list">
-                        {% for radio in emailaddress_radios %}
-                            {% with emailaddress=radio.emailaddress %}
-                                <li>
-                                    <label>
-                                        <input type="radio" name="email" value="{{ emailaddress.email }}" {% if radio.checked %}checked{% endif %}>
-                                        <span>{{ emailaddress.email }}</span>
-                                    </label>
-                                    <div class="email-statuses">
-                                        {% if emailaddress.verified %}
-                                            <span class="email-status status-verified">Verificado</span>
-                                        {% else %}
-                                            <span class="email-status status-unverified">Não verificado</span>
-                                        {% endif %}
-                                        {% if emailaddress.primary %}
-                                            <span class="email-status status-primary">Principal</span>
-                                        {% endif %}
-                                    </div>
-                                </li>
-                            {% endwith %}
-                        {% endfor %}
-                    </ul>
-
-                    <div class="form-actions">
-                        <button type="submit" name="action_primary" class="btn btn-primary">Tornar principal</button>
-                        <button type="submit" name="action_send" class="btn btn-outline">Reenviar verificação</button>
-                        <button type="submit" name="action_remove" class="btn btn-outline">Remover</button>
+                                <div class="arena-settings-actions">
+                                    <button type="submit" name="action_primary" class="btn btn-primary">Tornar principal</button>
+                                    <button type="submit" name="action_send" class="btn btn-outline-secondary">Reenviar verificação</button>
+                                    <button type="submit" name="action_remove" class="btn btn-outline-danger">Remover</button>
+                                </div>
+                            </form>
+                        {% else %}
+                            <p class="settings-desc mb-0">Nenhum e-mail vinculado ainda.</p>
+                        {% endif %}
                     </div>
-                </form>
-            {% else %}
-                <p class="text-muted">Nenhum e-mail vinculado ainda.</p>
-            {% endif %}
 
-            {% if can_add_email %}
-                <hr>
-                <h2>Adicionar novo e-mail</h2>
-                {% url 'account_email' as action_url %}
-                <form method="post" action="{{ action_url }}" class="add-email-form">
-                    {% csrf_token %}
-                    {{ form.as_p }}
-                    <div class="form-actions">
-                        <button type="submit" name="action_add" class="btn btn-primary">Adicionar e-mail</button>
+                    {% if can_add_email %}
+                    <div class="settings-card">
+                        <h2 class="settings-section-title">
+                            <i class="bi bi-plus-circle-fill" aria-hidden="true"></i> Adicionar novo e-mail
+                        </h2>
+                        <p class="settings-desc">Cadastre outro endereço para login ou recuperação de conta.</p>
+
+                        {% url 'account_email' as action_url %}
+                        <form method="post" action="{{ action_url }}" class="add-email-form">
+                            {% csrf_token %}
+                            {{ form|crispy }}
+                            <div class="arena-settings-actions mt-3">
+                                <button type="submit" name="action_add" class="btn btn-primary">Adicionar e-mail</button>
+                            </div>
+                        </form>
                     </div>
-                </form>
-            {% endif %}
+                    {% endif %}
+
+                </div>
+            </div>
         </div>
+
     </div>
 </div>
 {% endblock content %}

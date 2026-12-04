@@ -19,7 +19,7 @@
             min-height: calc(100dvh - 56px);
             overflow: visible;
         }
-        .auth-form-col { overflow-y: visible; }
+        .auth-form-col { overflow-y: visible; padding: 0.75rem 0.5rem; }
     }
     .auth-form-col {
         background: linear-gradient(145deg, #1f1f1f, #2c2c2c);
@@ -96,7 +96,7 @@
     <div class="row g-0 auth-split-row">
         <!-- Lado Esquerdo: Formul&aacute;rio (Mobile e Desktop) -->
         <div class="col-12 col-lg-6 col-xl-5 d-flex align-items-center justify-content-center auth-form-col py-1">
-            <div class="signup-card w-100" style="max-width: 600px; margin: auto; padding: 1rem 1.5rem; background: linear-gradient(180deg, rgba(28,28,30,0.85), rgba(22,22,24,0.85)); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.6);">
+            <div class="signup-card w-100" style="max-width: 600px; margin: auto; padding: 1rem 1.25rem; background: linear-gradient(180deg, rgba(28,28,30,0.85), rgba(22,22,24,0.85)); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.6);">
                 <div class="card-body p-0">
                     <h3 class="card-title text-center mb-2" style="color: #ff6b6b; font-weight: 700; text-shadow: 0 0 10px rgba(255,107,107,0.4);">Crie sua Conta</h3>
 
@@ -143,7 +143,7 @@
                             </div>
                         </div>
 
-                        <div class="consent-card mb-3 p-3 rounded-3">
+                        <div class="consent-card mb-3 p-2 p-sm-3 rounded-3">
                             <div class="d-flex justify-content-center mb-3">
                                 <div class="signup-captcha-wrap">
                                     {{ form.captcha|as_crispy_field }}

@@ -54,18 +54,18 @@ document.addEventListener('DOMContentLoaded', function () {
         reader.readAsDataURL(file);
     }
 
-    document.getElementById('btn-zoom-in')  .addEventListener('click', () => avatarCropper?.zoom(0.15));
-    document.getElementById('btn-zoom-out') .addEventListener('click', () => avatarCropper?.zoom(-0.15));
-    document.getElementById('btn-rotate-cw').addEventListener('click', () => avatarCropper?.rotate(90));
-    document.getElementById('btn-flip-h')   .addEventListener('click', () => {
+    document.getElementById('btn-zoom-in')  ?.addEventListener('click', () => avatarCropper?.zoom(0.15));
+    document.getElementById('btn-zoom-out') ?.addEventListener('click', () => avatarCropper?.zoom(-0.15));
+    document.getElementById('btn-rotate-cw')?.addEventListener('click', () => avatarCropper?.rotate(90));
+    document.getElementById('btn-flip-h')   ?.addEventListener('click', () => {
         avatarFlippedH = !avatarFlippedH;
         avatarCropper?.scaleX(avatarFlippedH ? -1 : 1);
     });
-    document.getElementById('btn-reset').addEventListener('click', () => {
+    document.getElementById('btn-reset')?.addEventListener('click', () => {
         avatarCropper?.reset(); avatarFlippedH = false;
     });
 
-    document.getElementById('btn-confirmar-crop').addEventListener('click', function () {
+    document.getElementById('btn-confirmar-crop')?.addEventListener('click', function () {
         if (!avatarCropper) return;
         avatarCropper.getCroppedCanvas({ width: 512, height: 512, imageSmoothingQuality: 'high' })
             .toBlob(function (blob) {
@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }, 'image/jpeg', 0.92);
     });
 
-    document.getElementById('btn-cancelar-crop').addEventListener('click', () => {
+    document.getElementById('btn-cancelar-crop')?.addEventListener('click', () => {
         fileInput.value = '';
         fileNameDisplay.textContent = 'Nenhuma foto selecionada';
     });
@@ -295,6 +295,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }, { passive: false });
 
     document.addEventListener('touchend', () => { isDraggingBanner = false; });
+    document.addEventListener('touchcancel', () => { isDraggingBanner = false; });
 
     // Aplica a posição salva ao carregar (banner atual)
     if (bannerPreview.classList.contains('visible')) {
@@ -334,18 +335,18 @@ document.addEventListener('DOMContentLoaded', function () {
         reader.readAsDataURL(file);
     }
 
-    document.getElementById('btn-banner-zoom-in') .addEventListener('click', () => bannerCropper?.zoom(0.1));
-    document.getElementById('btn-banner-zoom-out').addEventListener('click', () => bannerCropper?.zoom(-0.1));
-    document.getElementById('btn-banner-rotate')  .addEventListener('click', () => bannerCropper?.rotate(90));
-    document.getElementById('btn-banner-flip')    .addEventListener('click', () => {
+    document.getElementById('btn-banner-zoom-in') ?.addEventListener('click', () => bannerCropper?.zoom(0.1));
+    document.getElementById('btn-banner-zoom-out')?.addEventListener('click', () => bannerCropper?.zoom(-0.1));
+    document.getElementById('btn-banner-rotate')  ?.addEventListener('click', () => bannerCropper?.rotate(90));
+    document.getElementById('btn-banner-flip')    ?.addEventListener('click', () => {
         bannerFlippedH = !bannerFlippedH;
         bannerCropper?.scaleX(bannerFlippedH ? -1 : 1);
     });
-    document.getElementById('btn-banner-reset').addEventListener('click', () => {
+    document.getElementById('btn-banner-reset')?.addEventListener('click', () => {
         bannerCropper?.reset(); bannerFlippedH = false;
     });
 
-    document.getElementById('btn-confirmar-banner-crop').addEventListener('click', function () {
+    document.getElementById('btn-confirmar-banner-crop')?.addEventListener('click', function () {
         if (!bannerCropper) return;
         // Gera o canvas com 1350×300 (proporção 4.5:1 — ótimo para banners)
         bannerCropper.getCroppedCanvas({ width: 1350, height: 300, imageSmoothingQuality: 'high' })
@@ -366,7 +367,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }, 'image/jpeg', 0.92);
     });
 
-    document.getElementById('btn-cancelar-banner-crop').addEventListener('click', () => {
+    document.getElementById('btn-cancelar-banner-crop')?.addEventListener('click', () => {
         // Se não havia banner anterior, limpa o input
         if (!bannerPreview.classList.contains('visible')) {
             bannerInput.value = '';

@@ -21,9 +21,12 @@
     position: relative;
     width: 100%;
     max-width: 380px;
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
     background: #12151d;
     border-radius: 16px;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
     box-shadow: 0 16px 42px rgba(0, 0, 0, 0.56);
     animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
     border: 1px solid rgba(255, 255, 255, 0.12);

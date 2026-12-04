@@ -339,7 +339,7 @@ window.profileModalAddFriend = async function(userId) {
         const response = await fetch(`/perfis/solicitacao/enviar/${userId}/`, {
             method: 'POST',
             headers: {
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || window.getCookie?.('csrftoken') || '',
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({ user_id: userId })
@@ -364,7 +364,7 @@ window.profileModalRemoveFriend = async function(userId) {
         const response = await fetch(`/perfis/remover-amigo/${userId}/`, {
             method: 'POST',
             headers: {
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || window.getCookie?.('csrftoken') || '',
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({ user_id: userId })

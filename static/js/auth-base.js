@@ -82,7 +82,7 @@ function sanitizeInternalUrl(value, fallback = '#') {
 }
 
 function toastMeta(kind) {
-    if (kind === 'greeting') return { title: 'Saudacao', icon: 'bi-stars', css: 'is-warning' };
+    if (kind === 'greeting') return { title: 'Saudação', icon: 'bi-stars', css: 'is-warning' };
     if (kind === 'success') return { title: 'Sucesso!', icon: 'bi-check-circle-fill', css: 'is-success' };
     if (kind === 'error') return { title: 'Erro!', icon: 'bi-x-octagon-fill', css: 'is-error' };
     if (kind === 'warning') return { title: 'Atenção!', icon: 'bi-exclamation-triangle-fill', css: 'is-warning' };
@@ -492,13 +492,13 @@ function formatRelativeNotificationTime(dateValue) {
     if (diffSeconds < 60) return 'agora';
 
     const diffMinutes = Math.floor(diffSeconds / 60);
-    if (diffMinutes < 60) return `ha ${diffMinutes} min`;
+    if (diffMinutes < 60) return `há ${diffMinutes} min`;
 
     const diffHours = Math.floor(diffMinutes / 60);
-    if (diffHours < 24) return `ha ${diffHours} h`;
+    if (diffHours < 24) return `há ${diffHours} h`;
 
     const diffDays = Math.floor(diffHours / 24);
-    return `ha ${diffDays} d`;
+    return `há ${diffDays} d`;
 }
 
 function normalizeNotificationHistoryItem(item) {
@@ -1233,7 +1233,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const openNotifications = () => {
         carregarSolicitacoesAmizade();
 
-        if (window.matchMedia('(max-width: 992px)').matches) {
+        if (window.matchMedia('(max-width: 991.98px)').matches) {
             const mobileModalEl = document.getElementById('mobileNotificationsModal');
             if (mobileModalEl) {
                 const modal = bootstrap.Modal.getOrCreateInstance(mobileModalEl);
@@ -1269,4 +1269,42 @@ document.addEventListener("DOMContentLoaded", () => {
             closeMobileNotifications();
         });
     }
+
+    document.addEventListener('hidden.bs.modal', () => {
+        if (!document.querySelector('.modal.show')) {
+            document.body.classList.remove('modal-open');
+            document.body.style.removeProperty('overflow');
+            document.body.style.removeProperty('padding-right');
+            document.querySelectorAll('.modal-backdrop').forEach((el) => el.remove());
+        }
+    });
+
+    // Fallback silencioso para avatares/banners ausentes em disco efêmero (/media/)
+    document.addEventListener('error', (event) => {
+        const img = event.target;
+        if (!(img instanceof HTMLImageElement)) return;
+        const src = img.getAttribute('src') || '';
+        if (!src.includes('/media/fotos_perfil/') && !src.includes('/media/banners_perfil/')) return;
+        if (img.dataset.mediaFallbackApplied) return;
+        img.dataset.mediaFallbackApplied = '1';
+
+        if (img.id === 'banner-preview-img') {
+            img.classList.remove('visible');
+            img.removeAttribute('src');
+            document.getElementById('banner-drop-zone')?.classList.remove('has-image');
+            const placeholder = document.getElementById('banner-placeholder');
+            if (placeholder) placeholder.style.display = '';
+            return;
+        }
+
+        if (img.id === 'avatar-preview-live') {
+            img.hidden = true;
+            img.removeAttribute('src');
+            const initial = document.querySelector('.profile-preview__initial');
+            if (initial) initial.hidden = false;
+            return;
+        }
+
+        img.style.display = 'none';
+    }, true);
 });

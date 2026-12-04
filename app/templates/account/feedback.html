@@ -112,18 +112,6 @@
               {% endif %}
             </div>
 
-            <!-- Mensagem -->
-            <div class="form-section support-field--message">
-              <label class="section-label" for="{{ form.mensagem.id_for_label }}">
-                <i class="bi bi-chat-left-text"></i> Detalhes
-              </label>
-              {{ form.mensagem }}
-              <small class="form-hint">Quanto mais detalhes, melhor! Inclua links se for bug.</small>
-              {% if form.mensagem.errors %}
-                <div class="form-error">{{ form.mensagem.errors }}</div>
-              {% endif %}
-            </div>
-
             <!-- Email -->
             <div class="form-section support-field--email">
               <label class="section-label" for="{{ form.email_contato.id_for_label }}">
@@ -133,6 +121,18 @@
               <small class="form-hint">Deixe para que possamos responder se necessário.</small>
               {% if form.email_contato.errors %}
                 <div class="form-error">{{ form.email_contato.errors }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Mensagem -->
+            <div class="form-section support-field--message">
+              <label class="section-label" for="{{ form.mensagem.id_for_label }}">
+                <i class="bi bi-chat-left-text"></i> Detalhes
+              </label>
+              {{ form.mensagem }}
+              <small class="form-hint">Quanto mais detalhes, melhor! Inclua links se for bug.</small>
+              {% if form.mensagem.errors %}
+                <div class="form-error">{{ form.mensagem.errors }}</div>
               {% endif %}
             </div>
 

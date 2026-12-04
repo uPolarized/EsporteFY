@@ -3,7 +3,7 @@ body.arena:is(.arena-players,.arena-profile,.arena-edit,.arena-support,.arena-pr
   --bg-base:var(--ink); --bg-surface:var(--panel); --bg-card:var(--panel); --bg-0:var(--ink); --bg-1:var(--panel);
   --accent:var(--red); --accent-2:#f28a8e; --muted:var(--mute); --border:var(--line); --shadow:none; --shadow-accent:none;
   --font-body:var(--font); --font-display:var(--font);
-  background:var(--ink); color:var(--text); font-family:var(--font); min-height:100vh;
+  background:var(--ink); color:var(--text); font-family:var(--font); min-height:100vh; min-height:100dvh;
 }
 body.arena :is(.encontrar-jogadores-page,.profile-page,.profile-layout-wrapper,.feedback-page-wrapper,.privacidade-container) { color:var(--text); font-family:var(--font); }
 body.arena :is(.encontrar-jogadores-page,.profile-layout,.privacidade-container) { max-width:none; width:100%; margin-inline:0; }
@@ -115,13 +115,15 @@ body.arena .profile-header .profile-meta { margin-bottom:0; }
  body.arena .profile-page .content-grid { grid-template-columns:minmax(0,1fr); }
  body.arena .profile-actions { margin-left:0; }
 }
-@media(max-width:575.98px){
+ @media(max-width:575.98px){
  body.arena .profile-banner-wrap { height:220px; }
  body.arena .profile-header { margin-top:-46px; padding:1rem; }
  body.arena .profile-header-inner { align-items:flex-start; }
- body.arena .profile-info { min-width:0; flex-basis:calc(100% - 110px); }
+ body.arena .profile-info { min-width:0; width:100%; }
  body.arena .profile-actions { width:100%; }
- body.arena .profile-actions .btn-primary-action { width:100%; text-align:center; }
+ body.arena .profile-actions form { width:100%; }
+ body.arena .profile-actions .btn-primary-action,
+ body.arena .profile-actions .btn-secondary-action { width:100%; justify-content:center; text-align:center; }
 }
 /* Mantém o degradê do banner atrás do conteúdo sobreposto. */
 body.arena .profile-banner-wrap { isolation:isolate; z-index:0; }

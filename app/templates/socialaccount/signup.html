@@ -231,8 +231,16 @@
     }
 
     @media (max-width: 575.98px) {
-        .ss-card.signup-card { padding: 1.2rem 1rem; }
+        .ss-card.signup-card { padding: 1.2rem 0.9rem; }
         .ss-col-6, .ss-col-5, .ss-col-2 { grid-column: span 12; }
+    }
+    @media (max-width: 400px) {
+        .ss-verify .signup-captcha-wrap { max-width: 100%; overflow: hidden; }
+        .ss-verify .signup-captcha-wrap .g-recaptcha,
+        .ss-verify .signup-captcha-wrap > div > div {
+            transform: scale(0.84);
+            transform-origin: center top;
+        }
     }
 
     /* Telas baixas: compacta para continuar sem rolagem */

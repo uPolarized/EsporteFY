@@ -884,9 +884,17 @@ body.feed-v2 .news-card .card-title {
 
   /* filtros em uma faixa; "Ocultar minhas partidas" vai para o fim */
   body.feed-v2 .filtro-panel {
-    background: rgba(11, 16, 23, 0.95);
-    border-color: var(--line);
+    position: static;
+    top: auto;
+    margin: 0 0 1rem !important;
+    padding: 0.25rem 0 !important;
+    background: transparent;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
   }
+  body.feed-v2 .filtro-bar { padding-right: 0 !important; }
+  body.feed-v2 .filtro-bar .dropdown-menu { max-width: calc(100vw - 1.5rem); }
+  body.feed-v2 #tab-partidas { padding-bottom: 5.25rem; }
   body.feed-v2 .filtro-panel::after { display: none; }
   body.feed-v2 .filtro-bar {
     flex-wrap: nowrap;
@@ -952,6 +960,8 @@ body.feed-v2 .news-card .card-title {
 body.feed-v2 .fab-create {
   background: var(--red);
   box-shadow: 0 10px 26px rgba(229, 72, 77, 0.4);
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  z-index: 1025;
 }
 body.feed-v2 .fab-create:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; box-shadow: var(--focus); }
 
@@ -1131,7 +1141,8 @@ body.feed-v2 .detalhes-actions { align-items:center; margin:1rem 0 0 !important;
 body.feed-v2 .detalhes-actions .btn { min-height:40px; font-size:.78rem; text-transform:none; letter-spacing:0; border-radius:6px; }
 body.feed-v2 .detalhes-organizador-pill { padding:0; background:none; border:0; border-radius:0; color:#fff; font-size:.75rem; font-weight:400; }
 body.feed-v2 .detalhes-organizador-panel { width:auto; }
-body.feed-v2.modal-open .mobile-bottom-nav { visibility:hidden; }
+body.feed-v2:has(.modal.show) .mobile-bottom-nav,
+body.feed-v2:has(.offcanvas.show) .mobile-bottom-nav { visibility:hidden; pointer-events:none; }
 @media(max-width:575.98px){
  body.feed-v2 [id^=detalhesPartidaModal] .modal-dialog { margin:.5rem; height:calc(100% - 1rem); }
  body.feed-v2 .detalhes-modal .modal-header { padding:1rem; }

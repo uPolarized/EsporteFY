@@ -163,25 +163,26 @@ document.addEventListener('DOMContentLoaded', function() {
         }, true);
     }
 
-    // MAPA REAL DE VAGAS POR ESPORTE (Pesquisado)
-    // Valores totais padrão considerando os 2 times em jogo.
+    // Valores padrão realistas para peladas/partidas recreativas (total dos 2 lados)
     const ESPORTE_VAGAS_MAP = {
-        'futebol': 22,       // Campo: 11 x 11
-        'futsal': 10,        // Quadra: 5 x 5
-        'society': 14,       // Sintético: 7 x 7
-        'basquete': 10,      // 5 x 5
-        'vôlei': 12,         // Quadra: 6 x 6
-        'volei': 12,
         'vôlei de areia': 4, // 2 x 2
         'volei de areia': 4,
         'futevôlei': 4,      // 2 x 2
         'futevolei': 4,
-        'tênis': 2,          // Simples padrão (mas pode ser 4 pra duplas, 2 é o principal default)
+        'beach tennis': 4,   // 2 x 2
+        'padel': 4,          // 2 x 2
+        'tênis': 2,          // 1 x 1 simples
         'tennis': 2,
-        'beach tennis': 4,   // Jogado majoritariamente em duplas 2 x 2
-        'padel': 4,          // Sempre em duplas 2 x 2
-        'handebol': 14       // 7 x 7
+        'basquete': 6,       // 3 x 3 (quadra/meia quadra)
+        'vôlei': 8,          // 4 x 4 recreativo
+        'volei': 8,
+        'futsal': 10,        // 5 x 5
+        'handebol': 10,      // 5 x 5 recreativo
+        'queimada': 10,      // 5 x 5
+        'society': 14,       // 7 x 7
+        'futebol': 14        // 7 x 7 pelada comunitária
     };
+    const ESPORTE_VAGAS_KEYS = Object.keys(ESPORTE_VAGAS_MAP).sort((a, b) => b.length - a.length);
 
     // Ao abrir o modal
     modalEl.addEventListener('show.bs.modal', function() {
@@ -199,11 +200,11 @@ document.addEventListener('DOMContentLoaded', function() {
             const esporteNome = this.options[this.selectedIndex].text.toLowerCase().trim();
             
             let foundMatch = false;
-            for(const chave in ESPORTE_VAGAS_MAP) {
-                if(esporteNome.includes(chave)) {
+            for (const chave of ESPORTE_VAGAS_KEYS) {
+                if (esporteNome.includes(chave)) {
                     inputVagas.value = ESPORTE_VAGAS_MAP[chave];
                     // Efeito visual de destaque (pisca uma cor)
-                    inputVagas.style.backgroundColor = 'rgba(220, 53, 69, 0.2)';
+                    inputVagas.style.backgroundColor = 'rgba(229, 72, 77, 0.18)';
                     setTimeout(() => inputVagas.style.backgroundColor = '', 500);
                     foundMatch = true;
                     break;
@@ -413,7 +414,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const html = `
                 <div class="quadra-card-wrapper">
                     <div class="card h-100 quadra-card bg-dark border-0 position-relative shadow-lg" data-id="${safeId}" style="border-radius: 1.5rem;">
-                        <div class="position-relative w-100" style="height: 55vh; min-height: 360px; max-height: 480px; border-radius: 1.5rem; overflow: hidden;">
+                        <div class="position-relative w-100 wizard-court-media">
                             <img src="${imgUrl}" class="w-100 h-100 object-fit-cover" alt="${safeNome}">
                             
                             <div class="position-absolute bottom-0 start-0 w-100 p-4 pt-5 d-flex flex-column justify-content-end" 

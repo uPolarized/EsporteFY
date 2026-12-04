@@ -463,8 +463,17 @@ body {
 }
 
 @media (max-width: 576px) {
+    .email-list li label {
+        min-width: 0;
+        max-width: 100%;
+    }
+    .email-list li label span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
     .email-card {
-        padding: 2rem 1.5rem;
+        padding: 1.5rem 1rem;
     }
     .email-card h2 {
         font-size: 1.5rem;
@@ -511,6 +520,25 @@ form .mb-3:has(.g-recaptcha),
     margin: 1.5rem auto !important;
     transform: scale(1.05);
     transform-origin: center;
+}
+
+@media (max-width: 575.98px) {
+    .recaptcha-wrapper,
+    form .mb-3:has(.g-recaptcha) {
+        max-width: 100%;
+        overflow: hidden;
+    }
+    .g-recaptcha {
+        transform: none;
+        margin: 1rem auto !important;
+    }
+}
+
+@media (max-width: 400px) {
+    .g-recaptcha {
+        transform: scale(0.84);
+        transform-origin: center top;
+    }
 }
 
 /* estilo da caixa escura */

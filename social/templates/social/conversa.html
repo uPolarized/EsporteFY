@@ -101,14 +101,14 @@
                 <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
                 
                 <div class="input-group">
-                    <label for="id_imagem" class="btn btn-outline-secondary border-0" title="Enviar Imagem" aria-label="Selecionar imagem">
+                    <button type="button" class="btn btn-outline-secondary border-0 flex-shrink-0" onclick="document.getElementById('id_imagem').click()" title="Enviar Imagem" aria-label="Anexar imagem" style="width: 44px; height: 44px; padding: 0;">
                         <i class="bi bi-image" style="font-size: 1.2rem;" aria-hidden="true"></i>
-                    </label>
+                    </button>
                     <input type="file" id="id_imagem" name="imagem" accept="image/*" style="display: none;">
                     
                     <input type="text" id="chat-message-input" name="conteudo" class="form-control rounded-pill mx-2" placeholder="Digite sua mensagem..." aria-label="Mensagem" autocomplete="off">
                     
-                    <button type="submit" class="btn btn-primary rounded-circle" style="width: 40px; height: 40px; padding: 0;" aria-label="Enviar mensagem" title="Enviar mensagem">
+                    <button type="submit" class="btn btn-primary rounded-circle flex-shrink-0" style="width: 44px; height: 44px; padding: 0;" aria-label="Enviar mensagem" title="Enviar mensagem">
                         <i class="bi bi-send-fill" aria-hidden="true"></i>
                     </button>
                 </div>

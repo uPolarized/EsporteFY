@@ -3,8 +3,8 @@
   <a href="{% url 'perfis:editar_perfil' %}"{% if request.resolver_match.url_name == 'editar_perfil' %} aria-current="page"{% endif %}>Editar perfil</a>
   <a href="{% url 'socialaccount_connections' %}"{% if request.resolver_match.url_name == 'socialaccount_connections' %} aria-current="page"{% endif %}>Configurações da conta</a>
   {% if user.is_superuser or not user.socialaccount_set.exists %}
-  <a href="{% url 'account_email' %}">Alterar e-mail</a>
-  <a href="{% url 'account_change_password' %}">Alterar senha</a>
+  <a href="{% url 'account_email' %}"{% if request.resolver_match.url_name == 'account_email' %} aria-current="page"{% endif %}>Alterar e-mail</a>
+  <a href="{% url 'account_change_password' %}"{% if request.resolver_match.url_name == 'account_change_password' %} aria-current="page"{% endif %}>Alterar senha</a>
   {% endif %}
   <a href="{% url 'perfis:meu_perfil' %}">Ver meu perfil</a>
 </nav>

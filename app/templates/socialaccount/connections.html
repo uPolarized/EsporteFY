@@ -144,12 +144,12 @@
                     </form>
 
                     {% if two_factor_pending %}
-                    <form method="post" class="bg-dark bg-opacity-75 p-4 rounded-3 border border-warning border-opacity-50 mt-4">
+                    <form method="post" class="bg-dark bg-opacity-75 p-3 p-md-4 rounded-3 border border-warning border-opacity-50 mt-4">
                         {% csrf_token %}
                         <label for="twoFactorCode" class="form-label text-warning fw-medium mb-3"><i class="bi bi-clock-history"></i> Código de 6 dígitos enviado para {{ user.email|truncatechars:20 }}</label>
-                        <div class="input-group">
+                        <div class="input-group flex-wrap gap-2">
                             <input type="text" class="form-control bg-dark text-light border-warning text-center fs-5" id="twoFactorCode" name="two_factor_code" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" placeholder="------" required>
-                            <button type="submit" name="action_2fa_verify" class="btn btn-warning fw-bold px-4">Confirmar Código</button>
+                            <button type="submit" name="action_2fa_verify" class="btn btn-warning fw-bold px-3 px-sm-4">Confirmar Código</button>
                         </div>
                     </form>
                     {% endif %}

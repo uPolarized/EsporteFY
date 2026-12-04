@@ -244,3 +244,46 @@ body.home-page {
     background: #0847ce;
     color: #fff;
 }
+
+@media (max-width: 767.98px) {
+    .hero-section {
+        padding: 72px 0;
+    }
+    .hero-section h1 {
+        font-size: 2.25rem;
+    }
+    .hero-section .lead {
+        font-size: 1.1rem;
+    }
+    .section {
+        padding: 56px 0;
+    }
+    .section-title {
+        font-size: 1.85rem;
+        margin-bottom: 36px;
+    }
+    .step-card {
+        padding: 28px 20px;
+    }
+    .dark-section {
+        padding: 56px 0;
+    }
+    .dark-section .section-title {
+        margin-bottom: 36px;
+    }
+    .mission-section {
+        padding: 56px 0 40px;
+    }
+    .mission-section p.lead {
+        text-align: left;
+        letter-spacing: 0;
+        font-size: 1rem;
+        line-height: 1.7;
+    }
+    .cta-section {
+        padding: 56px 16px;
+    }
+    .cta-section h2 {
+        font-size: 1.75rem;
+    }
+}

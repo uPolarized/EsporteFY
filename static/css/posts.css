@@ -358,6 +358,8 @@
 
 .reply-form input {
   flex: 1;
+  min-width: 0;
+  width: 100%;
   border: 1px solid var(--x-border);
   border-radius: 999px;
   background: transparent;
@@ -590,10 +592,14 @@
     padding: 6px 12px;
   }
 
-  .center-intro-panel .posts-timeline,
-  #feed-social-perfil .posts-timeline {
+  .center-intro-panel .posts-timeline {
     max-height: 50vh;
     padding-right: 3px;
+  }
+  #feed-social-perfil .posts-timeline {
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
   }
 
   .post-card {
@@ -621,6 +627,7 @@
 
   .reply-container {
     margin-left: 46px;
+    width: calc(100% - 46px);
   }
 
   .reply-form {
@@ -628,6 +635,13 @@
     width: 100%;
     padding: 10px 8px;
     gap: 6px;
+  }
+
+  @media (max-width: 575.98px) {
+    .reply-container {
+      margin-left: 0;
+      width: 100%;
+    }
   }
 
   .post-content {

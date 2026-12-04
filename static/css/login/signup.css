@@ -219,11 +219,27 @@ hr {
     display: flex;
     justify-content: center;
     width: 100%;
+    max-width: 100%;
+    overflow: hidden;
 }
 
 .signup-captcha-wrap > div {
     display: flex;
     justify-content: center;
+}
+
+@media (max-width: 575.98px) {
+    .signup-card {
+        padding: 1rem 0.85rem !important;
+    }
+}
+
+@media (max-width: 400px) {
+    .signup-captcha-wrap .g-recaptcha,
+    .signup-captcha-wrap > div > div {
+        transform: scale(0.84);
+        transform-origin: center top;
+    }
 }
 
 .consent-box__title {

@@ -7,13 +7,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const updateText = () => {
     bio.textContent = form.querySelector('[name="mini_bio"]')?.value.trim() || 'Sem biografia.';
     const field = form.querySelector('[name="esportes_preferidos"]');
-    sport.textContent = field?.value ? field.selectedOptions[0].textContent : '';
-    sport.hidden = !sport.textContent;
+    if (sport) {
+      sport.textContent = field?.value && field.selectedOptions?.length ? field.selectedOptions[0].textContent : '';
+      sport.hidden = !sport.textContent;
+    }
   };
   const updateAvatar = () => {
     const hasImage = Boolean(avatar.getAttribute('src'));
     avatar.hidden = !hasImage;
-    document.querySelector('.profile-preview__initial').hidden = hasImage;
+    const initialEl = document.querySelector('.profile-preview__initial');
+    if (initialEl) initialEl.hidden = hasImage;
     const button = form.querySelector('.remove-photo-btn');
     if (button) button.style.display = hasImage ? 'inline-flex' : 'none';
   };

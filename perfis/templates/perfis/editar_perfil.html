@@ -8,7 +8,7 @@
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'css/login/editar_perfil.css' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
-    <link rel="stylesheet" href="{% static 'css/pages/perfis-editar-perfil-inline.css' %}">
+    <link rel="stylesheet" href="{% static 'css/pages/perfis-editar-perfil-inline.css' %}?v={{ auth_js_version }}">
 
 {% endblock %}
 
@@ -41,7 +41,6 @@
 
 
 <div class="profile-live-preview" aria-label="Prévia do seu perfil">
-<div class="profile-image-editor profile-image-editor--banner dropdown"><button type="button" class="profile-image-pencil" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Editar banner" title="Editar banner"><i class="bi bi-pencil" aria-hidden="true"></i></button><div class="dropdown-menu profile-image-menu"><button type="button" class="dropdown-item" data-profile-upload="id_banner">Alterar banner</button><button type="button" class="dropdown-item" id="btn-crop-banner" style="display:none">Recortar banner</button><button type="button" class="dropdown-item" id="btn-remove-banner" {% if not user.perfil.banner %}style="display:none"{% endif %}>Remover banner</button></div></div>
                             <!-- Preview do banner (clicável para upload) -->
                             <div class="banner-upload-section{% if user.perfil.banner %} has-image{% endif %}" id="banner-drop-zone" data-initial-gif="{% if user.perfil.banner and '.gif' in user.perfil.banner.url|lower %}1{% else %}0{% endif %}">
                                 <img id="banner-preview-img" src="{% if user.perfil.banner %}{{ user.perfil.banner.url|media_bust }}{% endif %}" alt="Banner preview" class="{% if user.perfil.banner %}visible{% endif %}" style="object-position: {{ user.perfil.banner_position|default:'50% 50%' }};">
@@ -61,12 +60,34 @@
   <img id="avatar-preview-live" {% if user.perfil.foto %}src="{{ user.perfil.foto.url|media_bust }}"{% else %}hidden{% endif %} alt="Foto de {{ user.username }}" class="avatar">
   <span class="profile-preview__initial" aria-hidden="true"{% if user.perfil.foto %} hidden{% endif %}>{{ user.username|first|upper }}</span>
   <span id="preview-badge" class="avatar-preview-badge">Prévia</span>
-<div class="profile-image-editor profile-image-editor--avatar dropdown"><button type="button" class="profile-image-pencil" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Editar foto de perfil" title="Editar foto de perfil"><i class="bi bi-pencil" aria-hidden="true"></i></button><div class="dropdown-menu profile-image-menu"><button type="button" class="dropdown-item" data-profile-upload="id_foto">Alterar foto</button><button type="button" class="dropdown-item remove-photo-btn"{% if not form.foto.value %} style="display:none"{% endif %}>Remover foto</button></div></div>
 </div><div class="profile-preview__text">
   <h3>{{ user.username }}</h3>
   <p id="profile-preview-bio">{{ user.perfil.mini_bio|default:"Sem biografia." }}</p>
   <div class="profile-preview__meta"><span id="profile-preview-sport"></span><span>Membro desde {{ user.date_joined|date:"Y" }}</span></div>
-</div></div></div>
+</div></div>
+
+<div class="profile-media-bar" aria-label="Ações de imagem do perfil">
+  <div class="dropdown">
+    <button type="button" class="profile-media-btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+      <i class="bi bi-camera" aria-hidden="true"></i> Foto
+    </button>
+    <div class="dropdown-menu profile-image-menu">
+      <button type="button" class="dropdown-item" data-profile-upload="id_foto">Alterar foto</button>
+      <button type="button" class="dropdown-item remove-photo-btn"{% if not form.foto.value %} style="display:none"{% endif %}>Remover foto</button>
+    </div>
+  </div>
+  <div class="dropdown">
+    <button type="button" class="profile-media-btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+      <i class="bi bi-image" aria-hidden="true"></i> Banner
+    </button>
+    <div class="dropdown-menu profile-image-menu">
+      <button type="button" class="dropdown-item" data-profile-upload="id_banner">Alterar banner</button>
+      <button type="button" class="dropdown-item" id="btn-crop-banner" style="display:none">Recortar banner</button>
+      <button type="button" class="dropdown-item" id="btn-remove-banner" {% if not user.perfil.banner %}style="display:none"{% endif %}>Remover banner</button>
+    </div>
+  </div>
+</div>
+</div>
 <p class="profile-preview__notice">Veja suas alterações antes de salvar. Arraste o banner para ajustar a posição.</p>
                             <!-- Inputs ocultos do banner -->
                             <input type="file" id="id_banner" name="banner" class="d-none" accept="image/*,.gif">
@@ -127,39 +148,33 @@
 <!-- ═══════════════════════════════════════════════════
      MODAL DE CROP — AVATAR
 ═══════════════════════════════════════════════════ -->
-<div class="modal fade" id="cropModal" tabindex="-1" aria-labelledby="cropModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+<div class="modal fade" id="cropModal" tabindex="-1" aria-labelledby="cropModalTitle" aria-hidden="true" data-bs-theme="dark">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content crop-modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="cropModalTitle"><i class="bi bi-scissors me-2" aria-hidden="true"></i>Ajustar Foto de Perfil</h5>
+                <h5 class="modal-title" id="cropModalTitle"><i class="bi bi-crop me-2 text-danger" aria-hidden="true"></i>Ajustar Foto de Perfil</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
-                <div class="row g-3 align-items-start">
-                    <div class="col-md-8">
-                        <div class="crop-container" style="max-height:380px;">
-                            <img id="crop-image" src="" alt="Recortar">
-                        </div>
+                <div class="crop-stage">
+                    <div class="crop-container">
+                        <img id="crop-image" src="" alt="Recortar">
                     </div>
-                    <div class="col-md-4">
-                        <div class="crop-preview-wrap">
-                            <p class="small text-muted mb-2">Pré-visualização</p>
-                            <div class="crop-preview-circle" id="crop-preview-circle"></div>
-                            <p class="small text-muted mt-3 mb-2">Ferramentas</p>
-                            <div class="d-grid gap-2">
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-zoom-in"><i class="bi bi-zoom-in me-1" aria-hidden="true"></i>Zoom In</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-zoom-out"><i class="bi bi-zoom-out me-1" aria-hidden="true"></i>Zoom Out</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-rotate-cw"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Girar 90°</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-flip-h"><i class="bi bi-symmetry-vertical me-1" aria-hidden="true"></i>Espelhar</button>
-                                <button type="button" class="btn btn-sm btn-outline-danger" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Resetar</button>
-                            </div>
-                        </div>
+                    <div class="crop-preview-aside d-none d-md-flex">
+                        <span class="crop-preview-label">Prévia</span>
+                        <div class="crop-preview-circle" id="crop-preview-circle"></div>
                     </div>
                 </div>
+                <div class="crop-toolbar" role="toolbar" aria-label="Controles de ajuste da foto">
+                    <button type="button" class="crop-tool-btn" id="btn-zoom-out" title="Diminuir zoom" aria-label="Diminuir zoom"><i class="bi bi-zoom-out" aria-hidden="true"></i></button>
+                    <button type="button" class="crop-tool-btn" id="btn-zoom-in" title="Aumentar zoom" aria-label="Aumentar zoom"><i class="bi bi-zoom-in" aria-hidden="true"></i></button>
+                    <button type="button" class="crop-tool-btn" id="btn-rotate-cw" title="Girar 90°" aria-label="Girar 90 graus"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+                    <button type="button" class="crop-tool-btn crop-tool-btn--reset" id="btn-reset" title="Resetar ajuste" aria-label="Resetar ajuste"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
+                </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="btn-cancelar-crop">Cancelar</button>
-                <button type="button" class="btn btn-primary" id="btn-confirmar-crop"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Usar esta foto</button>
+            <div class="modal-footer crop-modal-footer">
+                <button type="button" class="btn btn-outline-secondary crop-btn-cancel" data-bs-dismiss="modal" id="btn-cancelar-crop">Cancelar</button>
+                <button type="button" class="btn btn-primary crop-btn-confirm" id="btn-confirmar-crop"><i class="bi bi-check2 me-1" aria-hidden="true"></i>Aplicar foto</button>
             </div>
         </div>
     </div>
@@ -168,42 +183,33 @@
 <!-- ═══════════════════════════════════════════════════
      MODAL DE CROP — BANNER (apenas para imagens estáticas)
 ═══════════════════════════════════════════════════ -->
-<div class="modal fade" id="cropBannerModal" tabindex="-1" aria-labelledby="cropBannerModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
+<div class="modal fade" id="cropBannerModal" tabindex="-1" aria-labelledby="cropBannerModalTitle" aria-hidden="true" data-bs-theme="dark">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content crop-modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="cropBannerModalTitle"><i class="bi bi-scissors me-2" aria-hidden="true"></i>Ajustar Banner</h5>
+                <h5 class="modal-title" id="cropBannerModalTitle"><i class="bi bi-crop me-2 text-danger" aria-hidden="true"></i>Ajustar Banner</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
-                <div class="row g-3 align-items-start">
-                    <div class="col-md-9">
-                        <div class="crop-container" style="max-height:420px;">
-                            <img id="crop-banner-image" src="" alt="Recortar Banner">
-                        </div>
+                <div class="crop-stage crop-stage--banner">
+                    <div class="crop-container">
+                        <img id="crop-banner-image" src="" alt="Recortar Banner">
                     </div>
-                    <div class="col-md-3">
-                        <div class="crop-preview-wrap">
-                            <p class="small text-muted mb-2">Pré-visualização (banner)</p>
-                            <div class="crop-preview-banner" id="crop-preview-banner"></div>
-                            <p class="small text-muted mt-3 mb-2">Ferramentas</p>
-                            <div class="d-grid gap-2">
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-banner-zoom-in"><i class="bi bi-zoom-in me-1" aria-hidden="true"></i>Zoom In</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-banner-zoom-out"><i class="bi bi-zoom-out me-1" aria-hidden="true"></i>Zoom Out</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-banner-rotate"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Girar 90°</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-banner-flip"><i class="bi bi-symmetry-vertical me-1" aria-hidden="true"></i>Espelhar</button>
-                                <button type="button" class="btn btn-sm btn-outline-danger" id="btn-banner-reset"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Resetar</button>
-                            </div>
-                            <p class="small text-muted mt-3" style="font-size:0.72rem; line-height:1.4;">
-                                <i class="bi bi-lightbulb me-1" aria-hidden="true"></i>Após salvar, você poderá <strong>arrastar o banner</strong> para ajustar a posição.
-                            </p>
-                        </div>
+                    <div class="crop-preview-aside d-none d-md-flex">
+                        <span class="crop-preview-label">Prévia do banner</span>
+                        <div class="crop-preview-banner" id="crop-preview-banner"></div>
                     </div>
                 </div>
+                <div class="crop-toolbar" role="toolbar" aria-label="Controles de ajuste do banner">
+                    <button type="button" class="crop-tool-btn" id="btn-banner-zoom-out" title="Diminuir zoom" aria-label="Diminuir zoom"><i class="bi bi-zoom-out" aria-hidden="true"></i></button>
+                    <button type="button" class="crop-tool-btn" id="btn-banner-zoom-in" title="Aumentar zoom" aria-label="Aumentar zoom"><i class="bi bi-zoom-in" aria-hidden="true"></i></button>
+                    <button type="button" class="crop-tool-btn" id="btn-banner-rotate" title="Girar 90°" aria-label="Girar 90 graus"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+                    <button type="button" class="crop-tool-btn crop-tool-btn--reset" id="btn-banner-reset" title="Resetar ajuste" aria-label="Resetar ajuste"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
+                </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="btn-cancelar-banner-crop">Cancelar</button>
-                <button type="button" class="btn btn-primary" id="btn-confirmar-banner-crop"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Usar este banner</button>
+            <div class="modal-footer crop-modal-footer">
+                <button type="button" class="btn btn-outline-secondary crop-btn-cancel" data-bs-dismiss="modal" id="btn-cancelar-banner-crop">Cancelar</button>
+                <button type="button" class="btn btn-primary crop-btn-confirm" id="btn-confirmar-banner-crop"><i class="bi bi-check2 me-1" aria-hidden="true"></i>Aplicar banner</button>
             </div>
         </div>
     </div>

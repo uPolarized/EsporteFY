@@ -223,7 +223,7 @@ body.arena:is(.arena-players,.arena-support,.arena-privacy) { color-scheme:dark;
 @media(max-width:991.98px){ body.arena.arena-privacy .workspace-disclosure__body>h4 { display:none; } }
 @media(max-width:991.98px){
  body.arena.arena-support .feedback-page-wrapper>.container-fluid>.row { flex-wrap:nowrap; align-items:stretch; }
- body.arena.arena-support .feedback-page-wrapper>.container-fluid>.row>.col-lg-8 { flex:1 1 0; width:100%; }
+ body.arena.arena-support .feedback-page-wrapper>.container-fluid>.row>.col-lg-8 { flex:0 0 auto; width:100%; }
  body.arena.arena-support .support-guidance { width:100%; }
 }
 @media(max-width:575.98px){

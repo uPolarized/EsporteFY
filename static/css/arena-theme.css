@@ -60,7 +60,7 @@ body.arena .arena-navbar { font-family: var(--font); padding: .7rem 1.25rem; bac
 body.arena .arena-navbar > .container-fluid { max-width: none; margin-inline:0; gap:.75rem; }
 body.arena .arena-navbar .navbar-brand { text-shadow:none; transform:none; }
 body.arena .arena-navbar .navbar-nav { gap:.25rem; }
-body.arena .arena-navbar .nav-link { font-size:.86rem; padding:.65rem .85rem; min-height:44px; display:flex; align-items:center; }
+body.arena .arena-navbar .nav-link:not(.nav-quick-link) { font-size:.86rem; padding:.65rem .85rem; min-height:44px; display:flex; align-items:center; }
 body.arena .arena-navbar .nav-link.is-active { color:var(--text) !important; background:transparent; box-shadow:none; }
 body.arena .arena-navbar .dropdown-menu { background:var(--panel); border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 12px 32px #0004; }
 body.arena .arena-navbar .dropdown-item { color:var(--text-soft); font-family:var(--font); padding:.65rem 1rem; }
@@ -72,6 +72,10 @@ body.arena .mobile-bottom-nav .nav-item.is-active { color:#f58a8e; }
 body.arena #mobileProfileOffcanvas { background:var(--panel) !important; font-family:var(--font); }
 body.arena #mobileProfileOffcanvas .list-group-item:hover { background:var(--panel-2) !important; }
 body.arena .arena-navbar :is(a,button):focus-visible, body.arena .mobile-bottom-nav a:focus-visible { outline:2px solid var(--amber); outline-offset:3px; }
+@media(max-width:991.98px){
+ body.arena .arena-navbar .navbar-nav { align-items:stretch !important; width:100%; padding-top:.5rem; }
+ body.arena .arena-navbar .nav-link:not(.nav-quick-link) { justify-content:center; width:100%; margin-left:0; }
+}
 @media(max-width:575.98px){ body.arena .arena-navbar { padding:.5rem .65rem; } body.arena .arena-navbar > .container-fluid { gap:.25rem; } }
 @media(prefers-reduced-motion:reduce){ body.arena .arena-navbar * { animation:none !important; transition:none !important; } }
 /* Páginas extensas devem crescer com o documento, inclusive no mobile. */
@@ -82,7 +86,7 @@ body.arena:not(.feed-v2) { height:auto; overflow-y:auto; }
 body.arena { --page-gutter:clamp(16px, 2vw, 40px); }
 body.arena .arena-navbar { padding-inline:var(--page-gutter); }
 body.arena .arena-navbar>.container-fluid { padding-inline:0; }
-body.arena .arena-navbar .nav-link { border-radius:4px; }
+body.arena .arena-navbar .nav-link:not(.nav-quick-link) { border-radius:4px; }
 body.arena .arena-navbar .nav-link:hover { background:transparent; color:var(--text) !important; }
 body.arena .arena-navbar .nav-link.is-active { font-weight:800; }
 

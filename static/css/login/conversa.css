@@ -41,7 +41,7 @@ html, body {
   padding: 1rem;
   border-bottom: 1px solid #222;
   text-align: center;
-  color: #2d63ff;
+  color: #eef1f5;
   font-weight: bold;
   letter-spacing: 0.5px;
 }
@@ -312,39 +312,65 @@ html, body {
 /* ===========================
    RESPONSIVIDADE
 =========================== */
-@media (max-width: 992px) {
+@media (max-width: 991.98px) {
   html, body {
-    overflow-y: auto;
+    height: auto;
+    min-height: 100dvh;
+  }
+  body.chat-page {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  body.chat-page > .arena-navbar {
+    flex: 0 0 auto;
   }
   .messenger-container {
-    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
     height: auto;
+    flex-direction: column;
+    border-radius: 0;
   }
   .sidebar {
     width: 100%;
-    flex-direction: row;
-    overflow-x: auto;
+    flex: 0 0 auto;
+    flex-direction: column;
+    overflow-x: visible;
     border-right: none;
     border-bottom: 1px solid #222;
+  }
+  .sidebar-header {
+    padding: 0.55rem 0.85rem;
+    text-align: left;
+  }
+  .sidebar-header h4 {
+    font-size: 0.95rem;
+    margin: 0;
   }
   .conversation-list {
     display: flex;
     flex-direction: row;
-    gap: 0.8rem;
-    padding: 0.5rem;
+    overflow-x: auto;
+    gap: 0.6rem;
+    padding: 0.4rem 0.65rem 0.55rem;
   }
   .conversation-item {
+    flex: 0 0 auto;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 0.6rem;
-    min-width: 90px;
+    padding: 0.5rem 0.65rem;
+    min-width: 82px;
     background: #1a1a1a;
     border-radius: 8px;
   }
   .conversation-item.active,
   .conversation-item:hover {
-    background: #2d63ff;
+    background: var(--red, #e5484d);
     color: #fff;
   }
   .conversation-info strong {
@@ -355,7 +381,13 @@ html, body {
     display: none;
   }
   .chat-area {
-    min-height: 80vh;
+    flex: 1 1 auto;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .chat-footer {
+    flex: 0 0 auto;
+    padding: 0.65rem 0.75rem !important;
   }
 }
 

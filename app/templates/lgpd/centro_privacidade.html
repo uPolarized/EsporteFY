@@ -150,9 +150,7 @@
                                         </small>
                                     </div>
                                     <div class="consent-item__actions consent-item__actions--stack">
-                                        {% if consent and consent.accepted %}
-                                            <span class="status-pill status-pill--completed" data-consent-status>Aceito</span>
-                                        {% else %}
+                                        {% if not consent or not consent.accepted %}
                                             <span class="status-pill status-pill--denied" data-consent-status>Não aceito</span>
                                         {% endif %}
                                         <div class="consent-buttons consent-buttons--single">
@@ -184,9 +182,7 @@
                                         </small>
                                     </div>
                                     <div class="consent-item__actions consent-item__actions--stack">
-                                        {% if consent and consent.accepted %}
-                                            <span class="status-pill status-pill--completed" data-consent-status>Aceito</span>
-                                        {% else %}
+                                        {% if not consent or not consent.accepted %}
                                             <span class="status-pill status-pill--denied" data-consent-status>Não aceito</span>
                                         {% endif %}
                                         <div class="consent-buttons consent-buttons--single">

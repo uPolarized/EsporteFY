@@ -145,6 +145,12 @@ a {
     transform: translateY(-2px);
 }
 
+@media (max-width: 991.98px) {
+    .navbar .nav-link {
+        margin-left: 0;
+    }
+}
+
 .navbar-toggler {
     border: none;
 }
@@ -159,7 +165,7 @@ a {
 }
 
 .navbar-toggler-icon {
-    filter: invert(1);
+    filter: none;
 }
 
 .navbar.scrolled {

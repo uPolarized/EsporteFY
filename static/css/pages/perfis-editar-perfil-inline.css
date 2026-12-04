@@ -2,41 +2,178 @@
            MODAIS DE CROP (avatar + banner)
         ═══════════════════════════════════════════ */
         .crop-modal-content {
-            background: #13141a;
-            border: 1px solid rgba(255,255,255,0.07);
-            color: #eef1f3;
+            background: #111821 !important;
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+            border-radius: 16px;
+            color: #eef1f5;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
         }
         .crop-modal-content .modal-header,
         .crop-modal-content .modal-footer {
-            border-color: rgba(255,255,255,0.07);
+            background: #111821;
+            border-color: rgba(255, 255, 255, 0.08);
+            padding: 0.95rem 1.2rem;
+        }
+        .crop-modal-content .modal-title {
+            font-size: 1.02rem;
+            font-weight: 700;
+            color: #eef1f5;
+        }
+        .crop-modal-content .modal-body {
+            background: #111821;
+            padding: 1rem 1.2rem 1.1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.95rem;
+        }
+        .crop-stage {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 170px;
+            gap: 1rem;
+            align-items: center;
+        }
+        .crop-stage--banner {
+            grid-template-columns: minmax(0, 1fr) 210px;
         }
         .crop-container {
-            background: #0b0d10;
-            border-radius: 8px;
+            background: #0b1017;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
             overflow: hidden;
+            max-height: min(46dvh, 380px);
         }
         .crop-container img { display: block; max-width: 100%; }
+        .crop-preview-aside {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.9rem 0.75rem;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 12px;
+            background: #0d141d;
+        }
+        .crop-preview-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #9aa7b8;
+        }
 
         /* Preview circular (avatar) */
-        .crop-preview-wrap { text-align: center; }
         .crop-preview-circle {
-            width: 110px; height: 110px;
+            width: 112px; height: 112px;
             border-radius: 50%;
             overflow: hidden;
             margin: 0 auto;
-            border: 3px solid #e53935;
-            background: #0b0d10;
+            border: 2px solid #e5484d;
+            background: #0b1017;
         }
 
-        /* Preview banner (16:5 aprox) */
+        /* Preview banner */
         .crop-preview-banner {
             width: 100%;
-            height: 80px;
+            height: 76px;
             overflow: hidden;
             border-radius: 8px;
-            border: 2px solid #e53935;
-            background: #0b0d10;
-            margin: 0 auto 0.5rem;
+            border: 2px solid #e5484d;
+            background: #0b1017;
+            margin: 0 auto;
+        }
+
+        /* Barra compacta de ferramentas */
+        .crop-toolbar {
+            align-self: center;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 999px;
+            background: #0d141d;
+        }
+        .crop-tool-btn {
+            width: 42px;
+            height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 50%;
+            background: #161e29;
+            color: #eef1f5;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+        }
+        .crop-tool-btn:hover,
+        .crop-tool-btn:focus-visible {
+            outline: none;
+            background: #1f2b3b;
+            border-color: rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+        }
+        .crop-tool-btn--reset:hover {
+            border-color: rgba(229, 72, 77, 0.55);
+            color: #ff8a8f;
+        }
+
+        /* Rodapé limpo: Cancelar neutro + Aplicar coral */
+        .crop-modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.65rem;
+        }
+        body.arena .crop-btn-cancel {
+            min-height: 44px;
+            padding: 0.55rem 1.15rem;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            border-radius: 10px !important;
+            background: rgba(255, 255, 255, 0.04) !important;
+            color: #e4eaf2 !important;
+            font-weight: 600;
+        }
+        body.arena .crop-btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.1) !important;
+            border-color: rgba(255, 255, 255, 0.35) !important;
+        }
+        body.arena .crop-btn-confirm {
+            min-height: 44px;
+            padding: 0.55rem 1.3rem;
+            border: 1px solid var(--red, #e5484d) !important;
+            border-radius: 10px !important;
+            background: var(--red, #e5484d) !important;
+            color: #ffffff !important;
+            font-weight: 700;
+        }
+        body.arena .crop-btn-confirm:hover {
+            background: var(--red-hover, #ee5a5f) !important;
+            border-color: var(--red-hover, #ee5a5f) !important;
+        }
+
+        @media (max-width: 767.98px) {
+            .crop-stage,
+            .crop-stage--banner {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .crop-container {
+                max-height: 52dvh;
+            }
+        }
+        @media (max-width: 575.98px) {
+            .crop-modal-content {
+                border-radius: 0 !important;
+                border: 0 !important;
+            }
+            .crop-modal-footer {
+                justify-content: stretch;
+            }
+            .crop-modal-footer .btn {
+                flex: 1 1 0;
+            }
         }
 
         /* avatar na sidebar */

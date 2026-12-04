@@ -123,8 +123,11 @@ const PostsManager = {
                 this.state.offset += this.state.limit;
                 
                 // Mostrar/esconder botão de carregar mais
-                document.getElementById('loadMoreContainer').style.display = 
-                    data.posts.length < this.state.limit ? 'none' : 'block';
+                const loadMoreContainer = document.getElementById('loadMoreContainer');
+                if (loadMoreContainer) {
+                    loadMoreContainer.style.display =
+                        data.posts.length < this.state.limit ? 'none' : 'block';
+                }
             }
         })
         .catch(error => {
@@ -347,6 +350,7 @@ const PostsManager = {
                           <button type="button" style="position: absolute; top: 5px; right: 5px; background: rgba(0,0,0,0.5); color: white; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center;" onclick="PostsManager.removerGifComentario(${post.id})"><i class="bi bi-x"></i></button>
                       </div>
                   </div>
+              </div>
         `;
         
         return postDiv;
