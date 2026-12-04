@@ -1,26 +1,21 @@
 /* ================================
- * Login - Tema Escuro EsporteFY
- * ================================ */
-
-/* ================================
- * Login - Tema Escuro EsporteFY (corrigido)
+ * Login - Tema Arena Marinho Profundo
  * ================================ */
 
 html, body {
     height: 100%;
     margin: 0;
-    background: linear-gradient(145deg, #1f1f1f, #2c2c2c);
-    font-family: "Inter", "Segoe UI", Tahoma, system-ui, -apple-system, "Helvetica Neue", Arial;
-    color: #f1f1f1;
+    background: linear-gradient(160deg, #0b1017 0%, #101824 100%);
+    font-family: var(--font, 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif);
+    color: #eef1f5;
     overflow-x: hidden;
 }
 
-/* 👇 Corrige visual no mobile (usa altura visível real, sem faixas brancas) */
 body::before {
     content: "";
     position: fixed;
     inset: 0;
-    background: linear-gradient(145deg, #1f1f1f, #2c2c2c);
+    background: linear-gradient(160deg, #0b1017 0%, #101824 100%);
     z-index: -1;
     background-size: cover;
 }
@@ -30,28 +25,28 @@ body::before {
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100dvh; /* 👈 altura real visível (nova unidade dinâmica) */
+    min-height: 100dvh;
     padding: 2rem;
 }
 
 /* ===== Card principal ===== */
 .login-card {
-    background: linear-gradient(180deg, rgba(28, 28, 30, 0.85), rgba(22, 22, 24, 0.85));
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    background: linear-gradient(180deg, #151f2c 0%, #111821 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     border-radius: 16px;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
     width: 100%;
     max-width: 420px;
     padding: 2.2rem;
-    animation: fadeInUp 0.7s ease;
+    animation: fadeInUp 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes fadeInUp {
     from {
         opacity: 0;
-        transform: translateY(20px);
+        transform: translateY(16px);
     }
     to {
         opacity: 1;
@@ -61,77 +56,81 @@ body::before {
 
 /* ===== Título ===== */
 .card-title {
-    color: #ff6b6b;
-    font-weight: 700;
+    color: #ffffff;
+    font-weight: 800;
+    letter-spacing: -0.02em;
     text-align: center;
     margin-bottom: 1.8rem;
-    text-shadow: 0 0 10px rgba(255, 107, 107, 0.4);
-    font-size: 1.8rem;
+    text-shadow: none;
+    font-size: 1.75rem;
 }
 
 /* ===== Campos do formulário ===== */
 .form-control {
-    background-color: #1c1c1c !important; /* fundo escuro */
-    border: 1px solid #3a3a3a !important; /* borda sutil */
-    color: #f1f1f1 !important; /* texto claro */
+    background-color: #0d141d !important;
+    border: 1px solid #344150 !important;
+    color: #eef1f5 !important;
     border-radius: 10px;
     padding: 10px 14px;
-    transition: all 0.3s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
     font-size: 0.95rem;
 }
 
 .form-control::placeholder {
-    color: #888 !important; /* placeholder mais suave */
+    color: #8d97a5 !important;
 }
 
 .form-control:focus {
-    background-color: #262626 !important;
-    border-color: #ff6b6b !important;
-    box-shadow: 0 0 10px rgba(255, 107, 107, 0.3);
-    color: #fff !important;
+    background-color: #111b27 !important;
+    border-color: #e5484d !important;
+    box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.2) !important;
+    color: #ffffff !important;
 }
 
 /* ===== Botão Entrar ===== */
 .btn-primary {
-    background: linear-gradient(135deg, #ff6b6b, #ff3b3b);
+    background: #e5484d;
     border: none;
-    font-weight: 600;
+    font-weight: 700;
     padding: 12px;
     border-radius: 10px;
-    transition: all 0.3s ease;
-}
-.btn-primary:hover {
-    background: linear-gradient(135deg, #ff3b3b, #ff1a1a);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(255, 107, 107, 0.4);
+    transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* ===== Botão Google ===== */
+.btn-primary:hover {
+    background: #ee5a5f;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px rgba(229, 72, 77, 0.35);
+}
+
+/* ===== Botões OAuth ===== */
 .btn-google, .btn-github {
-    background: rgba(30, 30, 30, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    color: #ddd;
+    background: #0d141d;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #e2e7ee;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
-    font-weight: 500;
+    font-weight: 600;
     border-radius: 10px;
     padding: 12px;
-    transition: all 0.3s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
+
 .btn-google img {
     width: 22px;
     height: 22px;
 }
+
 .btn-github i {
     font-size: 1.2rem;
 }
+
 .btn-google:hover, .btn-github:hover {
-    background: rgba(40, 40, 40, 1);
-    border-color: #ff6b6b;
-    color: #fff;
-    transform: scale(1.02);
+    background: #16212e;
+    border-color: rgba(229, 72, 77, 0.55);
+    color: #ffffff;
 }
 
 /* ===== Divisória ===== */
@@ -140,29 +139,29 @@ hr {
     margin: 1.5rem 0;
 }
 
-/* ===== Rodapé (cadastro) ===== */
+/* ===== Rodapé ===== */
 .text-muted {
-    color: #bbb !important;
+    color: #9aa7b8 !important;
 }
 
 .link-light {
-    color: #ff6b6b;
+    color: #ff7f83;
     font-weight: 600;
     text-decoration: none;
-    transition: color 0.25s ease, text-shadow 0.25s ease;
+    transition: color 0.2s ease;
 }
+
 .link-light:hover {
-    color: #ff8b8b;
-    text-shadow: 0 0 10px rgba(255, 107, 107, 0.4);
+    color: #ffa3a6;
 }
 
 /* ===== Responsividade ===== */
 @media (max-width: 768px) {
     .login-card {
-        padding: 1.8rem;
+        padding: 1.6rem;
         max-width: 95%;
     }
     .card-title {
-        font-size: 1.6rem;
+        font-size: 1.55rem;
     }
 }

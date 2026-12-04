@@ -4,12 +4,12 @@
 {% block title %}Login - EsporteFY{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/login/login.css' %}?v=1.2">
+<link rel="stylesheet" href="{% static 'css/login/login.css' %}?v={{ auth_js_version }}">
 <style>
     .auth-split-row {
         height: calc(100vh - 56px); /* Altura removendo nav */
         overflow: hidden;
-        background-color: #1f1f1f;
+        background-color: #0b1017;
     }
     /* Celular/tablet: sem altura fixa, a pagina inteira rola */
     @media (max-width: 991.98px) {
@@ -22,7 +22,7 @@
         .auth-form-col { overflow-y: visible; }
     }
     .auth-form-col {
-        background: linear-gradient(145deg, #1f1f1f, #2c2c2c);
+        background: linear-gradient(160deg, #0b1017 0%, #101824 100%);
         padding: 1rem;
         overflow-y: auto;
     }
@@ -30,12 +30,12 @@
         width: 6px;
     }
     .auth-form-col::-webkit-scrollbar-thumb {
-        background-color: rgba(255, 255, 255, 0.1);
+        background-color: rgba(255, 255, 255, 0.14);
         border-radius: 4px;
     }
     .auth-img-col {
         position: relative;
-        background-color: #111;
+        background-color: #0b1017;
         overflow: hidden;
     }
     .auth-gradient-overlay {
@@ -44,7 +44,7 @@
         bottom: 0;
         left: 0;
         width: 120px;
-        background: linear-gradient(to right, #2c2c2c 0%, transparent 100%);
+        background: linear-gradient(to right, #0f1722 0%, transparent 100%);
         z-index: 2;
         pointer-events: none;
     }
@@ -56,8 +56,7 @@
         object-fit: cover;
         width: 100%;
         height: 100%;
-        /* Efeito Golden Hour (Fim de tarde / Quente Suave) */
-        filter: brightness(0.65) contrast(1.1) sepia(0.35) saturate(1.5) hue-rotate(-5deg);
+        filter: brightness(0.75) contrast(1.06) saturate(1.05);
         transition: transform 10s ease; /* Efeito Ken Burns Sutil */
     }
     .carousel-item.active img {
@@ -84,9 +83,9 @@
                         {% csrf_token %}
                         {{ form|crispy }}
                         <div class="text-end mb-3" style="margin-top: -8px;">
-                            <a href="{% url 'account_reset_password' %}" class="fw-medium" style="font-size: 0.85rem; color: #ff6b6b; text-decoration: none; transition: 0.3s opacity;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">Esqueceu sua senha?</a>
+                            <a href="{% url 'account_reset_password' %}" class="fw-medium" style="font-size: 0.85rem; color: #ff7f83; text-decoration: none; transition: 0.2s opacity;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">Esqueceu sua senha?</a>
                         </div>
-                        <button type="submit" class="btn w-100 py-3 mb-2 rounded-3 text-white fw-bold shadow-sm" style="font-size: 1.05rem; background-color: #ff6b6b; border: none; transition: all 0.3s ease;">
+                        <button type="submit" class="btn btn-primary w-100 py-3 mb-2 rounded-3 text-white fw-bold shadow-sm" style="font-size: 1.05rem; background-color: #e5484d; border: none;">
                             Entrar
                         </button>
                     </form>
@@ -119,7 +118,7 @@
                     </div>
 
                     <p class="text-center mt-4 text-light" style="font-size: 0.95rem;">
-                        <span class="text-secondary">Não tem conta?</span> <a href="{% url 'account_signup' %}" style="color: #ff6b6b; font-weight: 600; text-decoration: none;">Cadastre-se</a>
+                        <span class="text-secondary">Não tem conta?</span> <a href="{% url 'account_signup' %}" style="color: #ff7f83; font-weight: 600; text-decoration: none;">Cadastre-se</a>
                     </p>
                 </div>
             </div>
