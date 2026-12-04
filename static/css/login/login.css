@@ -40,7 +40,6 @@ body::before {
     width: 100%;
     max-width: 420px;
     padding: 2.2rem;
-    animation: fadeInUp 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes fadeInUp {

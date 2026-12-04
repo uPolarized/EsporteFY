@@ -1,505 +1,478 @@
-:root {
-    --bg-0: #07090d;
-    --bg-1: #0f1420;
-    --bg-2: #111724;
-    --surface: rgba(13, 18, 28, 0.78);
-    --surface-strong: rgba(12, 16, 25, 0.92);
-    --line: rgba(255, 255, 255, 0.1);
-    --line-soft: rgba(255, 255, 255, 0.06);
-    --text: #f3f7ff;
-    --muted: #a5afc3;
-    --brand: #ff424d;
-    --brand-2: #ff7b66;
-    --ok: #30d17a;
-    --danger: #ff7a8b;
-    --glow: 0 20px 45px rgba(2, 6, 16, 0.54);
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+/* Encontrar Jogadores - Layout limpo no tema Arena Marinho Profundo */
+
+body.arena.arena-players {
+  background: #0b1017;
+  color: #eef1f5;
+  height: auto !important;
+  min-height: 100dvh;
+  overflow: visible !important;
+  overflow-x: clip !important;
 }
 
-html,
-body {
-    min-height: 100%;
-    background:
-        radial-gradient(1100px 420px at 8% -10%, rgba(255, 66, 77, 0.24), transparent 62%),
-        radial-gradient(840px 320px at 96% -6%, rgba(59, 130, 246, 0.16), transparent 64%),
-        linear-gradient(165deg, var(--bg-0) 0%, var(--bg-1) 45%, var(--bg-2) 100%);
-    color: var(--text);
-    font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+body.arena.arena-players .encontrar-jogadores-page {
+  height: auto !important;
+  min-height: 0;
+  overflow: visible !important;
+  max-width: 1280px !important;
+  width: 100%;
+  margin-inline: auto !important;
+  padding: 1.5rem var(--page-gutter, 16px) 3rem !important;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
-.encontrar-jogadores-page {
-    max-width: 1180px;
-    position: relative;
-    z-index: 1;
+/* ===== Cabeçalho + Resumo Numérico ===== */
+body.arena.arena-players .encontrar-jogadores-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0 0 1.15rem !important;
+  margin: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: left;
+  background: none;
+  box-shadow: none;
 }
 
-.encontrar-jogadores-hero {
-    border-radius: 22px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background:
-        linear-gradient(130deg, rgba(255, 66, 77, 0.2), rgba(9, 12, 18, 0.48) 42%, rgba(9, 12, 18, 0.78)),
-        radial-gradient(420px 120px at 85% 12%, rgba(255, 123, 102, 0.2), transparent 70%);
-    box-shadow: var(--glow);
-    padding: 1.55rem 1.2rem 1.2rem;
-    text-align: center;
+body.arena.arena-players .encontrar-jogadores-hero h1 {
+  margin: 0 0 0.35rem !important;
+  font-size: clamp(1.55rem, 2.5vw, 2.05rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #ffffff;
 }
 
-.encontrar-jogadores-hero h1 {
-    margin: 0;
-    font-family: "Sora", "Plus Jakarta Sans", sans-serif;
-    font-size: clamp(1.65rem, 3.2vw, 2.7rem);
-    letter-spacing: -0.02em;
-    text-wrap: balance;
+body.arena.arena-players .encontrar-jogadores-subtitle {
+  display: block !important;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #aeb9c6 !important;
+  max-width: 58ch;
+  margin: 0;
 }
 
-.encontrar-jogadores-kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.28rem 0.74rem;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 136, 144, 0.52);
-    background: rgba(255, 66, 77, 0.16);
-    color: #ffdce0;
-    font-size: 0.71rem;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    font-weight: 700;
+body.arena.arena-players .players-summary {
+  flex: 0 0 auto;
 }
 
-.encontrar-jogadores-subtitle {
-    margin-top: 0.4rem;
-    color: #cad4e6;
-    font-size: 0.95rem;
+body.arena.arena-players .players-summary .discover-card__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(92px, 1fr));
+  gap: 0.65rem;
 }
 
-.encontrar-jogadores-filter.card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-    box-shadow: var(--glow);
+body.arena.arena-players .players-summary .discover-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: #111821 !important;
+  text-align: center;
 }
 
-.encontrar-jogadores-filter .card-body {
-    padding: 1.15rem 1rem;
+body.arena.arena-players .players-summary .discover-stat__value {
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #ffffff !important;
+  font-variant-numeric: tabular-nums;
 }
 
-.form-label {
-    color: #aeb7cc;
-    font-size: 0.82rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
+body.arena.arena-players .players-summary .discover-stat__label {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #9aa7b8 !important;
 }
 
-.form-control,
-.form-select {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #f7faff;
-    border-radius: 12px;
-    min-height: 44px;
-    width: 100%;
-    min-width: 0;
-    padding: 0.62rem 2.2rem 0.62rem 0.9rem;
-    transition: border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), background-color 180ms var(--ease-out);
+/* ===== Grade Principal (Conteúdo + Sidebar) ===== */
+body.arena.arena-players .encontrar-jogadores-page > .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 1.5rem;
+  margin: 0 !important;
+  align-items: start !important;
 }
 
-.form-select {
-    color-scheme: dark;
-    appearance: none;
-    background-image:
-        linear-gradient(45deg, transparent 50%, #ff7b66 50%),
-        linear-gradient(135deg, #ff7b66 50%, transparent 50%);
-    background-position:
-        calc(100% - 16px) calc(50% - 3px),
-        calc(100% - 10px) calc(50% - 3px);
-    background-size: 6px 6px, 6px 6px;
-    background-repeat: no-repeat;
+body.arena.arena-players .players-main-col,
+body.arena.arena-players .players-sidebar {
+  width: auto !important;
+  min-width: 0;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
-.form-select option {
-    background: #101723;
-    color: #f7faff;
+body.arena.arena-players .players-sidebar {
+  overflow: visible !important;
 }
 
-.form-select option:checked,
-.form-select option:hover {
-    background: #1f2b40;
-    color: #ffffff;
+/* ===== Card de Filtros ===== */
+body.arena.arena-players .encontrar-jogadores-filter {
+  background: #111821 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 14px !important;
+  margin: 0 0 1.15rem !important;
+  overflow: visible !important;
 }
 
-.form-control::placeholder {
-    color: #8c96ad;
-    opacity: 1;
+body.arena.arena-players .encontrar-jogadores-filter .card-body {
+  padding: 1.1rem 1.15rem !important;
 }
 
-.form-control:focus,
-.form-select:focus {
-    border-color: rgba(255, 123, 102, 0.88);
-    box-shadow: 0 0 0 4px rgba(255, 66, 77, 0.15);
-    background: rgba(255, 255, 255, 0.08);
-    color: #ffffff;
+body.arena.arena-players .encontrar-jogadores-filter form.players-filter-form {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.55fr) repeat(3, minmax(115px, 1fr)) auto;
+  gap: 0.75rem;
+  align-items: end !important;
 }
 
-.encontrar-jogadores-filter .form-label {
-    line-height: 1.15;
-    margin-bottom: 0.4rem;
+body.arena.arena-players .encontrar-jogadores-filter form.players-filter-form > div {
+  min-width: 0;
+  width: auto !important;
+  padding: 0;
+  margin: 0;
 }
 
-.encontrar-jogadores-filter .form-control,
-.encontrar-jogadores-filter .form-select {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+body.arena.arena-players .encontrar-jogadores-filter form.players-filter-form .players-filter-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+  flex-shrink: 0;
 }
 
-.encontrar-jogadores-filter .form-control::placeholder {
-    color: #7f889a;
+body.arena.arena-players .encontrar-jogadores-filter .mb-3 {
+  margin-bottom: 0 !important;
 }
 
-.encontrar-jogadores-filter .form-control,
-.encontrar-jogadores-filter .form-select,
-.encontrar-jogadores-filter .btn-primary {
-    height: 48px;
-    margin-bottom: 0;
+body.arena.arena-players .encontrar-jogadores-filter .form-label {
+  display: block !important;
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  overflow: visible !important;
+  clip-path: none !important;
+  white-space: nowrap !important;
+  margin-bottom: 0.42rem !important;
+  font-size: 0.78rem !important;
+  font-weight: 700;
+  color: #c4cbd5 !important;
 }
 
-.encontrar-jogadores-filter .mb-3 {
-    margin-bottom: 0 !important;
+body.arena.arena-players .encontrar-jogadores-filter :is(input.form-control, .arena-select__trigger, .btn) {
+  min-height: 44px;
+  height: 44px;
 }
 
-.btn {
-    border-radius: 12px;
-    font-weight: 700;
-    transition: transform 130ms var(--ease-out), box-shadow 130ms var(--ease-out), border-color 130ms var(--ease-out), background-color 130ms var(--ease-out), color 130ms var(--ease-out);
+body.arena.arena-players .encontrar-jogadores-filter form.players-filter-form .players-filter-actions .btn {
+  width: auto !important;
+  flex: 0 0 auto;
+  padding-inline: 1.05rem;
+  white-space: nowrap;
 }
 
-.btn:active {
-    transform: scale(0.97);
+/* ===== Resultados e Cards de Jogadores ===== */
+body.arena.arena-players .players-results {
+  overflow: visible !important;
+  background: transparent !important;
+  border: 0 !important;
 }
 
-.encontrar-jogadores-filter .btn-primary,
-.card-usuario .btn-outline-primary,
-.card-usuario .btn-primary {
-    border: 0;
-    color: #fff;
-    background: linear-gradient(135deg, var(--brand), var(--brand-2));
-    box-shadow: 0 10px 22px rgba(255, 66, 77, 0.34);
+body.arena.arena-players .encontrar-jogadores-list {
+  display: grid;
+  gap: 0.75rem;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
 }
 
-.encontrar-jogadores-filter .btn-primary:hover,
-.card-usuario .btn-outline-primary:hover,
-.card-usuario .btn-primary:hover {
-    transform: translateY(-2px);
-    color: #fff;
-    box-shadow: 0 14px 26px rgba(255, 66, 77, 0.4);
+body.arena.arena-players .list-group-item.card-usuario {
+  position: relative;
+  border-radius: 14px !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  background: #111821 !important;
+  padding: 1rem 1.15rem !important;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
-.card-usuario .btn-secondary {
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.06);
-    color: #ced6e5;
+body.arena.arena-players .list-group-item.card-usuario::before {
+  display: none !important;
 }
 
-.card-usuario .btn-warning {
-    border: 0;
-    color: #211404;
-    background: linear-gradient(135deg, #ffcb6e, #ffb347);
+body.arena.arena-players .list-group-item.card-usuario:hover {
+  background: #141d28 !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
 }
 
-.badge.bg-success {
-    background: rgba(48, 209, 122, 0.18) !important;
-    border: 1px solid rgba(48, 209, 122, 0.45);
-    color: #8fffbc;
-    font-weight: 700;
-    border-radius: 999px;
-    padding: 0.5rem 0.75rem;
+body.arena.arena-players .players-card-identity {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
-.encontrar-jogadores-list {
-    display: grid;
-    gap: 0.7rem;
-    border: 0;
-    background: transparent;
+body.arena.arena-players .players-card-info {
+  min-width: 0;
 }
 
-.list-group-item.card-usuario {
-    position: relative;
-    overflow: hidden;
-    border-radius: 16px;
-    border: 1px solid var(--line-soft);
-    background:
-        linear-gradient(132deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01)),
-        var(--surface-strong);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34);
-    padding: 0.9rem 0.95rem;
-    transition: transform 170ms var(--ease-out), border-color 170ms var(--ease-out), box-shadow 170ms var(--ease-out), background-color 170ms var(--ease-out);
+body.arena.arena-players .list-group-item.card-usuario img.rounded-circle,
+body.arena.arena-players .list-group-item.card-usuario .bg-secondary.rounded-circle {
+  width: 52px;
+  height: 52px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
 }
 
-.list-group-item.card-usuario::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 12px;
-    bottom: 12px;
-    width: 3px;
-    border-radius: 99px;
-    background: linear-gradient(180deg, rgba(255, 66, 77, 0.96), rgba(255, 123, 102, 0.55));
-    opacity: 0.72;
+body.arena.arena-players .list-group-item.card-usuario h5 .btn-link {
+  color: #ffffff;
+  font-size: 1.04rem;
+  font-weight: 700;
+  padding: 0;
+  min-height: auto;
+  border: 0;
+  background: transparent !important;
 }
 
-.list-group-item.card-usuario:hover {
-    transform: translateY(-3px);
-    border-color: rgba(255, 123, 102, 0.42);
-    box-shadow: 0 18px 34px rgba(0, 0, 0, 0.42);
+body.arena.arena-players .list-group-item.card-usuario h5 .btn-link:hover {
+  color: #ff8a8e;
 }
 
-.list-group-item.card-usuario img.rounded-circle,
-.list-group-item.card-usuario .bg-secondary.rounded-circle {
-    width: 52px;
-    height: 52px;
-    border: 2px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 10px 16px rgba(0, 0, 0, 0.28);
-    transition: transform 150ms var(--ease-out), border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+body.arena.arena-players .player-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
 }
 
-.list-group-item.card-usuario [data-profile-modal]:hover {
-    transform: translateY(-2px) scale(1.03);
-    border-color: rgba(255, 123, 102, 0.86);
-    box-shadow: 0 12px 22px rgba(255, 66, 77, 0.32);
+body.arena.arena-players .player-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0d141d;
+  color: #c4cbd5;
+  font-size: 0.77rem;
+  font-weight: 600;
 }
 
-.list-group-item.card-usuario h5 .btn-link {
-    color: #f6f9ff;
-    font-family: "Sora", "Plus Jakarta Sans", sans-serif;
-    font-size: 1.03rem;
-    font-weight: 700;
+body.arena.arena-players .player-meta-chip i {
+  color: #ff7f83;
+  font-size: 0.74rem;
 }
 
-.list-group-item.card-usuario h5 .btn-link:hover,
-.list-group-item.card-usuario h5 .btn-link:focus-visible {
-    color: #ffbeb9;
-    text-decoration: none;
+body.arena.arena-players .players-card-actions {
+  flex-shrink: 0;
 }
 
-.list-group-item.card-usuario small.text-muted {
-    color: #96a2b8 !important;
-    font-size: 0.82rem;
+body.arena.arena-players .badge.bg-success {
+  background: rgba(63, 174, 122, 0.18) !important;
+  border: 1px solid rgba(63, 174, 122, 0.45);
+  color: #86d9b0;
+  border-radius: 999px;
+  font-weight: 700;
 }
 
-.online-players-panel {
-    position: static;
-    border-radius: 18px;
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    background:
-        linear-gradient(155deg, rgba(11, 18, 28, 0.95), rgba(9, 13, 20, 0.98)),
-        radial-gradient(180px 100px at 90% 10%, rgba(48, 209, 122, 0.12), transparent 75%);
-    box-shadow: var(--glow);
+/* ===== Estado Vazio ===== */
+body.arena.arena-players .encontrar-jogadores-list .empty-state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center !important;
+  min-height: 220px;
+  padding: 2.5rem 1.5rem !important;
+  margin: 0 !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: #111821 !important;
 }
 
-.online-players-panel-shell {
-    position: relative;
+body.arena.arena-players .empty-state-card .empty-state-icon {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  margin-bottom: 1rem;
+  background: rgba(229, 72, 77, 0.14);
+  border: 1px solid rgba(229, 72, 77, 0.28);
+  color: #ff8286;
+}
+
+body.arena.arena-players .empty-state-card .empty-state-icon i {
+  font-size: 1.45rem;
+  color: #ff8286;
+}
+
+body.arena.arena-players .empty-state-card :is(h5, p) {
+  width: auto;
+  text-align: center !important;
+  margin-inline: auto;
+}
+
+body.arena.arena-players .empty-state-card h5 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 0.45rem;
+}
+
+body.arena.arena-players .empty-state-card p {
+  font-size: 0.92rem;
+  color: #aeb9c6 !important;
+  max-width: 44ch;
+  margin-bottom: 0;
+}
+
+/* ===== Sidebar (Jogadores Online & Bairros em Alta) ===== */
+body.arena.arena-players .online-players-panel-shell {
+  margin-bottom: 0;
+}
+
+body.arena.arena-players .online-players-panel,
+body.arena.arena-players .discover-card {
+  background: #111821 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 14px !important;
+  padding: 1.1rem !important;
+  box-shadow: none !important;
+}
+
+body.arena.arena-players .online-players-panel {
+  position: static;
 }
 
 @media (min-width: 992px) {
-    .online-players-panel-shell {
-        margin-bottom: 1rem;
-    }
-
-    .online-players-panel {
-        position: sticky;
-        top: 104px;
-    }
+  body.arena.arena-players .players-sidebar {
+    position: sticky;
+    top: 84px;
+  }
 }
 
-.pagination .page-link {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #d3ddf0;
-    border-radius: 10px;
+body.arena.arena-players .discover-card__list li {
+  background: #0d141d !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 10px;
+  padding: 0.52rem 0.72rem !important;
 }
 
-.pagination .page-item.active .page-link {
-    color: #fff;
-    border: 0;
-    background: linear-gradient(135deg, var(--brand), var(--brand-2));
-    box-shadow: 0 10px 20px rgba(255, 66, 77, 0.35);
+body.arena.arena-players .discover-card__empty {
+  color: #9aa7b8 !important;
 }
 
-.alert {
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #f4f8ff;
+/* ===== Infinite Scroll / Paginação ===== */
+body.arena.arena-players .infinite-scroll-anchor {
+  display: flex;
+  justify-content: center;
+  padding: 0.75rem 0 0;
 }
 
-.alert-danger {
-    background: rgba(82, 18, 27, 0.48);
-    border-color: rgba(255, 122, 139, 0.42);
+body.arena.arena-players .infinite-scroll-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #111821;
+  color: #c4cbd5;
+  font-size: 0.84rem;
 }
 
-.alert-success {
-    background: rgba(11, 64, 42, 0.5);
-    border-color: rgba(48, 209, 122, 0.4);
-}
-
-.infinite-scroll-anchor {
-    display: flex;
-    justify-content: center;
-    padding: 0.8rem 0 0.2rem;
-}
-
-.infinite-scroll-loader {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    color: #c5cede;
-    font-size: 0.85rem;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.04);
-    border-radius: 999px;
-    padding: 0.3rem 0.7rem;
+/* ===== Responsividade Tablet & Mobile ===== */
+@media (max-width: 1199.98px) {
+  body.arena.arena-players .encontrar-jogadores-page > .row {
+    grid-template-columns: minmax(0, 1fr) 290px;
+    gap: 1.15rem;
+  }
+  body.arena.arena-players .encontrar-jogadores-filter form.players-filter-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.arena.arena-players .encontrar-jogadores-filter form.players-filter-form .players-filter-field--name,
+  body.arena.arena-players .encontrar-jogadores-filter form.players-filter-form .players-filter-actions {
+    grid-column: 1 / -1;
+  }
+  body.arena.arena-players .encontrar-jogadores-filter form.players-filter-form .players-filter-actions .btn {
+    flex: 1 1 0;
+    width: 100% !important;
+  }
 }
 
 @media (max-width: 991.98px) {
-    .online-players-panel {
-        position: static;
-        margin-top: 0.2rem;
-    }
-
-    .online-players-panel-shell {
-        min-height: 0;
-        margin-bottom: 0;
-    }
+  body.arena.arena-players {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  body.arena.arena-players .encontrar-jogadores-page {
+    padding: 1rem var(--page-gutter, 16px) 2rem !important;
+    gap: 1rem;
+  }
+  body.arena.arena-players .encontrar-jogadores-hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.95rem;
+    padding-bottom: 1rem !important;
+  }
+  body.arena.arena-players .encontrar-jogadores-page > .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.15rem;
+  }
+  /* Resultados primeiro, sidebar de comunidade embaixo sem caixote extra */
+  body.arena.arena-players .encontrar-jogadores-page > .row > .players-main-col {
+    grid-row: 1 !important;
+  }
+  body.arena.arena-players .encontrar-jogadores-page > .row > .players-sidebar {
+    grid-row: 2 !important;
+    border: 0 !important;
+  }
 }
 
 @media (max-width: 767.98px) {
-    .encontrar-jogadores-hero {
-        border-radius: 18px;
-        padding: 1.2rem 0.9rem 1rem;
-    }
-
-    .encontrar-jogadores-subtitle {
-        font-size: 0.89rem;
-    }
-
-    .encontrar-jogadores-filter .card-body {
-        padding: 0.9rem;
-    }
-
-    .encontrar-jogadores-filter .col-md-4,
-    .encontrar-jogadores-filter .col-md-2 {
-        width: 100%;
-    }
-
-    .encontrar-jogadores-filter .btn-primary {
-        width: 100%;
-    }
-
-    .list-group-item.card-usuario {
-        padding: 0.8rem;
-    }
+  body.arena.arena-players .players-summary .discover-card__stats {
+    gap: 0.5rem;
+  }
+  body.arena.arena-players .players-summary .discover-stat {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    margin-right: 0 !important;
+    padding: 0.55rem 0.5rem !important;
+  }
+  body.arena.arena-players .players-summary .discover-stat__value {
+    font-size: 1.15rem !important;
+  }
+  body.arena.arena-players .players-summary .discover-stat__label {
+    font-size: 0.72rem !important;
+  }
+  body.arena.arena-players .encontrar-jogadores-filter .card-body {
+    padding: 0.9rem !important;
+  }
+  body.arena.arena-players .encontrar-jogadores-filter form.players-filter-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+  body.arena.arena-players .encontrar-jogadores-filter form.players-filter-form .players-filter-field--name,
+  body.arena.arena-players .encontrar-jogadores-filter form.players-filter-form .players-filter-field--bairro,
+  body.arena.arena-players .encontrar-jogadores-filter form.players-filter-form .players-filter-actions {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 575.98px) {
-    .list-group-item.card-usuario {
-        border-radius: 14px;
-    }
-
-    .list-group-item.card-usuario::before {
-        top: 10px;
-        bottom: 10px;
-    }
-
-    .list-group-item.card-usuario .d-flex.gap-2 {
-        width: 100%;
-    }
-
-    .list-group-item.card-usuario .d-flex.gap-2 .btn,
-    .list-group-item.card-usuario .d-flex.gap-2 .badge {
-        width: 100%;
-        justify-content: center;
-        text-align: center;
-    }
-}
-
-/* 📭 Estado Vazio */
-.encontrar-jogadores-list .empty-state-card {
-    background-color: var(--surface-strong) !important;
-    background-image:
-        radial-gradient(at 100% 0%, rgba(255, 66, 77, 0.08) 0px, transparent 50%),
-        radial-gradient(at 0% 100%, rgba(59, 130, 246, 0.05) 0px, transparent 50%) !important;
-    border: 1px solid var(--line) !important;
-    border-radius: 24px !important;
-    padding: 4.5rem 2rem !important;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+  body.arena.arena-players .players-card-actions {
+    width: 100%;
+  }
+  body.arena.arena-players .players-card-actions form {
+    width: 100%;
+  }
+  body.arena.arena-players .players-card-actions :is(.btn, .badge) {
+    width: 100%;
     justify-content: center;
-    text-align: center;
-    color: var(--text) !important;
-    box-shadow: var(--glow) !important;
-    margin: 1rem 0;
-}
-
-.empty-state-icon {
-    width: 80px;
-    height: 80px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(255, 255, 255, 0.03);
-    border-radius: 20px;
-    margin-bottom: 1.5rem;
-    position: relative;
-}
-
-.empty-state-icon::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 20px;
-    padding: 1.5px;
-    background: linear-gradient(135deg, rgba(255, 66, 77, 0.4), rgba(255, 123, 102, 0.1));
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-}
-
-.empty-state-icon i {
-    font-size: 2.8rem;
-    background: linear-gradient(135deg, var(--brand), var(--brand-2));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 4px 12px rgba(255, 66, 77, 0.3));
-}
-
-.empty-state-card h5 {
-    font-family: "Sora", sans-serif;
-    font-weight: 700;
-    font-size: 1.4rem;
-    color: #ffffff !important;
-    margin-bottom: 0.75rem;
-    letter-spacing: -0.02em;
-}
-
-.empty-state-card p {
-    color: var(--muted) !important;
-    font-size: 1rem;
-    max-width: 420px;
-    margin: 0 auto;
-    line-height: 1.6;
-    opacity: 0.9;
-}
-
-.encontrar-jogadores-filter .btn:focus-visible,
-.card-usuario .btn:focus-visible,
-.card-usuario [data-profile-modal]:focus-visible,
-.pagination .page-link:focus-visible {
-    outline: 2px solid var(--brand-2);
-    outline-offset: 2px;
-}
-
-@keyframes fadeInEncontrar {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+  }
 }

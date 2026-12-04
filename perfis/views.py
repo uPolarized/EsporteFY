@@ -121,6 +121,10 @@ class ListaUsuariosView(LoginRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         user = self.request.user
         context['filtro_form'] = FiltroUsuarioForm(self.request.GET or None)
+        context['tem_filtros_ativos'] = any(
+            self.request.GET.get(k, '').strip()
+            for k in ('nome_usuario', 'esporte', 'nivel', 'bairro')
+        )
 
         amigos = list(user.perfil.amigos.filter(is_active=True))
         solicitacoes_enviadas_qs = SolicitacaoAmizade.objects.filter(

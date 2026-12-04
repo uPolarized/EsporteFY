@@ -4,7 +4,6 @@
 {% block title %}Encontrar Jogadores - EsporteFY{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/login/lista_usuarios.css' %}?v={{ auth_js_version }}">
 <link rel="stylesheet" href="{% static 'css/profile-modal.css' %}?v={{ auth_js_version }}">
 <link rel="stylesheet" href="{% static 'css/online-players-panel.css' %}?v={{ auth_js_version }}">
 {% endblock %}
@@ -14,214 +13,226 @@
 {% block arena_head %}
 <link rel="stylesheet" href="{% static 'css/arena-pages.css' %}?v={{ auth_js_version }}">
 <link rel="stylesheet" href="{% static 'css/arena-workspace.css' %}?v={{ auth_js_version }}">
-<script defer src="{% static 'js/pages/arena-workspace.js' %}"></script>
+<link rel="stylesheet" href="{% static 'css/login/lista_usuarios.css' %}?v={{ auth_js_version }}">
 {% endblock %}
 
 {% block content %}
 <div class="container my-4 my-md-5 encontrar-jogadores-page">
-    <header class="encontrar-jogadores-hero mb-4"><div class="players-heading">
+    <header class="encontrar-jogadores-hero mb-4">
+        <div class="players-heading">
+            <h1 class="mb-2">Encontrar jogadores</h1>
+            <p class="encontrar-jogadores-subtitle mb-0">Encontre pessoas para jogar. Use os filtros e abra um perfil para conhecer melhor.</p>
+        </div>
 
-        <h1 class="mb-2">Encontrar jogadores</h1>
-        <p class="encontrar-jogadores-subtitle mb-0">Encontre pessoas para jogar. Use os filtros e abra um perfil para conhecer melhor.</p>
-</div>                <section class="players-summary" aria-label="Resumo da comunidade">
-
-                    <div class="discover-card__stats">
-                        <article class="discover-stat">
-                            <span class="discover-stat__value">{{ sidebar_total_jogadores }}</span>
-                            <span class="discover-stat__label">Jogadores</span>
-                        </article>
-                        <article class="discover-stat">
-                            <span class="discover-stat__value">{{ sidebar_total_amigos }}</span>
-                            <span class="discover-stat__label">Amigos</span>
-                        </article>
-                        <article class="discover-stat">
-                            <span class="discover-stat__value">{{ sidebar_solicitacoes_pendentes }}</span>
-                            <span class="discover-stat__label">Pendentes</span>
-                        </article>
-                    </div>
-                </section>
+        <section class="players-summary" aria-label="Resumo da comunidade">
+            <div class="discover-card__stats">
+                <article class="discover-stat">
+                    <span class="discover-stat__value">{{ sidebar_total_jogadores }}</span>
+                    <span class="discover-stat__label">Jogadores</span>
+                </article>
+                <article class="discover-stat">
+                    <span class="discover-stat__value">{{ sidebar_total_amigos }}</span>
+                    <span class="discover-stat__label">Amigos</span>
+                </article>
+                <article class="discover-stat">
+                    <span class="discover-stat__value">{{ sidebar_solicitacoes_pendentes }}</span>
+                    <span class="discover-stat__label">Pendentes</span>
+                </article>
+            </div>
+        </section>
     </header>
 
-        <div class="row g-4 align-items-start">
-            <div class="col-lg-8 order-2 order-lg-1">
-        <!-- 🔍 FILTRO DE BUSCA -->
-        <div class="card filter-card mb-4 shadow-sm encontrar-jogadores-filter">
-        <div class="card-body">
-            <form method="get" class="row g-3 align-items-center">
-                <div class="col-md-4">
-                    {{ filtro_form.nome_usuario|as_crispy_field }}
-                </div>
-                <div class="col-md-2">
-                    {{ filtro_form.esporte|as_crispy_field }}
-                </div>
-                <div class="col-md-2">
-                    {{ filtro_form.nivel|as_crispy_field }}
-                </div>
-                <div class="col-md-2">
-                    {{ filtro_form.bairro|as_crispy_field }}
-                </div>
-                <div class="col-md-2">
-                    <div class="mb-3">
-
-                        <button type="submit" class="btn btn-primary w-100">Buscar</button>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    {% if messages %}
-        <div class="alert-container mb-3">
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} mb-2" role="alert">{{ message }}</div>
-            {% endfor %}
-        </div>
-    {% endif %}
-
-    <!-- 🧑‍🤝‍🧑 LISTA DE JOGADORES -->
-    <div class="players-results" tabindex="0" role="region" aria-label="Resultados de jogadores">
-    <div class="list-group shadow-sm encontrar-jogadores-list">
-        {% for usuario in usuarios %}
-              <div class="list-group-item d-flex justify-content-between align-items-center flex-column flex-sm-row gap-3 card-usuario"
-                 data-user-id="{{ usuario.id }}">
-                
-                <!-- Foto e informações -->
-                <div class="d-flex align-items-center">
-                    {% if usuario.perfil.foto %}
-                        <img src="{{ usuario.perfil.foto.url|media_bust }}" alt="{{ usuario.username }}"
-                             width="50" height="50" class="rounded-circle me-3"
-                             style="object-fit: cover; cursor: pointer;"
-                             data-profile-modal="{{ usuario.id }}"
-                             title="Ver mini perfil de {{ usuario.username }}"
-                             aria-label="Abrir mini perfil de {{ usuario.username }}">
-                    {% else %}
-                        <div class="bg-secondary rounded-circle me-3 d-flex align-items-center justify-content-center text-white"
-                             style="width: 50px; height: 50px; cursor: pointer;"
-                             data-profile-modal="{{ usuario.id }}"
-                             title="Ver mini perfil de {{ usuario.username }}"
-                             aria-label="Abrir mini perfil de {{ usuario.username }}">
-                            <span class="h5 mb-0">{{ usuario.username|first|upper }}</span>
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-8 players-main-col">
+            <!-- Filtro de busca -->
+            <div class="card filter-card mb-4 shadow-sm encontrar-jogadores-filter">
+                <div class="card-body">
+                    <form method="get" class="players-filter-form">
+                        <div class="players-filter-field players-filter-field--name">
+                            {{ filtro_form.nome_usuario|as_crispy_field }}
                         </div>
-                    {% endif %}
-
-                    <div>
-                        <h5 class="mb-1">
-                            <button type="button"
-                                    class="btn btn-link p-0 text-decoration-none text-light fw-semibold align-baseline"
-                                    data-profile-modal="{{ usuario.id }}"
-                                    title="Abrir mini perfil de {{ usuario.username }}"
-                                    aria-label="Abrir mini perfil de {{ usuario.username }}">
-                                {{ usuario.username }}
-                            </button>
-                        </h5>
-                        <small class="text-muted">
-                            Esporte: {{ usuario.perfil.esportes_preferidos|default:"Não informado" }} |
-                            Nível: {{ usuario.perfil.nivel_habilidade|default:"Não informado" }}
-                        </small>
-                    </div>
-                </div>
-
-                <!-- 🧭 Ações -->
-                <div class="d-flex gap-2 mt-2 mt-sm-0">
-                    {% if usuario in amigos_lista %}
-                        <span class="badge bg-success p-2">Amigos</span>
-
-                    {% elif usuario in enviadas_lista %}
-                        <button type="button" class="btn btn-sm btn-secondary" disabled data-userid="{{ usuario.id }}">Pedido Enviado</button>
-
-
-                    {% elif usuario in recebidas_lista %}
-                        <a href="{% url 'perfis:meu_perfil' %}" class="btn btn-sm btn-warning btn-pedido">Responder Pedido</a>
-
-                    {% else %}
-                        <form method="post" action="{% url 'perfis:enviar_solicitacao' receptor_id=usuario.id %}">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-primary btn-pedido">Adicionar amigo</button>
-                        </form>
-                    {% endif %}
+                        <div class="players-filter-field">
+                            {{ filtro_form.esporte|as_crispy_field }}
+                        </div>
+                        <div class="players-filter-field">
+                            {{ filtro_form.nivel|as_crispy_field }}
+                        </div>
+                        <div class="players-filter-field players-filter-field--bairro">
+                            {{ filtro_form.bairro|as_crispy_field }}
+                        </div>
+                        <div class="players-filter-actions">
+                            <button type="submit" class="btn btn-primary">Buscar</button>
+                            {% if tem_filtros_ativos %}
+                                <a href="{% url 'perfis:lista_usuarios' %}" class="btn btn-outline-secondary" title="Limpar filtros">Limpar</a>
+                            {% endif %}
+                        </div>
+                    </form>
                 </div>
             </div>
-        {% empty %}
-            <div class="empty-state-card">
-                <div class="empty-state-icon" aria-hidden="true">
-                    <i class="bi bi-search"></i>
-                </div>
-                <h5>Nenhum jogador encontrado</h5>
-                <p>Tente outro nome ou ajuste os filtros de esporte, nível e bairro.</p>
-            </div>
-        {% endfor %}
-    </div>
 
-    <!-- 📄 Paginação -->
-    {% if is_paginated %}
-        <nav class="mt-4 js-pagination">
-            <ul class="pagination justify-content-center">
-                {% if page_obj.has_previous %}
-                    <li class="page-item">
-                        <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">&laquo;</a>
-                    </li>
-                {% endif %}
-                <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
-                {% if page_obj.has_next %}
-                    <li class="page-item">
-                        <a class="page-link" href="{% querystring page=page_obj.next_page_number %}">&raquo;</a>
-                    </li>
-                {% endif %}
-            </ul>
-        </nav>
-    {% endif %}
-            <div class="infinite-scroll-anchor" data-infinite-scroll data-next-url="{% if is_paginated and page_obj.has_next %}{% querystring page=page_obj.next_page_number %}{% endif %}">
-                <div class="infinite-scroll-loader" data-infinite-loader hidden>
-                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                    <span>Carregando mais jogadores...</span>
+            {% if messages %}
+                <div class="alert-container mb-3">
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} mb-2" role="alert">{{ message }}</div>
+                    {% endfor %}
                 </div>
-            </div>
-            </div>
-            </div>
-            <aside class="col-lg-4 order-1 order-lg-2">
-                <details class="workspace-disclosure" data-workspace-disclosure open>
-                  <summary>Comunidade <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
-                  <div class="workspace-disclosure__body">
-                <div class="online-players-panel-shell">
-                    <section class="online-players-panel" data-online-players-panel data-online-limit="14" data-online-interval="15000">
-                        <header class="online-players-panel__header">
-                            <h3 class="online-players-panel__title"><i class="bi bi-broadcast"></i> Jogadores online</h3>
-                            <span class="online-players-panel__count" data-online-count>0 online</span>
-                        </header>
-                        <div class="online-players-panel__controls">
-                            <div class="online-players-panel__segmented" role="tablist" aria-label="Filtro de jogadores online">
-                                <button type="button" class="online-players-panel__chip is-active" data-online-filter="all">Todos</button>
-                                <button type="button" class="online-players-panel__chip" data-online-filter="friends">Amigos</button>
+            {% endif %}
+
+            <!-- Lista de jogadores -->
+            <div class="players-results" tabindex="0" role="region" aria-label="Resultados de jogadores">
+                <div class="list-group shadow-sm encontrar-jogadores-list">
+                    {% for usuario in usuarios %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center flex-column flex-sm-row gap-3 card-usuario"
+                             data-user-id="{{ usuario.id }}">
+                            <!-- Foto e informações -->
+                            <div class="d-flex align-items-center players-card-identity">
+                                {% if usuario.perfil.foto %}
+                                    <img src="{{ usuario.perfil.foto.url|media_bust }}" alt="{{ usuario.username }}"
+                                         width="52" height="52" class="rounded-circle me-3 flex-shrink-0"
+                                         style="object-fit: cover; cursor: pointer;"
+                                         data-profile-modal="{{ usuario.id }}"
+                                         title="Ver mini perfil de {{ usuario.username }}"
+                                         aria-label="Abrir mini perfil de {{ usuario.username }}">
+                                {% else %}
+                                    <div class="bg-secondary rounded-circle me-3 d-flex align-items-center justify-content-center text-white flex-shrink-0"
+                                         style="width: 52px; height: 52px; cursor: pointer;"
+                                         data-profile-modal="{{ usuario.id }}"
+                                         title="Ver mini perfil de {{ usuario.username }}"
+                                         aria-label="Abrir mini perfil de {{ usuario.username }}">
+                                        <span class="h5 mb-0">{{ usuario.username|first|upper }}</span>
+                                    </div>
+                                {% endif %}
+
+                                <div class="players-card-info">
+                                    <h5 class="mb-1">
+                                        <button type="button"
+                                                class="btn btn-link p-0 text-decoration-none text-light fw-semibold align-baseline"
+                                                data-profile-modal="{{ usuario.id }}"
+                                                title="Abrir mini perfil de {{ usuario.username }}"
+                                                aria-label="Abrir mini perfil de {{ usuario.username }}">
+                                            {{ usuario.username }}
+                                        </button>
+                                    </h5>
+                                    <div class="player-meta-chips">
+                                        <span class="player-meta-chip">
+                                            <i class="bi bi-trophy" aria-hidden="true"></i>
+                                            {{ usuario.perfil.get_esportes_preferidos_display|default:"Não informado" }}
+                                        </span>
+                                        <span class="player-meta-chip">
+                                            <i class="bi bi-bar-chart" aria-hidden="true"></i>
+                                            {{ usuario.perfil.get_nivel_habilidade_display|default:"Não informado" }}
+                                        </span>
+                                        {% if usuario.perfil.bairro_base %}
+                                            <span class="player-meta-chip">
+                                                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                                                {{ usuario.perfil.get_bairro_base_display }}
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
                             </div>
-                            <button type="button" class="online-players-panel__refresh" data-online-refresh aria-label="Atualizar agora">
-                                <i class="bi bi-arrow-clockwise"></i>
-                            </button>
+
+                            <!-- Ações -->
+                            <div class="d-flex gap-2 mt-1 mt-sm-0 players-card-actions">
+                                {% if usuario in amigos_lista %}
+                                    <span class="badge bg-success p-2">Amigos</span>
+                                {% elif usuario in enviadas_lista %}
+                                    <button type="button" class="btn btn-sm btn-secondary" disabled data-userid="{{ usuario.id }}">Pedido Enviado</button>
+                                {% elif usuario in recebidas_lista %}
+                                    <a href="{% url 'perfis:meu_perfil' %}" class="btn btn-sm btn-warning btn-pedido">Responder Pedido</a>
+                                {% else %}
+                                    <form method="post" action="{% url 'perfis:enviar_solicitacao' receptor_id=usuario.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-primary btn-pedido">Adicionar amigo</button>
+                                    </form>
+                                {% endif %}
+                            </div>
                         </div>
-                        <div class="online-players-panel__list" data-online-list>
-                            <p class="online-players-panel__empty">Carregando jogadores online...</p>
+                    {% empty %}
+                        <div class="empty-state-card">
+                            <div class="empty-state-icon" aria-hidden="true">
+                                <i class="bi {% if tem_filtros_ativos %}bi-search{% else %}bi-people{% endif %}"></i>
+                            </div>
+                            {% if tem_filtros_ativos %}
+                                <h5>Nenhum jogador encontrado</h5>
+                                <p>Tente outro nome ou ajuste os filtros de esporte, nível e bairro.</p>
+                                <a href="{% url 'perfis:lista_usuarios' %}" class="btn btn-outline-secondary mt-3">Limpar filtros</a>
+                            {% elif sidebar_total_jogadores == 0 %}
+                                <h5>Nenhum outro jogador por aqui ainda</h5>
+                                <p>Assim que novos atletas criarem conta no EsporteFY, eles aparecerão aqui para você adicionar e chamar para partidas.</p>
+                            {% else %}
+                                <h5>Nenhum jogador encontrado</h5>
+                                <p>Não foi possível exibir resultados neste momento.</p>
+                            {% endif %}
                         </div>
-                    </section>
+                    {% endfor %}
                 </div>
 
+                <!-- Paginação -->
+                {% if is_paginated %}
+                    <nav class="mt-4 js-pagination">
+                        <ul class="pagination justify-content-center">
+                            {% if page_obj.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">&laquo;</a>
+                                </li>
+                            {% endif %}
+                            <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+                            {% if page_obj.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{% querystring page=page_obj.next_page_number %}">&raquo;</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                {% endif %}
 
-
-                <section class="discover-card mt-3">
-                    <h4 class="discover-card__title">Bairros em alta</h4>
-                    <ul class="discover-card__list mb-0">
-                        {% for item in sidebar_bairros_populares %}
-                            <li>
-                                <span>{{ item.bairro_nome|default:item.bairro_base }}</span>
-                                <strong>{{ item.total }}</strong>
-                            </li>
-                        {% empty %}
-                            <li class="discover-card__empty">Sem dados suficientes ainda.</li>
-                        {% endfor %}
-                    </ul>
-                </section>
-                  </div>
-                </details>
-            </aside>
+                <div class="infinite-scroll-anchor" data-infinite-scroll data-next-url="{% if is_paginated and page_obj.has_next %}{% querystring page=page_obj.next_page_number %}{% endif %}">
+                    <div class="infinite-scroll-loader" data-infinite-loader hidden>
+                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                        <span>Carregando mais jogadores...</span>
+                    </div>
+                </div>
+            </div>
         </div>
+
+        <aside class="col-lg-4 players-sidebar">
+            <div class="online-players-panel-shell">
+                <section class="online-players-panel" data-online-players-panel data-online-limit="14" data-online-interval="15000">
+                    <header class="online-players-panel__header">
+                        <h3 class="online-players-panel__title"><i class="bi bi-broadcast"></i> Jogadores online</h3>
+                        <span class="online-players-panel__count" data-online-count>0 online</span>
+                    </header>
+                    <div class="online-players-panel__controls">
+                        <div class="online-players-panel__segmented" role="tablist" aria-label="Filtro de jogadores online">
+                            <button type="button" class="online-players-panel__chip is-active" data-online-filter="all">Todos</button>
+                            <button type="button" class="online-players-panel__chip" data-online-filter="friends">Amigos</button>
+                        </div>
+                        <button type="button" class="online-players-panel__refresh" data-online-refresh aria-label="Atualizar agora">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </button>
+                    </div>
+                    <div class="online-players-panel__list" data-online-list>
+                        <p class="online-players-panel__empty">Carregando jogadores online...</p>
+                    </div>
+                </section>
+            </div>
+
+            <section class="discover-card mt-3">
+                <h4 class="discover-card__title">Bairros em alta</h4>
+                <ul class="discover-card__list mb-0">
+                    {% for item in sidebar_bairros_populares %}
+                        <li>
+                            <span>{{ item.bairro_nome|default:item.bairro_base }}</span>
+                            <strong>{{ item.total }}</strong>
+                        </li>
+                    {% empty %}
+                        <li class="discover-card__empty">Sem dados suficientes ainda.</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </aside>
+    </div>
 </div>
 {% endblock %}
 
